@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigator system design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical design review for a hackathon team
+   IDEA an engineering datasheet for the system: exact panels, one route, one boundary
+   PICTURE the architecture drawn as bands (browser, Python backend, vision model, build time) with labelled flows; the one flow that leaves our system in accent
+   COLOUR white ground, cobalt title strip and engine, pale cobalt zones, vermilion for data leaving our system; night #0a0d18
+   TYPE Space Grotesk 600 for titles, Inter for text
+   LAYOUT narrow title strip, diagram full width, then dense bands; phone stacks and scrolls the diagram sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--ok:light-dark(#08733a,#5bd893);--bad:light-dark(#c3172b,#ff7884);--warn:light-dark(#8f5300,#ffb84f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--co)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{background:var(--strip);color:#fff;padding-block:28px 24px}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{font-size:18px;max-width:78ch;margin:12px 0 0;color:#e6ebff}
+.top .meta{font-size:14px;color:#c8d3ff;margin-top:10px}
+.top a{color:#fff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:none}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:90ch}
+.arch{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.arch svg{display:block;width:100%;min-width:900px;height:auto;color:var(--ink)}
+.arch .z{fill:var(--zone)}
+.arch .zl{font:600 14px "Space Grotesk",sans-serif;fill:var(--ink)}
+.arch .zs{font:12px Inter,sans-serif;fill:var(--mute)}
+.arch .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.arch .eng{fill:var(--strip)}
+.arch .t{font:600 13.5px Inter,sans-serif;fill:var(--ink)}
+.arch .s{font:12px Inter,sans-serif;fill:var(--mute)}
+.arch .tw{font:600 15px Inter,sans-serif;fill:#fff}
+.arch .sw{font:12.5px Inter,sans-serif;fill:#e2e8ff}
+.arch .ar{fill:none;stroke:currentColor;stroke-width:1.5}
+.arch .eg{fill:none;stroke:var(--acc);stroke-width:2.4}
+.arch .lb{font:500 11.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--zone);stroke-width:4px}
+.arch .lbd{stroke:var(--bg)}
+.arch .lbe{fill:var(--acc)}
+.arch .hf{fill:currentColor}
+.arch .ha{fill:var(--acc)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.key{background:var(--zone);border-radius:10px;padding:16px 18px}
+.key p{margin:0;font-size:15px}
+.route{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;position:relative}
+.route::before{content:"";position:absolute;left:8px;right:8px;top:8px;height:2px;background:var(--co)}
+.route li{position:relative;padding-top:28px;font-size:14.5px}
+.route li::before{content:"";position:absolute;top:0;left:0;width:18px;height:18px;border-radius:50%;background:var(--bg);border:3px solid var(--co)}
+.route b{display:block;font:600 16px "Space Grotesk",sans-serif;margin-bottom:4px}
+.route small{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--zone);border-radius:10px;padding:18px 20px}
+pre{overflow-x:auto;margin:0;background:var(--zone);border-radius:10px;padding:16px 18px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.ask{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.hide{background:color-mix(in srgb,var(--mute) 18%,transparent);color:var(--mute)}
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:6px}
+.step{border:1px solid var(--line);border-radius:10px;padding:16px}
+.step .who{font-size:13px;color:var(--co);font-weight:600;margin-bottom:4px}
+.step ul,.panel ul{margin:6px 0 0;padding-left:18px;font-size:14.5px}
+.step li,.panel li{margin-bottom:4px}
+.bar{position:relative;height:44px;background:var(--zone);border-radius:8px;margin:14px 0 6px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.copy{float:right;font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.qs li{margin-bottom:10px;max-width:90ch}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:900px){.route{grid-template-columns:minmax(0,1fr);gap:14px}.route::before{left:8px;right:auto;top:8px;bottom:8px;width:2px;height:auto}.route li{padding:0 0 0 32px}.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}.keys{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.steps4{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;flex:none;max-width:40%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Vaccine Navigator system design</h1>
+<p>A deterministic Python rules engine on a stateless backend makes every decision from a hand-coded, quoted knowledge bundle. A language model only transcribes booklet photos, and the pharmacist checks its work. Nothing is stored.</p>
+<div class="meta">Proposal of 05.12.2026, built on requirements.md. Stack decided the same day: Python backend, React frontend. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
+</div></header>
+
+<nav aria-label="Sections"><div class="scroll">
+<a href="#architecture">Architecture</a><a href="#engine">Engine</a><a href="#booklet">Booklet reader</a><a href="#knowledge">Knowledge</a><a href="#contract">Contract</a><a href="#privacy">Privacy and speed</a><a href="#tests">Tests</a><a href="#plan">Build plan</a><a href="#open">Open questions</a>
+</div></nav>
+
+<section class="band" id="architecture"><div class="wrap">
+<h2>One engine decides; the model only reads</h2>
+<figure>
+<div class="arch">
+<svg viewBox="0 0 1120 620" role="img" aria-label="Architecture: the browser shows screens and posts the case to a stateless Python backend; the backend's rules engine evaluates it from a knowledge bundle compiled at build time, a renderer writes the text, and the booklet reader sends page images to the vision model, the only data that leaves the system.">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hf" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="ahe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ha" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<rect class="z" x="16" y="16" width="1088" height="150" rx="10"/>
+<text class="zl" x="36" y="42">Pharmacist's browser</text>
+<text class="zs" x="1084" y="42" text-anchor="end">screens only; the visit ends when the tab closes</text>
+<rect class="z" x="16" y="190" width="172" height="210" rx="10"/>
+<text class="zl" x="32" y="216">Vision model</text>
+<rect class="z" x="204" y="190" width="900" height="210" rx="10"/>
+<text class="zl" x="224" y="386">Python backend (FastAPI), stateless</text>
+<text class="zs" x="492" y="386">stores nothing, logs no bodies</text>
+<rect class="z" x="16" y="424" width="1088" height="180" rx="10"/>
+<text class="zl" x="36" y="452">Build time, team and CI</text>
+
+<rect class="bx" x="36" y="62" width="136" height="60" rx="8"/><text class="t" x="50" y="87">Booklet photos</text><text class="s" x="50" y="106">downscaled</text>
+<rect class="bx" x="188" y="62" width="136" height="60" rx="8"/><text class="t" x="202" y="87">Booklet review</text><text class="s" x="202" y="106">check and edit</text>
+<rect class="bx" x="340" y="62" width="136" height="60" rx="8"/><text class="t" x="354" y="87">First form</text><text class="s" x="354" y="106">10 questions</text>
+<rect class="bx" x="492" y="62" width="136" height="60" rx="8"/><text class="t" x="506" y="87">Follow-up screen</text><text class="s" x="506" y="106">decisive only</text>
+<rect class="bx" x="644" y="62" width="136" height="60" rx="8"/><text class="t" x="658" y="87">Results table</text><text class="s" x="658" y="106">row per vaccine</text>
+<rect class="bx" x="796" y="62" width="136" height="60" rx="8"/><text class="t" x="810" y="87">Patient explainer</text><text class="s" x="810" y="106">patient's language</text>
+<rect class="bx" x="948" y="62" width="136" height="60" rx="8"/><text class="t" x="962" y="87">PDF and .ics</text><text class="s" x="962" y="106">made in browser</text>
+
+<rect class="bx" x="30" y="236" width="144" height="100" rx="8"/><text class="t" x="42" y="260">Claude Opus 5.5</text><text class="s" x="42" y="282">reads verbatim</text><text class="s" x="42" y="300">marks unsure rows</text><text class="s" x="42" y="318">never decides</text>
+<rect class="bx" x="224" y="236" width="160" height="100" rx="8"/><text class="t" x="240" y="260">Booklet reader</text><text class="s" x="240" y="281">/read-booklet</text><text class="s" x="240" y="299">normalises dates,</text><text class="s" x="240" y="317">brands; flags unsure</text>
+<rect class="eng" x="420" y="236" width="200" height="100" rx="10"/><text class="tw" x="438" y="262">Rules engine</text><text class="sw" x="438" y="284">pure Python package</text><text class="sw" x="438" y="302">probes unknown facts</text><text class="sw" x="438" y="320">every rule cites a quote</text>
+<rect class="bx" x="660" y="236" width="160" height="100" rx="8"/><text class="t" x="676" y="260">Text renderer</text><text class="s" x="676" y="281">codes to sentences</text><text class="s" x="676" y="299">DE, FR, EN, IT</text><text class="s" x="676" y="317">no model</text>
+<rect class="bx" x="880" y="236" width="204" height="100" rx="8" style="stroke:var(--co);stroke-width:2"/><text class="t" x="896" y="260">Knowledge bundle</text><text class="s" x="896" y="281">loaded at start</text><text class="s" x="896" y="299">versioned, hashed</text>
+
+<path class="ar" d="M150 122 V178 H270 V232" marker-end="url(#ah)"/><text class="lb" x="158" y="150">photos</text>
+<path class="ar" d="M300 236 V126" marker-end="url(#ah)"/><text class="lb" x="306" y="150">entries</text>
+<path class="eg" d="M224 270 H178" marker-end="url(#ahe)"/><text class="lb lbd lbe" x="199" y="262" text-anchor="middle">image</text>
+<path class="ar" d="M174 304 H220" marker-end="url(#ah)"/><text class="lb lbd" x="199" y="322" text-anchor="middle">JSON</text>
+<path class="ar" d="M324 92 H336" marker-end="url(#ah)"/>
+<path class="ar" d="M440 122 V232" marker-end="url(#ah)"/><text class="lb" x="446" y="150">case</text>
+<path class="ar" d="M540 122 V232" marker-end="url(#ah)"/><text class="lb" x="534" y="150" text-anchor="end">answers</text>
+<path class="ar" d="M590 236 V126" marker-end="url(#ah)"/><text class="lb" x="596" y="150">questions</text>
+<path class="ar" d="M620 286 H656" marker-end="url(#ah)"/><text class="lb" x="638" y="278" text-anchor="middle">codes</text>
+<path class="ar" d="M700 236 V126" marker-end="url(#ah)"/><text class="lb" x="706" y="150">results</text>
+<path class="ar" d="M806 236 V126" marker-end="url(#ah)"/><text class="lb" x="812" y="150">patient text</text>
+<path class="ar" d="M932 92 H944" marker-end="url(#ah)"/>
+<path class="ar" d="M880 300 H824" marker-end="url(#ah)"/><text class="lb" x="852" y="292" text-anchor="middle">texts</text>
+<path class="ar" d="M960 336 V362 H520 V340" marker-end="url(#ah)"/><text class="lb" x="740" y="356" text-anchor="middle">rules and quotes</text>
+<path class="ar" d="M620 468 V412 H1000 V340" marker-end="url(#ah)"/><text class="lb" x="1006" y="384">bundle file</text>
+
+<rect class="bx" x="36" y="468" width="180" height="60" rx="8"/><text class="t" x="52" y="493">Data pack</text><text class="s" x="52" y="512">5 PDFs, 2 spreadsheets</text>
+<rect class="bx" x="254" y="468" width="180" height="60" rx="8"/><text class="t" x="270" y="493">Team-coded rules</text><text class="s" x="270" y="512">YAML + exact quotes</text>
+<rect class="bx" x="472" y="468" width="200" height="60" rx="8"/><text class="t" x="488" y="493">Compile + verify</text><text class="s" x="488" y="512">pydantic, 208 canton rows</text>
+<rect class="bx" x="712" y="468" width="220" height="60" rx="8"/><text class="t" x="728" y="493">Release checks (pytest)</text><text class="s" x="728" y="512">quotes found, golden cases</text>
+<text class="s" x="952" y="490">A missing quote or a</text><text class="s" x="952" y="508">changed golden result</text><text class="s" x="952" y="526">stops the build.</text>
+<path class="ar" d="M216 498 H250" marker-end="url(#ah)"/><text class="lb" x="235" y="490" text-anchor="middle">read</text>
+<path class="ar" d="M434 498 H468" marker-end="url(#ah)"/><text class="lb" x="451" y="490" text-anchor="middle">rules</text>
+<path class="ar" d="M672 498 H708" marker-end="url(#ah)"/><text class="lb" x="690" y="490" text-anchor="middle">runs</text>
+<path class="ar" d="M126 528 V552 H600 V532" marker-end="url(#ah)"/><text class="lb" x="363" y="570" text-anchor="middle">spreadsheet tables, compiled directly</text>
+</svg>
+</div>
+<figcaption>The vermilion arrow is the only data that leaves our own system: page images sent to the vision model. Health answers go from the browser to our backend and back, and nothing is kept on either side. Everything that decides (age, intervals, canton, insurance) is code and data in the backend.</figcaption>
+</figure>
+<div class="keys">
+<div class="key"><h3>Rules are data</h3><p>Each vaccine is a YAML file built from six rule types: age band, risk list, interval from last dose, seasonal dose, single dose, series. Adding a vaccine adds data, not code.</p></div>
+<div class="key"><h3>The model reads, never decides</h3><p>It returns what is written, row by row, and says where it is unsure. Dates, brands and statuses are interpreted by code, then confirmed by the pharmacist.</p></div>
+<div class="key"><h3>Why a stateless Python backend</h3><p>Rules, quotes, texts and the model's key live in one place, tested in one language. Each request carries the whole case, so a follow-up click is one POST under 150 ms and nothing is kept between requests.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="engine" style="background:var(--zone)"><div class="wrap">
+<h2>Each vaccine runs through seven stages, and only decisive questions are asked</h2>
+<p>Facts are three-valued: yes, no or unknown (plus "not asked yet"). A stage that meets an unknown passes it on instead of guessing. The verdict takes the worst of gates, status and canton: doctor, then I don't know, then postpone, then give here. Insurance is reported beside it, so an unknown OKP answer points to where to check without blocking a dose the pharmacy may give.</p>
+<ol class="route">
+<li><b>Gates</b>Under 16, pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor. Fever → postpone.<small>D03 p.3–4, National_2027, Cantons</small></li>
+<li><b>Recommendation</b>Age, risk-condition list, exposure, TBE area.<small>D01, D05</small></li>
+<li><b>Status</b>Up to date, booster due, catch-up, information missing. Up to date skips the recommendation questions.<small>D01 schedules</small></li>
+<li><b>Next dose</b>Coded interval from the last dose, with a calculation trace.<small>D01 p.14–15, 22, 30</small></li>
+<li><b>Canton</b>Allowed, follow-up doses only, or not listed; minimum age; general conditions; old-source warnings.<small>Cantonal table</small></li>
+<li><b>OKP 2027</b>Covered, medical order needed, not reimbursed, or unknown.<small>D02, D03, D05</small></li>
+<li><b>Verdict</b>Give here or doctor needed, from gates, status and canton, with reason codes and every citation that fired.<small>All of the above</small></li>
+</ol>
+<div class="two" style="margin-top:32px">
+<div>
+<h3>How the engine picks follow-up questions</h3>
+<p>For each fact nobody has answered yet, the engine evaluates the case twice: once with the fact set to yes, once with no. If the results differ (status, next dose, permission, insurance or verdict), the fact is decisive and the question is shown. Uncertain booklet dates are tested the same way across their candidate readings.</p>
+<p>Other unknowns stay unknown during the test, so a question that only matters after another answer stays hidden until then. The follow-up screen posts the case on every click and redraws from the answer, which keeps it to one screen.</p>
+<pre>for fact in needed_facts(case):
+    if fact not in case.facts:              # not asked yet
+        if key(evaluate(case.with_fact(fact, "yes"))) != \
+           key(evaluate(case.with_fact(fact, "no"))):
+            ask(fact)                       # follow-up table order</pre>
+</div>
+<div class="panel">
+<h3>Example: a 64-year-old in Bern</h3>
+<table class="stack">
+<thead><tr><th>Unknown</th><th>Yes vs no</th><th>Shown?</th></tr></thead>
+<tbody>
+<tr><td>Risk condition</td><td>Influenza, COVID-19, pneumococcal, RSV change</td><td><span class="chip ask">ask</span></td></tr>
+<tr><td>COVID-19 in last 6 months</td><td>Same result while the risk answer is unknown</td><td><span class="chip hide">hidden</span></td></tr>
+<tr><td>TBE booster 14.05.2017 or 2011</td><td>Up to date vs booster due</td><td><span class="chip ask">confirm</span></td></tr>
+<tr><td>Unreadable MMR entry</td><td>No status needed for bonus vaccines</td><td><span class="chip hide">not asked</span></td></tr>
+</tbody></table>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="booklet"><div class="wrap">
+<h2>The booklet reader transcribes; code interprets; the pharmacist confirms</h2>
+<div class="steps4">
+<div class="step"><div class="who">Browser</div><h3>Capture</h3><ul><li>Several photos, camera or upload</li><li>Downscaled to about 2000 px</li><li>Posted to /api/read-booklet the moment each is attached, so reading overlaps the first form</li></ul></div>
+<div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema</li><li>Verbatim date and product text, lot, dose number, legibility, date candidates</li><li>No fields for names, addresses or stamps</li></ul></div>
+<div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>Swiss day.month.year; two-digit years placed between birth and today</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
+<div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows highlighted with the reason and a zoomable page</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
+</div>
+<p style="margin-top:16px">On timeout or refusal the page falls back to manual entry. A confidently wrong date is the failure that counts, so the eval on B1–B5 measures "uncertain instead of wrong" as well as exact matches.</p>
+</div></section>
+
+<section class="band" id="knowledge" style="background:var(--zone)"><div class="wrap">
+<h2>The knowledge bundle is hand-coded, quoted and verified at build time</h2>
+<p>Compiled by <code>python -m navigator.knowledge.compile</code>: openpyxl reads the spreadsheets, PyYAML the team's files, pydantic validates the result, and every quote is searched in the <code>pdftotext</code> output of its PDF.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>File</th><th>Holds</th><th>Made by</th></tr></thead>
+<tbody id="kb"></tbody>
+</table></div>
+<div class="two" style="margin-top:24px">
+<div><h3>The build fails when</h3><ul>
+<li>a quote is not found in the text of its PDF</li>
+<li>a rule has no citation, or cites an unknown id</li>
+<li>a canton and vaccine pair is missing or doubled (exactly 208)</li>
+<li>a reason code has no German or French message</li>
+<li>a golden test case changes its result</li></ul></div>
+<div><h3>Conflicts are coded too</h3><p>Precedence: official document over cantonal table, cantonal text over pharmaSuisse. Rows marked "pharmaSuisse only" or "older cantonal text" carry a warning. Pre-2027 reimbursement notes (GE, TI) are warnings only. Conflicts precedence cannot settle live in <code>conflicts.yaml</code> and always return "I don't know" with both quotes, starting with tetanus after an injury (D02 p.4 against D03 p.4).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="contract"><div class="wrap">
+<h2>One contract between engine and screens</h2>
+<p>The engine takes no language: it returns codes and parameters, and the renderer writes the sentences afterwards. That is why German and French always carry the same decision. The frontend's TypeScript types are generated from FastAPI's OpenAPI schema, so both sides share this contract.</p>
+<button class="copy" id="cp" type="button">Copy</button>
+<pre id="code">Tri = Literal["yes", "no", "unknown"]          # missing key = not asked yet
+
+class Dose(BaseModel):
+    vaccine: str                               # a VaccineId, or a bonus vaccine
+    antigens: list[Antigen]                    # d, T, pa, IPV…
+    valency: Valency | None = None             # PCV13/15/20/21, PPV23
+    date: ExactDate | DateCandidates | UnknownDate
+    dose_no: int | None = None
+    confirmed: bool
+
+class Case(BaseModel):
+    dob: date
+    canton: Canton
+    reference_date: date                       # defaults to today
+    history: list[Dose] | Literal["no-booklet"]
+    facts: dict[FactId, Tri] = {}
+    requested: list[VaccineId] = []
+
+class VaccineResult(BaseModel):
+    vaccine: VaccineId
+    status: Literal["up-to-date", "booster-due", "catch-up", "info-missing", "postpone", "not-recommended"]
+    next_dose: NextDose | None                 # {date} | {now} | {from}
+    permission: Literal["allowed", "follow-up-only", "doctor"]
+    insurance: Literal["covered", "medical-order", "not-reimbursed", "unknown"]
+    verdict: Literal["give-here", "doctor", "dont-know", "postpone", "nothing-due"]
+    reasons: list[Reason]                      # code + params, no text
+    fired: list[Firing]                        # rule id, citation ids, inputs used
+    calculation: Calculation | None = None
+    warnings: list[Reason] = []
+
+def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, knowledge_version
+
+# API
+# POST /api/evaluate      {case, ui_lang}          -> results with text, questions
+# POST /api/read-booklet  one page image           -> raw entries + normalised doses
+# POST /api/explainer     {results, patient_lang}  -> patient text
+# GET  /api/meta                                   -> knowledge version, cantons, vaccines</pre>
+</div></section>
+
+<section class="band" id="privacy" style="background:var(--zone)"><div class="wrap two">
+<div>
+<h2>Nothing is stored</h2>
+<ul>
+<li>No database, no accounts, no patient data in browser storage. Closing the tab ends the visit.</li>
+<li>The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration, never bodies.</li>
+<li>Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system.</li>
+<li>PDF (print stylesheet) and .ics files are built in the browser.</li>
+<li>In a real pharmacy: backend hosted in Switzerland, a model provider agreement with zero data retention and Swiss or EU processing, or an on-premise model behind the same booklet reader.</li>
+<li>Hackathon: the fictional data pack only.</li>
+</ul>
+</div>
+<div>
+<h2>The answer fits in 30 seconds</h2>
+<p>Booklet reading starts when the photos are attached, while the pharmacist answers the gate questions. Targets, to be measured on B1–B5:</p>
+<div class="bar" aria-label="Time budget bar, 0 to 60 seconds">
+<div class="seg" style="left:0;width:25%;background:color-mix(in srgb,var(--acc) 30%,transparent)">reading ≤ 15 s</div>
+<div class="seg" style="left:25%;width:20%;background:color-mix(in srgb,var(--co) 22%,transparent)">review, follow-ups</div>
+<div class="mark" style="left:50%"></div>
+</div>
+<div class="ticks"><span style="left:2%">0 s</span><span style="left:25%">15 s</span><span style="left:50%">30 s target</span><span style="left:94%">60 s limit</span></div>
+<table style="margin-top:14px"><tbody>
+<tr><td>Evaluate 8 vaccines with probing, server time</td><td style="text-align:right;white-space:nowrap">&lt; 50 ms</td></tr>
+<tr><td>Follow-up click to updated screen, round trip</td><td style="text-align:right;white-space:nowrap">&lt; 150 ms</td></tr>
+<tr><td>If reading is slow</td><td style="text-align:right">lower effort, split pages, or a faster model (measured first)</td></tr>
+</tbody></table>
+</div>
+</div></section>
+
+<section class="band" id="tests"><div class="wrap">
+<h2>Tests guard the rules, the quotes and the reader</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Test</th><th>What it checks</th></tr></thead>
+<tbody id="tt"></tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="plan" style="background:var(--zone)"><div class="wrap">
+<h2>Build a thin slice first, then add vaccines as data</h2>
+<p>Four workstreams can start at once: <b>K</b> knowledge coding (the largest manual job), <b>E</b> engine in Python, <b>B</b> booklet reader in Python, <b>U</b> React screens and explainer.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Step</th><th>Who</th><th>Done when</th></tr></thead>
+<tbody id="bp"></tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="open"><div class="wrap">
+<h2>Questions to settle with the team and the mentors</h2>
+<ul class="qs">
+<li><b>Frontend.</b> React with Vite is assumed. Server-rendered pages (Jinja and HTMX) would keep the whole team in Python, at the cost of a less fluid follow-up screen.</li>
+<li><b>dT with a last dose before age 16.</b> The requirements table covers last doses from 16 on. Which rule applies to a childhood last dose?</li>
+<li><b>"Healthy persons only" cantons</b> (BE, FR, GL, GR, LU, NE and others). May the pharmacy vaccinate someone recommended because of a chronic disease? Until settled, the engine adds a warning.</li>
+<li><b>Combination products with a non-covered part</b>, such as dTpa where the pertussis part protects an infant. Until settled, insurance shows "unknown, check D02 §4.1–4.2".</li>
+<li>Plus the open questions already in requirements.md §6 (tetanus after injury, flu season start, meningococcal risk groups).</li>
+</ul>
+<footer style="margin-top:28px">Proposal for the CrepeCS team, START Hack League Zürich 2026. Text version: design.md in the repository.</footer>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kb=[
+['sources.yaml','D01–D05 and T01: title, version, date, URL','Generated from Sources_metadata.xlsx'],
+['citations.yaml','Id, document, page, section, exact quote in the original language','Team'],
+['national-2027.yaml','Minimum age 16, medical-order cases, franchise rule','Team, from D02, D03 and National_2027'],
+['vaccines/&lt;id&gt;.yaml','Names in 4 languages, recommendation, schedule, OKP, gates; each rule cites','Team, from D01, D02, D05'],
+['risk-conditions.yaml','The checklist; per item: vaccines it triggers, whether it implies immunodeficiency','Team, from D01, D02, D05'],
+['brands.yaml','Brand or abbreviation → vaccine, antigens (d, T, pa, IPV), PCV valency','Team, from booklets B1–B5'],
+['cantons.json','26 × 8 rows: permission, minimum age, note, row status, source, date','Generated from Cantonal_table.xlsx'],
+['canton-conditions.yaml','Flags: pregnancy, immunodeficiency, autoimmune (AR, SG, ZH), off-label (ZH), polio combinations (FR), healthy only','Team, from the Cantons sheet'],
+['messages/{de,fr,en,it}.json','Reason codes, statuses, questions, explainer templates','Team; DE and FR required']];
+document.getElementById('kb').innerHTML=kb.map(r=>`<tr><td><code>${r[0]}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+const tt=[
+['Unit','pytest on every push: age boundaries (the day before the 65th birthday), interval maths across 29 February, each rule type'],
+['Golden cases','B1–B5 with results written by the team from the documents, plus about 20 edge cases: under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever'],
+['Citations','Every quote is found in its PDF; every fired rule has at least one citation'],
+['Languages','The engine has no language input; every reason code renders in German and French'],
+['Booklet eval','Hand-labelled B1–B5 entries: exact-match rate, and how often an unsure reading is flagged instead of guessed'],
+['API contract','CI regenerates the TypeScript types from the OpenAPI schema; the frontend type check fails if they drift']];
+document.getElementById('tt').innerHTML=tt.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('');
+const bp=[
+['Skeleton','E U','FastAPI app with /api/meta, Vite frontend, generated types, one container: first hour'],
+['Thin slice: dT and TBE end to end','K E U','Rules with quotes, engine, results row and Show calculation pass golden tests'],
+['Booklet reader on B1–B5','B','Review list shows every entry, unsure ones flagged; eval numbers recorded'],
+['Six more vaccines as data','K E','All 8 vaccines, canton conditions and OKP pass golden tests'],
+['Probing and the live follow-up screen','E U','Only decisive questions shown; "I don\'t know" paths covered'],
+['Patient explainer','U','DE and FR text, print to PDF, .ics; then EN and IT'],
+['Demo run','All','B1–B5 scripted, timed under 30 s, warnings reviewed']];
+document.getElementById('bp').innerHTML=bp.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td style="white-space:nowrap">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+const cp=document.getElementById('cp');
+cp.addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById('code').textContent).then(()=>{cp.textContent='Copied'},()=>{cp.textContent='Select and copy'})});
+}
+</script>
+</body>
+</html>
