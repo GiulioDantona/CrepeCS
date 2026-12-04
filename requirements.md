@@ -10,14 +10,18 @@ Case: GSK × START Hack League Zürich 2026. Sources: case description (`Descrip
 - **Data:** only the frozen data pack (as of 02.12.2026). Nothing is added and nothing is stored.
 
 ### Vaccines in scope (status and calculation mandatory)
+We follow the **data pack**, which lists 8 vaccines ([README.pdf](README.pdf) §1, "The 8 vaccines your solution must cover"; confirmed by `Data/Cantonal_table.xlsx` and `Data/Sources_metadata.xlsx` row T01). The case description (`Description.html`) names only the first 6 and says the final list is confirmed at the kick-off.
+
 1. Influenza
 2. COVID-19
 3. Tick-borne encephalitis (FSME/TBE)
 4. Herpes zoster (shingles)
-5. Diphtheria-tetanus-pertussis booster (± polio)
+5. Diphtheria-tetanus booster (± pertussis, ± polio). Every combination in a booklet (dT, dTpa, dTpa-IPV…) counts toward the diphtheria-tetanus status. Cantons differ on which combinations pharmacies may give (e.g. FR: no polio combination).
 6. Pneumococcal
 7. Meningococcal
 8. RSV
+
+All 8 vaccines are built and tested together. Vaccines are data rows in the rules engine, not separate code.
 
 Other vaccines found in booklets (MMR, hepatitis, HPV, travel…) are a bonus: read them and list them, with no status required.
 
@@ -81,11 +85,11 @@ Only questions that matter for the vaccines being evaluated are asked (see 1.3).
 |---|---|
 | Vaccine | Generic name only, no brand |
 | Status | Up to date · Booster due · Catch-up needed · Information missing · Postpone · Not recommended |
-| Next dose date | Date, or "now". Has a "Show calculation" button (see 3.3). |
+| Next dose date | Date, or "now". Has a "Show calculation" button (see 4.3). |
 | Pharmacy permission | Allowed here · Follow-up doses only · Doctor needed |
 | Insurance (OKP) | Covered · Medical order needed · Not reimbursed · Unknown |
 | Why | 1–2 plain sentences |
-| Sources | See 3.1 |
+| Sources | See 4.1 |
 | Warnings | E.g. cantonal source is old or pharmaSuisse-only, sources conflict, a booklet entry is uncertain |
 
 Layout: one row per vaccine, readable at a glance (due or not → which vaccine → allowed here or doctor → why).
@@ -150,7 +154,7 @@ Work only with the fictional data provided. Nothing is stored: no database of pa
 ---
 
 ## 5. Open questions
-- [ ] Final vaccine list: confirm 8 vs 6 at kick-off.
+- [ ] Final vaccine list: we go with the data pack's 8. Confirm with the GSK mentors at kick-off.
 - [ ] Confirm how pre-2027 cantonal reimbursement statements (GE, TI) should be treated under the 2027 regime.
 - [ ] Extract the exact risk-group lists and intervals per vaccine from D01, with page references.
 - [ ] Brand → vaccine mapping table for the brands that appear in booklets B1–B5.
