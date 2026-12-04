@@ -40,9 +40,9 @@ Other vaccines found in booklets (MMR, hepatitis, HPV, travel…) are a bonus: r
 | Date of birth | Preferred over age, so boundaries are exact (e.g. turning 65 next month). If the patient is under 16, answer at once: "outside pharmacy scope, doctor needed". |
 | Canton | Canton of the pharmacy (26 cantons). |
 | Vaccination history | From the booklet reader (Part B), checked and corrected by the pharmacist. The pharmacist can also enter it by hand. "No booklet available" must be an option, because unknown status without a record means a medical order is needed. |
-| Health information | See 1.2. Every question offers yes / no / unknown. |
+| Health information | See 1.2 and 1.3. Every question offers yes / no / unknown. |
 | Requested vaccination(s) | Optional. If empty, evaluate all 8 vaccines. If filled in, show the requested ones first and still list the others that are due. |
-| Language | Language of the pharmacist interface: DE, FR (mandatory), EN, IT (bonus). |
+| Language | Language of the pharmacist interface: DE, FR, EN, IT. |
 
 ### 1.2 Health information
 Each question is tagged with the decision it affects.
@@ -60,15 +60,44 @@ Each question is tagged with the decision it affects.
 - Fever or acute illness today
 
 **C. Recommendation drivers** (decide whether a vaccine is *recommended*, per the Swiss vaccination plan 2026, D01):
-- Chronic diseases and other risk-group conditions, as listed in D01 for influenza, COVID-19, pneumococcal, shingles and RSV. Extract the exact list from D01; do not invent it.
+- Chronic diseases and other risk-group conditions, as listed in D01 for influenza, COVID-19, pneumococcal, shingles, RSV and meningococcal. Extract the exact list from D01; do not invent it.
 - Residence or travel in TBE risk areas
 - Occupational or other exposure (e.g. healthcare worker, close contact with infants for pertussis), as defined in D01
 
-Only questions that matter for the vaccines being evaluated are asked (see 1.3).
+Gates and the postpone question go on the fixed first form. Recommendation drivers are asked only as follow-ups (see 1.3).
 
-### 1.3 Follow-up questions (backend logic)
+### 1.3 Question flow: fixed first form, then follow-ups
+
+**Fixed first form** (the same for every patient, always shown):
+
+| # | Question | Purpose |
+|---|---|---|
+| 1 | Date of birth | Age-based rules; under 16 → doctor needed at once |
+| 2 | Canton (defaults to the pharmacy's canton) | Cantonal permission |
+| 3 | Booklet: upload/photograph, or "no booklet available" | Vaccination history (Part B) |
+| 4 | Requested vaccine(s) (optional; empty = check all 8) | Ordering of the result |
+| 5 | Pregnant? | Gate |
+| 6 | Immunodeficiency or immunosuppressive therapy? | Gate |
+| 7 | Autoimmune disease? | Gate |
+| 8 | Severe reaction to a previous vaccination, or known contraindication? | Gate |
+| 9 | Here because of an injury or exposure (e.g. wound needing tetanus cover)? | Gate (post-exposure) |
+| 10 | Fever or acute illness today? | Postpone |
+
+Questions 5–10 are answered yes / no / unknown. The gates are on the first form because they apply to almost every vaccine and can make the rest of the questions unnecessary.
+
+**Follow-up round** (only questions that can still change an answer):
+
+| Follow-up question | Used by | Skipped when |
+|---|---|---|
+| Chronic illness or other risk condition? One checklist with the D01 categories, asked once for all vaccines | Influenza, COVID-19, pneumococcal, shingles, RSV, meningococcal | Age alone already decides the vaccine, or a doctor is needed anyway |
+| Lives in or regularly visits a TBE risk area? | TBE | Booklet shows TBE up to date |
+| Exposure through work or household (healthcare, close contact with infants or people at risk) | Influenza, pertussis | Already recommended for another reason |
+| Was basic immunisation completed? | Diphtheria-tetanus | Booklet shows it clearly |
+| Confirm an uncertain booklet entry (e.g. "2004 or 2007?") | Any vaccine | The entry does not change the status or next dose date |
+
+**Engine logic:**
 - The backend is a **deterministic rules engine**. For each vaccine, the rules declare which facts they need (age, canton, dose history, health facts).
-- After the first submission, the engine finds the facts that are still unknown and **would change the answer**. The frontend asks only those, in a fixed logical order: gates first, then recommendation drivers.
+- After the first submission, the engine finds the facts that are still unknown and **would change the answer**. The frontend asks only those, all on one screen, in the order of the follow-up table above.
 - Aim for **at most one follow-up round**, so the 30-second target holds.
 - If the pharmacist answers "unknown" to a fact that decides the answer, the result for that vaccine is "I don't know", with where to check, or "doctor needed" when the rules say so.
 
