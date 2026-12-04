@@ -1,0 +1,6 @@
+Notes:
+- What happens if the patient is younger than 16?
+- Maybe send a physical mail to reminder the patient?
+- Add Italian as a scannable language but we would need additional booklet inputs
+- the website page could be personalised by login credentials for each pharmacies, the outputs will be customised as well: Pharmacy logo in the explanation pdf, databases etc...
+- add a testimonials part on the website to gather opinions
