@@ -6,6 +6,33 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · PointVaccin logo in the headers and on the slides
+
+**Reported by:** Marek: "Logo is pushed now" (Sabrina's `output/branding/logo-pointvaccin.png`,
+commit 9d35716), to be used everywhere so the branding is coherent.
+
+**Problem.** After the rename the header and the slides showed the name as plain text; the new
+wordmark logo was only in `output/branding/`.
+
+**Fix.**
+- Pages: `frontend/brand/logo-pointvaccin.png` (567 x 120, scaled down from the 1687 x 357
+  original so the page loads fast) replaces the text name in the header of `frontend/index.html`
+  and `frontend/m.html` (phone upload) as `<img class="brand__logo" alt="PointVaccin">`.
+  `app.css`: `.brand__name` replaced by `.brand__logo` (40 px high, -8 px left to offset the
+  logo's own white margin). `m.js` sets the alt text from `ui.app_name` instead of the text.
+- Presentation `output/pptx/vaccine-navigator-presentation-template.pptx`: the logo is in
+  `ppt/media/logo-pointvaccin.png` and placed on all five slides where the name was: the title
+  text on slide 1 and the "Product name" text on slides 2-4 are replaced by the logo; slide 5
+  gets it above the closing text.
+- The A4 handout and the paper questionnaire stay without the logo: their sender is the
+  pharmacy (design.md §6).
+
+**Checked.** `pytest`: 177 passed. Browser at 1280 px: logo loads (natural width 567, shown
+40 px high), alt "PointVaccin", tab title "PointVaccin"; phone page HTML carries the logo.
+Slides 1, 2 and 5 rendered with Quick Look: logo in place, no leftover name text.
+
+---
+
 ## 2026-12-06 · New name PointVaccin; the red "+" badge removed
 
 **Reported by:** Marek: "there is a weird + left of 'Vaccine Navigator' … replace it with
@@ -31,8 +58,7 @@ vaccinale"). The presentation had the same badge and name.
 - Not changed: the Python package `navigator` (internal, never shown) and `Description.html`
   (the saved GSK case page). The A4 handout and the paper questionnaire never carried the app
   name or a badge: the handout's sender is the pharmacy (design.md §6).
-- **Logo not added yet:** no logo file was on GitHub (all branches checked, 06.12.2026). When it
-  arrives it goes where the badge was, in the header of both pages and on the slides.
+- **Logo:** added later the same day, see the entry above.
 
 **Checked.** `pytest`: 177 passed. Browser: header "PointVaccin" without a badge, tab title
 "PointVaccin" in EN and DE, phone page the same. Presentation rendered with Quick Look: title

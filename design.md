@@ -295,7 +295,7 @@ Content follows the NHS manual: plain language, sentence case, short sentences, 
 Accessibility: WCAG 2.2 level AA (the NHS manual's target): contrast 4.5:1 for text and 3:1 for large text and controls, visible focus, every control usable by keyboard, status never shown by colour alone.
 
 Not used, by licence or because it would impersonate an official service:
-- no Swiss federal logo, coat of arms, wordmark or favicon (excluded from the Swiss design system's MIT licence), and no federal name in the header; the app shows its own name and "Prototype, not an official service";
+- no Swiss federal logo, coat of arms, wordmark or favicon (excluded from the Swiss design system's MIT licence), and no federal name in the header; the app shows its own wordmark logo, PointVaccin (`frontend/brand/logo-pointvaccin.png`, from Sabrina's `output/branding/`), and "Prototype, not an official service";
 - no NHS logo, name or NHS blue as branding, no Frutiger (its free licence covers NHS organisations in England only).
 
 Technically: the Swiss design system ships Vue components, Tailwind config and CSS (released on GitHub, no npm package confirmed), and NHS.UK frontend (`nhsuk-frontend`) ships Nunjucks macros and CSS, with no official React components. The frontend as built is plain HTML, CSS and JavaScript (`frontend/`), which re-creates the few components it needs with the Swiss HTML structure. The NHS patterns are rebuilt on that markup; `nhsuk-frontend` CSS is not loaded, so the two styles never clash.

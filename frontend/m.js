@@ -50,7 +50,7 @@ async function boot() {
     const meta = await (await fetch(`/api/meta?lang=${["de", "fr", "it", "en"].includes(lang) ? lang : "de"}`)).json();
     P.msgs = meta.messages || {};
     document.documentElement.lang = meta.lang || "de";
-    document.getElementById("phone-app-name").textContent = t("ui.app_name");
+    document.getElementById("phone-app-name").alt = t("ui.app_name");
   } catch (e) {
     setStatus("Keine Verbindung, bitte erneut versuchen. / Pas de connexion, veuillez réessayer.");
     return;
