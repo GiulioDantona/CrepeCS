@@ -90,7 +90,7 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <header class="top band"><div class="wrap">
 <h1>The browser asks, the server decides, nothing is kept</h1>
 <p>The pharmacist's screen and the phone talk to one FastAPI process over plain HTTP on the same address: JSON in and out, a photo as a multipart form, and one live event stream for the phone upload. The browser holds the visit; every request carries all the server needs, and the server forgets it when it answers.</p>
-<p class="meta">Read from <code>backend/navigator/api.py</code>, <code>upload.py</code>, <code>frontend/app.js</code> and <code>m.js</code> on branch docs/design-matches-build, 5 December 2026.</p>
+<p class="meta">Read from <code>backend/navigator/api.py</code>, <code>upload.py</code>, <code>frontend/app.js</code> and <code>m.js</code> on branch docs/design-matches-build, 5 December 2026; the paper questionnaire (<code>intake.py</code>, <code>/api/read-intake</code>, <code>/api/intake-qr</code>) added from <code>main</code> at 0659b5a the same day.</p>
 </div></header>
 
 <nav aria-label="Sections"><div class="scroll">
@@ -100,7 +100,7 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <section class="band" id="map"><div class="wrap">
 <h2>Who talks to whom</h2>
 <figure class="dg map"><div class="sv">
-<svg viewBox="0 0 1120 500" role="img" aria-label="The desktop browser and the phone send requests to one FastAPI process on the same address; only the booklet reader sends a photo out of our system, to the Claude vision model.">
+<svg viewBox="0 0 1120 500" role="img" aria-label="The desktop browser and the phone send requests to one FastAPI process on the same address; only the booklet and questionnaire readers send a photo out of our system, to the Claude vision model.">
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hf"/></marker>
 <marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ha"/></marker>
@@ -129,12 +129,12 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <text class="zl" x="416" y="84">One FastAPI process</text><text class="zs" x="416" y="102">uvicorn, one worker, access log: method, path, status, ms</text>
 <rect class="bx" x="420" y="116" width="210" height="40" rx="6"/><text class="m" x="434" y="141">GET /api/meta</text>
 <rect class="bx" x="420" y="168" width="210" height="58" rx="6"/><text class="m" x="434" y="192">POST /api/evaluate</text><text class="s" x="434" y="212">also /explainer, /handout</text>
-<rect class="bx" x="420" y="238" width="210" height="40" rx="6"/><text class="m" x="434" y="263">POST /api/read-booklet</text>
+<rect class="bx" x="420" y="232" width="210" height="60" rx="6"/><text class="m" x="434" y="255">POST /api/read-booklet</text><text class="s" x="434" y="276">and /api/read-intake</text>
 <rect class="bx" x="420" y="306" width="210" height="58" rx="6"/><text class="m" x="434" y="330">/api/upload-sessions</text><text class="s" x="434" y="350">create, events, photos, done</text>
-<rect class="bx" x="420" y="398" width="210" height="58" rx="6"/><text class="t" x="434" y="422">Static files</text><text class="s" x="434" y="442">/, /m/{id}, /booklets, fonts</text>
+<rect class="bx" x="420" y="398" width="210" height="72" rx="6"/><text class="t" x="434" y="422">Static files</text><text class="s" x="434" y="442">/, /m/{id}, /booklets, fonts</text><text class="s" x="434" y="459">intake-form, intake-qr pages</text>
 <rect class="bx" x="670" y="116" width="180" height="40" rx="6"/><text class="t" x="684" y="141">Knowledge bundle</text>
 <rect class="eng" x="670" y="168" width="180" height="58" rx="6"/><text class="tw" x="684" y="192">Rules engine</text><text class="sw" x="684" y="212">evaluate(case), then text</text>
-<rect class="bx" x="670" y="238" width="180" height="40" rx="6"/><text class="t" x="684" y="263">Reader + normalise</text>
+<rect class="bx" x="670" y="232" width="180" height="60" rx="6"/><text class="t" x="684" y="255">Readers + normalise</text><text class="s" x="684" y="276">booklet, questionnaire</text>
 <rect class="bx" x="670" y="306" width="180" height="58" rx="6"/><text class="t" x="684" y="330">Sessions dict</text><text class="s" x="684" y="350">RAM only, 15 min at most</text>
 <line class="ar" x1="630" y1="136" x2="668" y2="136" marker-end="url(#a)"/>
 <line class="ar" x1="630" y1="197" x2="668" y2="197" marker-end="url(#a)"/>
@@ -152,16 +152,16 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <text class="t lbe" x="956" y="246">Claude API</text><text class="s" x="956" y="266">vision model, outside</text><text class="s" x="956" y="283">our system</text>
 <line class="eg" x1="850" y1="258" x2="938" y2="258" marker-end="url(#ae)"/>
 <text class="lb lbe" x="894" y="246" text-anchor="middle">photo</text>
-<text class="s" x="894" y="278" text-anchor="middle">rows back</text>
+<text class="s" x="894" y="278" text-anchor="middle">JSON back</text>
 </svg></div>
-<figcaption>Every arrow is a request from the browser or the phone, except the event stream, which the server pushes to the desktop. The one hop that leaves our system, in vermilion, carries a booklet photo to the vision model; nothing else goes out.</figcaption>
+<figcaption>Every arrow is a request from the browser or the phone, except the event stream, which the server pushes to the desktop. The one hop that leaves our system, in vermilion, carries a booklet or questionnaire photo to the vision model; nothing else goes out.</figcaption>
 </figure>
 </div></section>
 
 <section class="band" id="rules"><div class="wrap">
 <h2>Six rules every request follows</h2>
 <ul class="rules">
-<li><b>Same address, relative paths</b><p>FastAPI serves the pages too, so the browser calls <code>fetch("/api/…")</code> with no base URL, no CORS and no configuration. The only absolute URL is the phone link in the QR code, built from <code>PUBLIC_BASE_URL</code> or the address the desktop used.</p></li>
+<li><b>Same address, relative paths</b><p>FastAPI serves the pages too, so the browser calls <code>fetch("/api/…")</code> with no base URL, no CORS and no configuration. The only absolute URLs are in QR codes, the phone upload link and the four questionnaire links on the poster, built from <code>PUBLIC_BASE_URL</code> or the address the page was opened from.</p></li>
 <li><b>The browser holds the visit</b><p>No login, cookie, session id or database. Each <code>/api/evaluate</code> sends the whole case (birth date, canton, reference date, booklet doses, answers, requested vaccines), so any request can be answered on its own.</p></li>
 <li><b>The server decides, the browser shows</b><p><code>app.js</code> has no rule logic. The patient explainer and the A4 handout run the engine again on the server rather than reuse the screen's last result, so print always matches the rules.</p></li>
 <li><b>Text arrives translated</b><p><code>/api/meta</code> hands over every UI message for the language; results come back with their texts in <code>lang</code>. The browser inserts them with <code>textContent</code>, never as HTML.</p></li>
@@ -185,6 +185,9 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <tr><td><span class="meth">POST</span><code>/api/handout.pdf</code></td><td>no screen calls it; for servers with Playwright</td><td>same as handout</td><td>PDF file, or 501 <code>playwright-not-installed</code></td></tr>
 <tr class="grp"><td colspan="4">Booklet</td></tr>
 <tr><td><span class="meth">POST</span><code>/api/read-booklet</code></td><td>app.js, once per photo, once the birth date is known</td><td>multipart: <code>image</code>, <code>dob</code>, <code>reference_date</code>, <code>page</code></td><td><code>raw</code> rows as read and <code>doses</code> normalised; 503 <code>reader-unavailable</code></td></tr>
+<tr class="grp"><td colspan="4">Paper questionnaire</td></tr>
+<tr><td><span class="meth">POST</span><code>/api/read-intake</code></td><td>app.js, “Read a filled questionnaire” on the home page</td><td>multipart: <code>image</code>, <code>reference_date</code></td><td><code>form_language</code>; <code>fill</code> (only certain, valid values), <code>check</code> (field and what was read), <code>blank</code>; 503 <code>reader-unavailable</code></td></tr>
+<tr><td><span class="meth">GET</span><code>/api/intake-qr</code></td><td>intake-qr.html, on load</td><td></td><td><code>codes</code>: for DE, FR, IT, EN the form URL, QR code as SVG, label and hint; <code>local_only</code> when the address is localhost</td></tr>
 <tr class="grp"><td colspan="4">Phone upload (every call but the first carries <code>?t=</code> token)</td></tr>
 <tr><td><span class="meth">POST</span><code>/api/upload-sessions</code></td><td>app.js, when the QR box shows</td><td>empty JSON</td><td><code>id</code>, <code>token</code>, <code>upload_url</code>, <code>qr_svg</code>, <code>expires_at</code></td></tr>
 <tr><td><span class="meth">GET</span><code>…/{id}/events</code></td><td>app.js, EventSource</td><td><code>Last-Event-ID</code> on reconnect</td><td>stream: <code>hello</code>, <code>phone_connected</code>, <code>image</code>, <code>done</code>, <code>expired</code></td></tr>
@@ -244,9 +247,18 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <li>A photo arrives by file picker, drag and drop or the phone. All three call <code>addPhotos()</code>, so they share one path from here on.</li>
 <li>Reading waits until the birth date is entered, because the server needs it to resolve two-digit years and ages.</li>
 <li>The browser scales the photo to 2000 px on the long edge, re-encodes it as JPEG 0.85 and posts it as multipart form data with <code>dob</code>, <code>reference_date</code> and the page number.</li>
-<li>The server refuses anything over 15 MB, then sends the image to the vision model. <span class="acc">This is the only data that leaves our system.</span> The model only transcribes rows; it decides nothing.</li>
+<li>The server refuses anything over 15 MB, then sends the image to the vision model. <span class="acc">This and the questionnaire photo below are the only data that leave our system.</span> The model only transcribes rows; it decides nothing.</li>
 <li>The server normalises the rows into <code>Dose</code> objects against the knowledge bundle and returns both, so the review screen can show what was read next to what it became.</li>
 <li>No credentials, a timeout, a refusal or an unreadable answer all come back as 503 <code>reader-unavailable</code> with a reason; the page is marked and the pharmacist enters the doses by hand.</li>
+</ol>
+<h3 id="intake">A filled questionnaire, from photo to form</h3>
+<ol class="steps">
+<li>On the home page the pharmacist picks DE, FR, IT or EN. <em>Print questionnaire</em> opens <code>/intake-form.html?lang=xx&amp;print=1</code> in a new tab, which opens the print dialog once its fonts have loaded. No API call.</li>
+<li>The poster page <code>/intake-qr.html</code> calls <code>GET /api/intake-qr</code> and gets four QR codes as SVG, one per language, each pointing at <code>/intake-form.html?lang=xx</code>. On localhost <code>local_only</code> is true and the page warns that phones cannot reach it.</li>
+<li><em>Read a filled questionnaire</em> posts the photo with <code>reference_date</code> to <code>POST /api/read-intake</code>. Same 15 MB limit; the server sends it to the vision model through the <code>ask_claude()</code> call the booklet reader also uses, with the sheet's own prompt and schema. <span class="acc">The schema has no name field, and the prompt says not to transcribe names.</span></li>
+<li><code>normalise_intake()</code> keeps a value only if the model marked it certain and it is valid: a birth date between 1900 and the reference date, a known canton code. It returns <code>fill</code>, <code>check</code> (each doubtful field with what was read) and <code>blank</code> (fields left empty on the sheet).</li>
+<li>In the browser, <code>applyIntake()</code> fills only empty fields and adds the requested vaccines; a field already answered differently is left alone and listed. The sheet's canton replaces only the Settings default. The server keeps nothing.</li>
+<li>Without a working reader the answer is 503 <code>reader-unavailable</code>, and the pharmacist copies the answers by hand.</li>
 </ol>
 </div></section>
 
@@ -304,9 +316,9 @@ button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 <thead><tr><th>Status</th><th>From</th><th>Means</th><th>Screen does</th></tr></thead>
 <tbody>
 <tr><td><code>422</code></td><td>any JSON endpoint</td><td>body does not match the model</td><td>assess shows the evaluation error callout</td></tr>
-<tr><td><code>413</code></td><td>read-booklet, images</td><td>photo over 15 MB / 10 MB</td><td>page or phone shot marked with the file error</td></tr>
+<tr><td><code>413</code></td><td>read-booklet, read-intake, images</td><td>photo over 15 MB / 10 MB</td><td>page, phone shot or questionnaire box shows the file error</td></tr>
 <tr><td><code>415</code></td><td>images</td><td>not JPEG, PNG or HEIC</td><td>phone shows the file error</td></tr>
-<tr><td><code>503</code></td><td>read-booklet</td><td>vision model unavailable or declined</td><td>page marked, doses entered by hand</td></tr>
+<tr><td><code>503</code></td><td>read-booklet, read-intake</td><td>vision model unavailable or declined</td><td>page marked or questionnaire box says so; entered by hand</td></tr>
 <tr><td><code>403</code></td><td>upload sessions</td><td>wrong token</td><td>phone: invalid link; desktop: treat as expired</td></tr>
 <tr><td><code>409</code></td><td>images</td><td>13th photo</td><td>phone: too many photos</td></tr>
 <tr><td><code>410</code></td><td>upload sessions</td><td>session expired, or photo already handed over</td><td>desktop makes a new QR code or counts the photo as lost; phone stops</td></tr>
