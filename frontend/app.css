@@ -233,7 +233,6 @@ a:hover { color: var(--primary-700); }
 .ex-rows dd { margin: 0; }
 .ex-rows dd p { margin: 0 0 2px; }
 .ex-rows dd .small { margin-bottom: 8px; }
-.footer { border-top: 1px solid var(--border); margin-top: 48px; padding: 16px 0; font-size: .85rem; }
 
 @media (max-width: 640px) {
   .summary-list__row { grid-template-columns: 1fr; }

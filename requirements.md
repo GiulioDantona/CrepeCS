@@ -72,9 +72,9 @@ Gates and the postpone question go on the fixed first form. Recommendation drive
 
 | # | Question | Purpose |
 |---|---|---|
-| 1 | Date of birth | Age-based rules; under 16 → doctor needed at once |
-| 2 | Canton (defaults to the pharmacy's canton) | Cantonal permission |
-| 3 | Booklet: upload/photograph, or "no booklet available" | Vaccination history (Part B) |
+| 1 | Booklet: upload/photograph, or "no booklet available" | Vaccination history (Part B) |
+| 2 | Date of birth | Age-based rules; under 16 → doctor needed at once |
+| 3 | Canton (defaults to the pharmacy's canton) | Cantonal permission |
 | 4 | Requested vaccine(s) (optional; empty = check all 8) | Ordering of the result |
 | 5 | Pregnant? | Gate |
 | 6 | Immunodeficiency or immunosuppressive therapy? | Gate |
@@ -83,7 +83,7 @@ Gates and the postpone question go on the fixed first form. Recommendation drive
 | 9 | Here because of an injury or exposure (e.g. wound needing tetanus cover)? | Gate (post-exposure) |
 | 10 | Fever or acute illness today? | Postpone |
 
-Questions 5–10 are answered yes / no / unknown. The gates are on the first form because they apply to almost every vaccine and can make the rest of the questions unnecessary.
+The booklet is asked first so the photos can be taken and read while the rest is answered (decided by Giulio, 05.12.2026). Questions 5–10 are answered yes / no / unknown. The gates are on the first form because they apply to almost every vaccine and can make the rest of the questions unnecessary.
 
 **Follow-up round** (only questions that can still change an answer):
 

@@ -329,15 +329,6 @@ async function boot() {
 async function loadMeta() {
   S.meta = await api(`/api/meta?lang=${S.lang}`);
   applyStaticText();
-  renderFooter();
-}
-
-function renderFooter() {
-  const f = document.getElementById("footer");
-  f.replaceChildren(
-    h("p", {}, t("ui.footer_privacy")),
-    h("p", { class: "muted" }, t("ui.footer_version", { version: S.meta.knowledge_version, frozen: S.meta.data_frozen, regime: S.meta.legal_regime })),
-  );
 }
 
 // ------------------------------------------------------------------ render
@@ -412,25 +403,10 @@ function renderVisit() {
   const form = h("form", { class: "form", novalidate: true, onsubmit: (e) => { e.preventDefault(); submitVisit(); } });
 
   form.append(h("h1", { class: "h1" }, t("ui.visit_title")),
-    h("p", { class: "lead" }, t("ui.visit_lead")),
-    intakeBox());
+    h("p", { class: "lead" }, t("ui.visit_lead")));
 
-  // 1 date of birth: typed text is kept in v.dobText, the ISO date in v.dob
-  const dobMsg = dobErrorText();
-  form.append(h("div", { class: "field" + (dobMsg ? " has-error" : ""), id: "dob-field" },
-    h("label", { for: "dob", class: "label" }, t("ui.q_dob")),
-    h("p", { class: "hint", id: "dob-hint" }, t("ui.q_dob_hint")),
-    h("p", { class: "error-message", id: "dob-error", hidden: !dobMsg }, h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), dobMsg || ""),
-    dateField({ id: "dob", value: v.dobText !== undefined ? v.dobText : fmtDate(v.dob), max: S.ref, autocomplete: "bday",
-      describedBy: "dob-hint dob-error", onDraft: (txt) => { v.dobText = txt; }, onCommit: commitDob }),
-    h("div", { id: "dob-extra" }, dobExtras())));
-
-  // 2 canton
-  const cantonSel = h("select", { id: "canton", class: "select", onchange: (e) => { v.canton = e.target.value; } },
-    S.meta.cantons.map((c) => h("option", { value: c.id, selected: c.id === v.canton }, `${c.id} – ${c.name}`)));
-  form.append(h("div", { class: "field" }, h("label", { for: "canton", class: "label" }, t("ui.q_canton")), h("p", { class: "hint" }, t("ui.q_canton_hint")), cantonSel));
-
-  // 3 booklet: one box, QR code for the phone on the left, file drop zone on the right.
+  // 1 booklet, asked first so it can be read while the rest is answered: one box,
+  // QR code for the phone on the left, file drop zone on the right.
   // No upload at all means "no booklet" (the results then show the national warning).
   const bookletBox = h("fieldset", { class: "fieldset" },
     h("legend", { class: "fieldset__legend" }, t("ui.q_booklet")),
@@ -454,6 +430,22 @@ function renderVisit() {
   form.append(bookletBox);
   ensureUploadSession();
 
+  form.append(intakeBox());
+
+  // 2 date of birth: typed text is kept in v.dobText, the ISO date in v.dob
+  const dobMsg = dobErrorText();
+  form.append(h("div", { class: "field" + (dobMsg ? " has-error" : ""), id: "dob-field" },
+    h("label", { for: "dob", class: "label" }, t("ui.q_dob")),
+    h("p", { class: "error-message", id: "dob-error", hidden: !dobMsg }, h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), dobMsg || ""),
+    dateField({ id: "dob", value: v.dobText !== undefined ? v.dobText : fmtDate(v.dob), max: S.ref, autocomplete: "bday",
+      describedBy: "dob-error", onDraft: (txt) => { v.dobText = txt; }, onCommit: commitDob }),
+    h("div", { id: "dob-extra" }, dobExtras())));
+
+  // 3 canton
+  const cantonSel = h("select", { id: "canton", class: "select", onchange: (e) => { v.canton = e.target.value; } },
+    S.meta.cantons.map((c) => h("option", { value: c.id, selected: c.id === v.canton }, `${c.id} – ${c.name}`)));
+  form.append(h("div", { class: "field" }, h("label", { for: "canton", class: "label" }, t("ui.q_canton")), cantonSel));
+
   // 4 requested
   form.append(h("fieldset", { class: "fieldset" },
     h("legend", { class: "fieldset__legend" }, t("ui.q_requested")),
@@ -463,7 +455,7 @@ function renderVisit() {
     t(`vaccine.${vid}`))))));
 
   // 5-10 health questions
-  form.append(h("h2", { class: "h2" }, t("ui.health_title")), h("p", { class: "hint" }, t("ui.health_hint")));
+  form.append(h("h2", { class: "h2" }, t("ui.health_title")));
   for (const f of FIRST) {
     form.append(triFieldset(f, t(`q.${f}`), v.facts[f], (val) => { v.facts[f] = val; S.errors = S.errors.filter((e) => e.field !== `f-${f}`); renderErrors(); },
       { hint: S.meta.messages[`q.${f}.hint`] ? t(`q.${f}.hint`) : null }));
