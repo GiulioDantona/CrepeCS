@@ -163,7 +163,7 @@
  "gate.immunodeficient": "Immune deficiency or immunosuppressive treatment: vaccination needs a medical order.",
  "gate.autoimmune_canton": "This canton excludes people with an autoimmune disease from pharmacy vaccination.",
  "gate.contraindication": "A previous severe reaction or a known contraindication: a doctor needs to decide.",
- "gate.post_exposure": "Vaccination after an exposure needs a medical order.",
+ "gate.post_exposure": "After an exposure, a medical risk assessment comes first; basic insurance pays only with a medical order.",
  "gate.fever": "Fever or acute illness today: postpone until the person is well.",
  "influenza.done_this_season": "Vaccinated this season on {date}. Next dose from {next}.",
  "influenza.due_this_season": "No dose recorded this season: one dose is recommended now.",

@@ -163,7 +163,7 @@
  "gate.immunodeficient": "Immunschwäche oder immunsuppressive Behandlung: Die Impfung braucht eine ärztliche Verordnung.",
  "gate.autoimmune_canton": "Dieser Kanton schliesst Personen mit einer Autoimmunkrankheit von der Impfung in der Apotheke aus.",
  "gate.contraindication": "Frühere schwere Reaktion oder bekannte Kontraindikation: Ein Arzt muss entscheiden.",
- "gate.post_exposure": "Eine Impfung nach einer Exposition braucht eine ärztliche Verordnung.",
+ "gate.post_exposure": "Nach einer Exposition braucht es zuerst eine medizinische Risikoabschätzung; die Grundversicherung zahlt nur mit ärztlicher Verordnung.",
  "gate.fever": "Heute Fieber oder akute Erkrankung: verschieben, bis die Person gesund ist.",
  "influenza.done_this_season": "In dieser Saison am {date} geimpft. Nächste Dosis ab {next}.",
  "influenza.due_this_season": "Keine Dosis in dieser Saison: Eine Dosis wird jetzt empfohlen.",

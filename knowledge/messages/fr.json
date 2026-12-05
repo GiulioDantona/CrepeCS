@@ -163,7 +163,7 @@
  "gate.immunodeficient": "Immunodéficience ou traitement immunosuppresseur : la vaccination demande une prescription médicale.",
  "gate.autoimmune_canton": "Ce canton exclut de la vaccination en pharmacie les personnes ayant une maladie auto-immune.",
  "gate.contraindication": "Réaction grave antérieure ou contre-indication connue : un médecin doit décider.",
- "gate.post_exposure": "Une vaccination après une exposition demande une prescription médicale.",
+ "gate.post_exposure": "Après une exposition, une évaluation médicale du risque est d’abord nécessaire ; l’assurance de base ne paie que sur prescription médicale.",
  "gate.fever": "Fièvre ou maladie aiguë aujourd’hui : reporter jusqu’à la guérison.",
  "influenza.done_this_season": "Vacciné cette saison le {date}. Prochaine dose dès le {next}.",
  "influenza.due_this_season": "Aucune dose cette saison : une dose est recommandée maintenant.",

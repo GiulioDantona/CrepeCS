@@ -6,6 +6,35 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-05 · Post-exposure reason read as a ban; it is an insurance rule plus a risk assessment
+
+**Reported by:** Marek, on a TBE result answered "yes" to injury or exposure: "isn't it that a
+pharmacist could also give it after exposure … but just that the insurance wouldn't pay?"
+
+**Problem.** The WHY column said "Vaccination after an exposure needs a medical order." That
+reads as if a pharmacist may not vaccinate at all. The source says something narrower.
+
+**Why.** The text left out half of the source. D03 (BAG commentary on the KLV changes, p.3–4)
+lists post-exposure vaccination under "In bestimmten Situationen übernimmt die OKP die Kosten …
+nur auf ärztliche Anordnung", so the medical order is what makes basic insurance pay. Whether a
+pharmacist may vaccinate is cantonal (HMG Art. 24 Abs. 3); the pharmaSuisse table allows TBE in
+ZH, and its only exposure footnote ("Nur die präexpositionelle Impfung ist erlaubt") is on
+rabies. But the same D03 paragraph also says "Vorgängig sind eine medizinische Risikoabschätzung
+und gegebenenfalls weitere Massnahmen nötig", so a medical risk assessment comes first.
+
+**Fix.** Text only, decided by Marek: the verdict stays "Doctor needed" (team rule in
+`requirements.md`, "Medical order needed for OKP … → doctor needed"). Message `gate.post_exposure`
+in `knowledge/messages/{de,en,fr,it}.json` now says both halves, e.g. EN "After an exposure, a
+medical risk assessment comes first; basic insurance pays only with a medical order." Bundle
+rebuilt (version `2027.1-ea1181819979`); the bundle diff is these four texts and the version
+only. Not changed: the same wording issue in `gate.pregnant` and `gate.immunodeficient` (also
+D03 "OKP … nur auf ärztliche Anordnung"); open for the team.
+
+**Checked.** `pytest`: 144 passed. In the browser: TBE with exposure "yes" shows the new reason in
+the WHY column and in "Speak to a doctor because".
+
+---
+
 ## 2026-12-05 · Server froze while a booklet page was being read
 
 **Reported by:** found while changing the reader's limits (entry below); Giulio asked for the fix.
