@@ -25,7 +25,7 @@ macOS paths shown; on Windows use `.venv\Scripts\python.exe`.
 
 - After a pull that changes `backend/pyproject.toml`: `.venv/bin/python -m pip install -e "./backend[dev]"`. Editable installs pick up new code, not new dependencies.
 - Run the site: `.venv/bin/python -m uvicorn navigator.api:app --app-dir backend --port 8000 --no-access-log`. Always **one** worker: phone-upload sessions live in server memory.
-- Tests: `cd backend && ../.venv/bin/python -m pytest`. `test_bundle_is_current` is a known failure: don't fix it by recompiling.
+- Tests: `cd backend && ../.venv/bin/python -m pytest`. All should pass. If `test_bundle_is_current` fails, a knowledge source changed without a rebuild, or your pypdf is not the pinned version (reinstall the backend); see `docs/memory/pdf-reader-pinned.md`.
 - Rebuild the knowledge bundle (`cd backend && ../.venv/bin/python -m navigator.knowledge.compile`) only when the team asks. It changes the rules data.
 
 ## Working rules

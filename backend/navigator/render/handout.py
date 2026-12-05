@@ -8,6 +8,10 @@ sources[], qr_url, record[].
 All texts are fixed catalog entries (handout.*, explainer.v.*), each detail answer keeps
 the citation ids it rests on, and sources[] lists the documents this case actually cites.
 No model writes any of it.
+
+Language: everything here comes from one Renderer, so one language, and document.lang
+names it. The template's own words (section titles, status labels, lead sentences) are
+not filled here: pdf-design/render.py takes them from pdf-design/labels/<lang>.json.
 """
 from __future__ import annotations
 
@@ -272,6 +276,7 @@ def handout(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = No
     ref = ev.reference_date
     return {
         "document": {
+            "lang": rd.lang,
             "title": rd.t("handout.title"), "doc_type": rd.t("handout.doc_type"),
             "date_display": long_date(rd, ref), "date_short": f"{ref.day}.{ref.month}.{ref.year}",
             "prototype_note": rd.t("handout.prototype_note"),
@@ -287,17 +292,4 @@ def handout(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = No
         "sources": sources(rd, cites),
         "qr_url": qr_url or QR_PLACEHOLDER,
         "record": record(rd, ev, case),
-        # Localised versions of the two rule-built texts in render.py (that file stays German).
-        "status_labels": {s: rd.t(f"handout.status.{s}") for s in STATUSES},
-        "summary_sentences": lead(rd, items),
     }
-
-
-def lead(rd: Renderer, items: list[dict]) -> list[str]:
-    """Same rule as summary_sentences() in pdf-design/render.py, with catalog texts."""
-    out = [it["summary"] for it in items if it["status"] in ("due", "clarify") and it.get("summary")]
-    if not any(it["status"] == "due" for it in items):
-        out.insert(0, rd.t("handout.lead.none_due"))
-    if any(it["status"] == "current" for it in items):
-        out.append(rd.t("handout.lead.rest_current"))
-    return out

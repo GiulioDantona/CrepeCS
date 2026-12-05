@@ -1,15 +1,16 @@
 """Check that every citation quote occurs on its cited PDF page.
 
-The PDFs are extracted with pdftotext (poppler) when it is installed, otherwise
-with pypdf. Both sides are normalised: Unicode NFKC, soft hyphens removed, all
-whitespace and dashes removed, case folded. Dashes go because line-break
+The PDFs are always extracted with pypdf, pinned to one version in pyproject.toml.
+Text readers order multi-column pages and tables differently (pdftotext 26.11 splits
+the D01 p.21 quote around Table 4), and the result of the check is written into the
+bundle, so a machine-dependent reader made the bundle version differ from machine to
+machine (Giulio, 05.12.2026). Both sides are normalised: Unicode NFKC, soft hyphens
+removed, all whitespace and dashes removed, case folded. Dashes go because line-break
 hyphenation ("Auffrisch- impfung") and "16– 24" would otherwise never match.
 """
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
@@ -25,13 +26,7 @@ def normalise(text: str) -> str:
 
 @lru_cache(maxsize=None)
 def page_text(pdf: str, page: int) -> str:
-    if shutil.which("pdftotext"):
-        out = subprocess.run(
-            ["pdftotext", "-enc", "UTF-8", "-f", str(page), "-l", str(page), pdf, "-"],
-            capture_output=True, check=True,
-        )
-        return out.stdout.decode("utf-8", errors="replace")
-    from pypdf import PdfReader  # fallback
+    from pypdf import PdfReader
 
     return PdfReader(pdf).pages[page - 1].extract_text() or ""
 

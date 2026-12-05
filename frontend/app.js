@@ -522,7 +522,7 @@ function updateDobField() {
 function renderPageStatus() {
   if (!S.pages.length) return null;
   return h("ul", { class: "page-status" }, S.pages.map((p) => h("li", {},
-    h("img", { src: p.url, alt: "", class: "thumb" }),
+    h("a", { href: p.url, target: "_blank", rel: "noopener" }, h("img", { src: p.url, alt: t("ui.page_image", { name: p.name }), class: "thumb" })),
     h("span", {}, p.name, " – ", t(`ui.page_${p.status}`), p.error ? ` (${p.error})` : ""))));
 }
 
@@ -1150,7 +1150,8 @@ function renderFactQuestion(q) {
   const listRow = q.list ? h("tr", { id: listId, class: "fu-list-row", hidden: !listOpen },
     h("td", { colspan: "4" }, h("div", { class: "fu-list" },
       h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
-      h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))))) : null;
+      // Official list, word for word: never translated, also not by the browser.
+      h("ul", { class: "risk-list", lang: "de", translate: "no" }, q.list.items.map((x) => h("li", {}, x)))))) : null;
   const list = q.list ? h("button", { type: "button", class: "btn btn--link fu-list-toggle", "aria-expanded": String(listOpen), "aria-controls": listId,
     onclick: (e) => {
       listRow.hidden = !listRow.hidden;
@@ -1280,10 +1281,12 @@ function renderDetails(r) {
   return box;
 }
 
+// Official quotes and document titles stay in their original wording: never translated,
+// also not by the browser's page translation (translate="no").
 function renderSource(c) {
   return h("li", { class: "source" },
-    h("blockquote", { class: "source__quote", lang: c.doc === "T01" ? "en" : "de" }, c.quote),
-    h("p", { class: "small muted" },
+    h("blockquote", { class: "source__quote", lang: c.doc === "T01" ? "en" : "de", translate: "no" }, c.quote),
+    h("p", { class: "small muted", translate: "no" },
       `${c.doc}${c.page ? `, ${t("ui.page")} ${c.page}` : ""}${c.section ? ` · ${c.section}` : ""} · ${c.source || ""}${c.source_date ? ` (${c.source_date})` : ""}`,
       c.verified === "manual" ? ` · ${t("ui.verified_manual")}` : "",
       c.source_url ? h("span", {}, " · ", h("a", { href: c.source_url, target: "_blank", rel: "noopener noreferrer" }, t("ui.open_source"))) : null));

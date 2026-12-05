@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{ document.lang }}">
 <head>
 <meta charset="utf-8">
 <title>{{ document.title }}, {{ person.name }}</title>
@@ -228,11 +228,11 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
   </div>
   <div class="right">
     <div class="org">{{ document.doc_type }}</div>
-    <div class="muted">Stand {{ document.date_display }}</div>
+    <div class="muted">{{ t("as_of", date=document.date_display) }}</div>
   </div>
   {% else %}
-  <div><span class="org">{{ person.name }}</span> <span class="muted">· geboren {{ person.birthdate }}</span></div>
-  <div class="right muted">{{ document.doc_type }}, Stand {{ document.date_display }}</div>
+  <div><span class="org">{{ person.name }}</span> <span class="muted">· {{ t("born", date=person.birthdate) }}</span></div>
+  <div class="right muted">{{ document.doc_type }}, {{ t("as_of", date=document.date_display) }}</div>
   {% endif %}
 </header>
 {%- endmacro %}
@@ -241,7 +241,7 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
 <footer class="runfoot">
   <span>{{ pharmacy.name }} · {{ pharmacy.web }}</span>
   <span>{{ document.prototype_note }}</span>
-  <span>Seite {{ n }} von {{ page_count }}</span>
+  <span>{{ t("page_of", n=n, total=page_count) }}</span>
 </footer>
 {%- endmacro %}
 
@@ -254,12 +254,12 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
       <div></div>
       <div>
         <h1>{{ document.title }}</h1>
-        <p class="person"><b>{{ person.name }}</b> · geboren {{ person.birthdate }} · {{ person.age }} Jahre · Kanton {{ person.canton }}</p>
+        <p class="person"><b>{{ person.name }}</b> · {{ t("born", date=person.birthdate) }} · {{ t("age_years", age=person.age) }} · {{ t("canton", canton=person.canton) }}</p>
       </div>
     </div>
 
     <div class="row section">
-      <div class="label">Das Wichtigste</div>
+      <div class="label">{{ t("section.summary") }}</div>
       <div>
         <p class="lead">{% for s in summary_sentences %}<span>{{ s }}</span>{% endfor %}</p>
         <div class="legend">
@@ -271,10 +271,10 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
     </div>
 
     <div class="row section">
-      <div class="label">Alle Impfungen<br><span style="font-weight:400;color:var(--ink-3)">nach Dringlichkeit</span></div>
+      <div class="label">{{ t("section.all") }}<br><span style="font-weight:400;color:var(--ink-3)">{{ t("section.all_sub") }}</span></div>
       <div>
         <table class="overview">
-          <thead><tr><th>Status</th><th>Impfung</th><th style="padding-left:4mm">Nächster Schritt</th></tr></thead>
+          <thead><tr><th>{{ t("col.status") }}</th><th>{{ t("col.vaccine") }}</th><th style="padding-left:4mm">{{ t("col.next_step") }}</th></tr></thead>
           <tbody>
           {% for it in items %}
             <tr class="{{ it.status }}{% if it.status == 'not_recommended' %} muted{% endif %}">
@@ -283,7 +283,7 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
                 <div class="vname">{{ it.name }}{% if it.name_plain %} <span class="vplain">({{ it.name_plain }})</span>{% endif %}</div>
                 <div class="vdetail">{{ it.detail }}</div>
               </td>
-              <td class="nx">{{ it.next_step }}{% if it.detail_id and detail_page_of.get(it.detail_id) %}<br><span class="pref">Mehr auf Seite {{ detail_page_of[it.detail_id] }}</span>{% endif %}</td>
+              <td class="nx">{{ it.next_step }}{% if it.detail_id and detail_page_of.get(it.detail_id) %}<br><span class="pref">{{ t("more_on_page", n=detail_page_of[it.detail_id]) }}</span>{% endif %}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -312,7 +312,7 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
           <dl class="qa">
             {% for x in d.qa %}<dt>{{ x.q }}</dt><dd>{{ x.a }}</dd>{% endfor %}
           </dl>
-          {% if d.proposal %}<p class="proposal"><b>Unser Vorschlag:</b> {{ d.proposal }}</p>{% endif %}
+          {% if d.proposal %}<p class="proposal"><b>{{ t("proposal") }}</b> {{ d.proposal }}</p>{% endif %}
         </div>
       </div>
     </article>
@@ -320,7 +320,7 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
 
     {% if loop.last %}
     <div class="row section">
-      <div class="label">Was als Nächstes kommt</div>
+      <div class="label">{{ t("section.next") }}</div>
       <div class="timeline">
         <div class="tl-track"></div>
         <div class="tl-stops">
@@ -338,16 +338,16 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
 
     {% if record %}
     <div class="row section">
-      <div class="label">Was wir in Ihrem Impfausweis gelesen haben</div>
+      <div class="label">{{ t("section.record") }}</div>
       <div>
         <table class="record">
-          <thead><tr><th class="d">Datum</th><th>Schutz gegen</th><th>Eintrag im Ausweis</th></tr></thead>
+          <thead><tr><th class="d">{{ t("col.date") }}</th><th>{{ t("col.protects") }}</th><th>{{ t("col.entry") }}</th></tr></thead>
           <tbody>
           {% for r in record %}
             <tr class="{% if r.uncertain %}unc{% endif %}">
               <td class="d">{% if r.uncertain %}<span class="ug">{{ glyph('uncertain') }}</span>{% endif %}{{ r.date }}</td>
               <td>{{ r.disease }}</td>
-              <td class="en">{{ r.entry }}</td>
+              <td class="en" translate="no">{{ r.entry }}</td>
             </tr>
             {% if r.note %}<tr class="unc-note"><td></td><td colspan="2">{{ r.note }}</td></tr>{% endif %}
           {% endfor %}
@@ -360,15 +360,16 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
     <div class="closing">
       <div class="closing-grid">
         <div>
-          <h3>Grundlagen</h3>
-          <ol>{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ol>
+          <h3>{{ t("closing.sources") }}</h3>
+          {# Official document titles: original wording, never translated (also not by the browser). #}
+          <ol translate="no">{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ol>
         </div>
         <div>
-          <h3>Beraten durch</h3>
+          <h3>{{ t("closing.advisor") }}</h3>
           <div class="sign"><div class="line"></div>{{ advisor.name }}, {{ advisor.role }} · {{ document.date_short }}</div>
-          <p class="important">Diese Übersicht unterstützt die Beratung und ersetzt keine ärztliche Abklärung. Bringen Sie Ihren Impfausweis zur nächsten Impfung mit.</p>
+          <p class="important">{{ t("closing.note") }}</p>
         </div>
-        <div class="qr">{{ qr_svg|safe }}Digitale Version</div>
+        <div class="qr">{{ qr_svg|safe }}{{ t("qr") }}</div>
       </div>
     </div>
     {% endif %}

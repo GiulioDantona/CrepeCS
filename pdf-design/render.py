@@ -6,6 +6,11 @@ Usage:
 
 The template stays dumb on purpose: all wording decisions (summary sentence,
 ordering, page split) are deterministic rules in this file, never an LLM.
+
+Language: the case names it in document.lang (de, fr, en, it). The case carries the
+content in that language; the words the template and this file add (section titles,
+table heads, status labels, lead sentences, page numbers) come from labels/<lang>.json.
+The template itself contains no words, so a page can never mix two languages.
 """
 import argparse
 import io
@@ -18,15 +23,10 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 ROOT = Path(__file__).parent
+LABELS_DIR = ROOT / "labels"
+LANGS = ("de", "fr", "en", "it")
 
-# Display labels and urgency order for the five statuses.
-STATUS_LABELS = {
-    "due": "Jetzt fällig",
-    "clarify": "Zu klären",
-    "optional": "Auf Wunsch",
-    "current": "Aktuell",
-    "not_recommended": "Nicht nötig",
-}
+# Urgency order for the five statuses (their labels are status.<id> in labels/<lang>.json).
 STATUS_ORDER = ["due", "clarify", "optional", "current", "not_recommended"]
 
 # Page budget for detail blocks: a full block weighs 3, a compact one 1.
@@ -36,14 +36,28 @@ PAGE_CAPACITY = 5
 LAST_PAGE_RESERVE = 1  # timeline + closing need room on the last page
 
 
-def summary_sentences(items):
+def load_labels(lang):
+    """The template's own words in one language. Unknown language: error, never a fallback."""
+    if lang not in LANGS:
+        raise ValueError(f"handout language must be one of {LANGS}, got {lang!r}")
+    return json.loads((LABELS_DIR / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def translator(labels):
+    """t(key, **params) for the template. A missing key raises instead of printing the key."""
+    def t(key, **params):
+        return labels[key].format(**params)
+    return t
+
+
+def summary_sentences(items, labels):
     """Build the lead paragraph from rules, so it always matches the list."""
     out = [it["summary"] for it in items if it["status"] in ("due", "clarify") and it.get("summary")]
     n_due = sum(it["status"] == "due" for it in items)
     if n_due == 0:
-        out.insert(0, "Zurzeit ist keine Impfung fällig.")
+        out.insert(0, labels["lead.none_due"])
     if any(it["status"] == "current" for it in items):
-        out.append("Ihre übrigen Basisimpfungen sind aktuell.")
+        out.append(labels["lead.rest_current"])
     return out
 
 
@@ -83,6 +97,7 @@ def qr_svg(url):
 
 
 def build_context(case):
+    labels = load_labels(case["document"]["lang"])
     items = sorted(case["items"], key=lambda it: STATUS_ORDER.index(it["status"]))
     counts = {s: sum(it["status"] == s for it in items) for s in STATUS_ORDER}
     detail_pages = split_detail_pages(case.get("details", []))
@@ -98,8 +113,9 @@ def build_context(case):
         items=items,
         counts=counts,
         legend_order=STATUS_ORDER,
-        status_labels=STATUS_LABELS,
-        summary_sentences=summary_sentences(items),
+        t=translator(labels),
+        status_labels={s: labels[f"status.{s}"] for s in STATUS_ORDER},
+        summary_sentences=summary_sentences(items, labels),
         detail_pages=detail_pages,
         page_count=1 + len(detail_pages),
         qr_svg=qr_svg(case.get("qr_url", "")),

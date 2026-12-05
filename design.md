@@ -97,7 +97,7 @@ knowledge/
 ```
 
 `python -m navigator.knowledge.compile` (openpyxl for the spreadsheets, PyYAML, pydantic validation) compiles all of it into `knowledge.bundle.json` and **fails the build** when:
-- a quote in `citations.yaml` is not found in the text of its PDF (whitespace-normalised `pdftotext` output);
+- a quote in `citations.yaml` is not found in the text of its PDF (whitespace-normalised pypdf output; one pinned reader everywhere, because readers order multi-column pages differently and the result goes into the bundle's version; Giulio, 05.12.2026);
 - a rule has no citation, or cites an unknown id;
 - a canton × vaccine pair is missing or duplicated (must be exactly 208);
 - a reason code has no message in DE or FR (EN and IT warn only);

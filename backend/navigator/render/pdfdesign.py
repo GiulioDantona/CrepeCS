@@ -57,10 +57,10 @@ def fit_last_page(ctx: dict, mod: ModuleType) -> None:
 def render(case: dict, font_dir: str) -> tuple[str, int]:
     """Case JSON -> handout HTML with the unchanged template; returns (html, page count).
 
-    build_context() and the template come from pdf-design/. Three context values are
-    set here: the font URL, the localised status labels and lead sentences (render.py
-    builds German ones), and booklet entries without a readable date, which its date
-    sort cannot handle and which go last.
+    build_context() and the template come from pdf-design/; build_context() also picks the
+    template's own words for case["document"]["lang"]. Two context values are set here:
+    the font URL, and booklet entries without a readable date, which its date sort cannot
+    handle and which go last.
     """
     from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -71,8 +71,5 @@ def render(case: dict, font_dir: str) -> tuple[str, int]:
     fit_last_page(ctx, mod)
     ctx["n_uncertain"] = sum(bool(r.get("uncertain")) for r in ctx["record"])
     ctx["font_dir"] = font_dir
-    for key in ("status_labels", "summary_sentences"):
-        if key in case:
-            ctx[key] = case[key]
     env = Environment(loader=FileSystemLoader(PDF_DESIGN / "templates"), autoescape=select_autoescape(["html", "j2"]))
     return env.get_template("impfstatus.html.j2").render(**ctx), ctx["page_count"]

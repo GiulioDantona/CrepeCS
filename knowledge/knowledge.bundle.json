@@ -3021,7 +3021,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-covid-65": {
    "checked_by": "implementation team, 05.12.2026 (table: columns interleave in the extraction)",
@@ -3033,7 +3033,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-covid-goal": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3045,7 +3045,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-pneumo-higher": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3057,7 +3057,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-pneumo-none": {
    "doc": "D01",
@@ -3080,7 +3080,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-pneumo-pcv15": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3092,7 +3092,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p16-pneumo-ppv23": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3104,7 +3104,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p21-infant-contact-dtpa": {
    "doc": "D01",
@@ -3479,7 +3479,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p43-contraindication": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3491,7 +3491,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p43-local-reactions": {
    "checked_by": "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)",
@@ -3503,7 +3503,7 @@
    "source": "Schweizerischer Impfplan 2026",
    "source_date": "Stand Februar 2026",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D01-p43-safe": {
    "doc": "D01",
@@ -3772,7 +3772,7 @@
    "source": "Referenzdokument Prophylaktische Impfungen (KLV Art. 12a)",
    "source_date": "Version of 01.01.2027 (replaces version of 01.07.2026)",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D02-p4-dt-16-24": {
    "checked_by": "implementation team, 05.12.2026 (table: columns interleave in the extraction)",
@@ -3784,7 +3784,7 @@
    "source": "Referenzdokument Prophylaktische Impfungen (KLV Art. 12a)",
    "source_date": "Version of 01.01.2027 (replaces version of 01.07.2026)",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D02-p4-dt-25-64": {
    "doc": "D02",
@@ -3818,7 +3818,7 @@
    "source": "Referenzdokument Prophylaktische Impfungen (KLV Art. 12a)",
    "source_date": "Version of 01.01.2027 (replaces version of 01.07.2026)",
    "source_url": "https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf",
-   "verified": "manual"
+   "verified": "auto"
   },
   "D02-p5-pertussis-others": {
    "doc": "D02",
@@ -6638,7 +6638,7 @@
   }
  },
  "data_frozen": "02.12.2026",
- "knowledge_version": "2027.1-81f0eed60616",
+ "knowledge_version": "2027.1-77beb4646c81",
  "legal_regime": "KLV Art. 12a, Referenzdokument vom 1. Januar 2027",
  "messages": {
   "de": {
@@ -6836,8 +6836,6 @@
    "handout.date_unknown": "Datum nicht lesbar.",
    "handout.decides": "Dieses Datum entscheidet über die Empfehlung.",
    "handout.doc_type": "Impfstatus und Empfehlungen",
-   "handout.lead.none_due": "Zurzeit ist keine Impfung fällig.",
-   "handout.lead.rest_current": "Ihre übrigen Basisimpfungen sind aktuell.",
    "handout.months": "Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember",
    "handout.next.clarify": "Zuerst klären",
    "handout.next.doctor": "Bei Ihrer Ärztin oder Ihrem Arzt",
@@ -6875,11 +6873,6 @@
    "handout.short.rsv": "RSV",
    "handout.short.tbe": "FSME",
    "handout.short.zoster": "Gürtelrose",
-   "handout.status.clarify": "Zu klären",
-   "handout.status.current": "Aktuell",
-   "handout.status.due": "Jetzt fällig",
-   "handout.status.not_recommended": "Nicht nötig",
-   "handout.status.optional": "Auf Wunsch",
    "handout.summary.clarify": "{name}: Eine Frage ist offen.",
    "handout.summary.doctor": "{name}: Eine Dosis ist fällig, bei Ihrer Ärztin oder Ihrem Arzt.",
    "handout.summary.due": "{name}: Eine Dosis ist fällig.",
@@ -7472,8 +7465,6 @@
    "handout.date_unknown": "Date not readable.",
    "handout.decides": "This date decides the recommendation.",
    "handout.doc_type": "Vaccination status and recommendations",
-   "handout.lead.none_due": "No vaccination is due at the moment.",
-   "handout.lead.rest_current": "Your other basic vaccinations are up to date.",
    "handout.months": "January,February,March,April,May,June,July,August,September,October,November,December",
    "handout.next.clarify": "Clarify first",
    "handout.next.doctor": "At your doctor's",
@@ -7511,11 +7502,6 @@
    "handout.short.rsv": "RSV",
    "handout.short.tbe": "Tick-borne encephalitis",
    "handout.short.zoster": "Shingles",
-   "handout.status.clarify": "To clarify",
-   "handout.status.current": "Up to date",
-   "handout.status.due": "Due now",
-   "handout.status.not_recommended": "Not needed",
-   "handout.status.optional": "On request",
    "handout.summary.clarify": "{name}: one question is open.",
    "handout.summary.doctor": "{name}: a dose is due, at your doctor's.",
    "handout.summary.due": "{name}: a dose is due.",
@@ -8108,8 +8094,6 @@
    "handout.date_unknown": "Date illisible.",
    "handout.decides": "Cette date détermine la recommandation.",
    "handout.doc_type": "Statut vaccinal et recommandations",
-   "handout.lead.none_due": "Aucune vaccination n'est à faire pour le moment.",
-   "handout.lead.rest_current": "Vos autres vaccinations de base sont à jour.",
    "handout.months": "janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre",
    "handout.next.clarify": "À clarifier d'abord",
    "handout.next.doctor": "Chez votre médecin",
@@ -8147,11 +8131,6 @@
    "handout.short.rsv": "VRS",
    "handout.short.tbe": "Encéphalite à tiques",
    "handout.short.zoster": "Zona",
-   "handout.status.clarify": "À clarifier",
-   "handout.status.current": "À jour",
-   "handout.status.due": "À faire maintenant",
-   "handout.status.not_recommended": "Pas nécessaire",
-   "handout.status.optional": "Sur demande",
    "handout.summary.clarify": "{name} : une question reste ouverte.",
    "handout.summary.doctor": "{name} : une dose est à faire, chez votre médecin.",
    "handout.summary.due": "{name} : une dose est à faire.",
@@ -8744,8 +8723,6 @@
    "handout.date_unknown": "Data illeggibile.",
    "handout.decides": "Questa data determina la raccomandazione.",
    "handout.doc_type": "Stato vaccinale e raccomandazioni",
-   "handout.lead.none_due": "Al momento non è dovuta nessuna vaccinazione.",
-   "handout.lead.rest_current": "Le altre vaccinazioni di base sono aggiornate.",
    "handout.months": "gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre",
    "handout.next.clarify": "Da chiarire prima",
    "handout.next.doctor": "Dal suo medico",
@@ -8783,11 +8760,6 @@
    "handout.short.rsv": "RSV",
    "handout.short.tbe": "Encefalite da zecche",
    "handout.short.zoster": "Fuoco di Sant'Antonio",
-   "handout.status.clarify": "Da chiarire",
-   "handout.status.current": "Aggiornato",
-   "handout.status.due": "Da fare ora",
-   "handout.status.not_recommended": "Non necessario",
-   "handout.status.optional": "Su richiesta",
    "handout.summary.clarify": "{name}: una domanda è aperta.",
    "handout.summary.doctor": "{name}: è dovuta una dose, dal suo medico.",
    "handout.summary.due": "{name}: è dovuta una dose.",
