@@ -1,3 +1,5 @@
+The project requirements are written in requirements.md and they are your primary goal.
+The design of the system is described in design.md and you should follow it as much as possible.
 For every decision that is taken, make a memory.
 Every time you make a mistake and learn, make a memory.
 Don't look at TODO.txt
