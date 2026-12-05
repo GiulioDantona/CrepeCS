@@ -9,3 +9,4 @@ Committed project memories for Claude, shared by the team. One fact per file; on
 - [Frontend design guidelines](frontend-design-guidelines.md) — Swiss design system look + NHS service manual patterns, no official logos (design.md §6.1)
 - [Reinstall after pull](reinstall-after-pull.md) — new backend deps need pip install -e ./backend; test_bundle_is_current fails on main anyway
 - [tr deletes bytes](tr-deletes-bytes.md) — mistake: never strip Unicode chars with tr; use Python
+- [Check main before commit](check-main-before-commit.md) — mistake: other sessions commit in parallel; write commit messages from git diff --cached, not memory

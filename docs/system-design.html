@@ -14,7 +14,7 @@
    COLOUR white ground, cobalt title strip and engine, pale cobalt zones, vermilion for data leaving our system; night #0a0d18
    TYPE Space Grotesk 600 for titles, Inter for text
    LAYOUT narrow title strip, diagram full width, then dense bands; phone stacks and scrolls the diagram sideways */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--ok:light-dark(#08733a,#5bd893);--bad:light-dark(#c3172b,#ff7884);--warn:light-dark(#8f5300,#ffb84f)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--ok:light-dark(#08733a,#5bd893);--bad:light-dark(#c3172b,#ff7884);--warn:light-dark(#8f5300,#ffb84f);--grey:light-dark(#8a90a8,#6b7394)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -58,6 +58,13 @@ figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:90ch}
 .arch .lbe{fill:var(--acc)}
 .arch .hf{fill:currentColor}
 .arch .ha{fill:var(--acc)}
+.sys{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+.sys text{font:13px Inter,sans-serif;fill:currentColor}
+.sys .t{font:600 14px "Space Grotesk",Inter,sans-serif}
+.sys .s{font-size:12px;fill:var(--mute)}
+.sys .lab{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid;margin-right:7px;vertical-align:-2px}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
 .key{background:var(--zone);border-radius:10px;padding:16px 18px}
 .key p{margin:0;font-size:15px}
@@ -98,8 +105,8 @@ footer{color:var(--mute);font-size:14px}
 <body>
 <header class="band top"><div class="wrap">
 <h1>Vaccine Navigator system design</h1>
-<p>A deterministic Python rules engine on a stateless backend makes every decision from a hand-coded, quoted knowledge bundle. A language model only transcribes booklet photos, and the pharmacist checks its work. Nothing is stored.</p>
-<div class="meta">Proposal of 05.12.2026, built on requirements.md. Stack decided the same day: Python backend, React frontend; screens follow the Swiss design system (look) and the NHS service manual (question, check-answer and warning patterns), with no official logos. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
+<p>A deterministic Python rules engine makes every decision from a hand-coded, quoted knowledge bundle, on a backend that keeps no visit data. A language model only transcribes booklet photos, leaves every unsure date for the pharmacist, and the pharmacist checks its work. Nothing is stored; phone photos wait in memory only until the laptop has them.</p>
+<div class="meta">Proposal of 05.12.2026, built on requirements.md. Updated the same day to match the build: Python backend, plain HTML and JavaScript frontend, QR phone upload through a Cloudflare tunnel, A4 handout rendered by the backend. Screens follow the Swiss design system (look) and the NHS service manual (question, check-answer and warning patterns), with no official logos. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
 </div></header>
 
 <nav aria-label="Sections"><div class="scroll">
@@ -110,7 +117,7 @@ footer{color:var(--mute);font-size:14px}
 <h2>One engine decides; the model only reads</h2>
 <figure>
 <div class="arch">
-<svg viewBox="0 0 1120 620" role="img" aria-label="Architecture: the browser shows screens and posts the case to a stateless Python backend; the backend's rules engine evaluates it from a knowledge bundle compiled at build time, a renderer writes the text, and the booklet reader sends page images to the vision model, the only data that leaves the system.">
+<svg viewBox="0 0 1120 620" role="img" aria-label="Architecture: the browser shows screens and posts the case to a Python backend that keeps no visit data; the backend's rules engine evaluates it from a knowledge bundle compiled at build time, a renderer writes the text, and the booklet reader sends page images to the vision model, the only data that leaves the system.">
 <defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hf" d="M0 0 L10 5 L0 10 z"/></marker>
 <marker id="ahe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ha" d="M0 0 L10 5 L0 10 z"/></marker>
@@ -121,21 +128,21 @@ footer{color:var(--mute);font-size:14px}
 <rect class="z" x="16" y="190" width="172" height="210" rx="10"/>
 <text class="zl" x="32" y="216">Vision model</text>
 <rect class="z" x="204" y="190" width="900" height="210" rx="10"/>
-<text class="zl" x="224" y="386">Python backend (FastAPI), stateless</text>
-<text class="zs" x="492" y="386">stores nothing, logs no bodies</text>
+<text class="zl" x="224" y="386">Python backend (FastAPI), one worker</text>
+<text class="zs" x="520" y="386">keeps no visit data, logs no bodies; phone photos only until fetched</text>
 <rect class="z" x="16" y="424" width="1088" height="180" rx="10"/>
 <text class="zl" x="36" y="452">Build time, team and CI</text>
 
-<rect class="bx" x="36" y="62" width="136" height="60" rx="8"/><text class="t" x="50" y="87">Booklet photos</text><text class="s" x="50" y="106">downscaled</text>
+<rect class="bx" x="36" y="62" width="136" height="60" rx="8"/><text class="t" x="50" y="87">Booklet photos</text><text class="s" x="50" y="106">QR phone or drop</text>
 <rect class="bx" x="188" y="62" width="136" height="60" rx="8"/><text class="t" x="202" y="87">Booklet review</text><text class="s" x="202" y="106">check and edit</text>
 <rect class="bx" x="340" y="62" width="136" height="60" rx="8"/><text class="t" x="354" y="87">First form</text><text class="s" x="354" y="106">10 questions</text>
 <rect class="bx" x="492" y="62" width="136" height="60" rx="8"/><text class="t" x="506" y="87">Follow-up screen</text><text class="s" x="506" y="106">decisive only</text>
 <rect class="bx" x="644" y="62" width="136" height="60" rx="8"/><text class="t" x="658" y="87">Results table</text><text class="s" x="658" y="106">row per vaccine</text>
 <rect class="bx" x="796" y="62" width="136" height="60" rx="8"/><text class="t" x="810" y="87">Patient explainer</text><text class="s" x="810" y="106">patient's language</text>
-<rect class="bx" x="948" y="62" width="136" height="60" rx="8"/><text class="t" x="962" y="87">PDF and .ics</text><text class="s" x="962" y="106">made in browser</text>
+<rect class="bx" x="948" y="62" width="136" height="60" rx="8"/><text class="t" x="962" y="87">Handout, .ics</text><text class="s" x="962" y="106">printed in browser</text>
 
-<rect class="bx" x="30" y="236" width="144" height="100" rx="8"/><text class="t" x="42" y="260">Claude Opus 5.5</text><text class="s" x="42" y="282">reads verbatim</text><text class="s" x="42" y="300">marks unsure rows</text><text class="s" x="42" y="318">never decides</text>
-<rect class="bx" x="224" y="236" width="160" height="100" rx="8"/><text class="t" x="240" y="260">Booklet reader</text><text class="s" x="240" y="281">/read-booklet</text><text class="s" x="240" y="299">normalises dates,</text><text class="s" x="240" y="317">brands; flags unsure</text>
+<rect class="bx" x="30" y="236" width="144" height="100" rx="8"/><text class="t" x="42" y="260">Claude Opus 5.5</text><text class="s" x="42" y="282">reads verbatim</text><text class="s" x="42" y="300">marks unsure digits</text><text class="s" x="42" y="318">never decides</text>
+<rect class="bx" x="224" y="236" width="160" height="100" rx="8"/><text class="t" x="240" y="260">Booklet reader</text><text class="s" x="240" y="281">/read-booklet</text><text class="s" x="240" y="299">normalises dates;</text><text class="s" x="240" y="317">unsure ones left empty</text>
 <rect class="eng" x="420" y="236" width="200" height="100" rx="10"/><text class="tw" x="438" y="262">Rules engine</text><text class="sw" x="438" y="284">pure Python package</text><text class="sw" x="438" y="302">probes unknown facts</text><text class="sw" x="438" y="320">every rule cites a quote</text>
 <rect class="bx" x="660" y="236" width="160" height="100" rx="8"/><text class="t" x="676" y="260">Text renderer</text><text class="s" x="676" y="281">codes to sentences</text><text class="s" x="676" y="299">DE, FR, EN, IT</text><text class="s" x="676" y="317">no model</text>
 <rect class="bx" x="880" y="236" width="204" height="100" rx="8" style="stroke:var(--co);stroke-width:2"/><text class="t" x="896" y="260">Knowledge bundle</text><text class="s" x="896" y="281">loaded at start</text><text class="s" x="896" y="299">versioned, hashed</text>
@@ -167,13 +174,61 @@ footer{color:var(--mute);font-size:14px}
 <path class="ar" d="M126 528 V552 H600 V532" marker-end="url(#ah)"/><text class="lb" x="363" y="570" text-anchor="middle">spreadsheet tables, compiled directly</text>
 </svg>
 </div>
-<figcaption>The vermilion arrow is the only data that leaves our own system: page images sent to the vision model. Health answers go from the browser to our backend and back, and nothing is kept on either side. Everything that decides (age, intervals, canton, insurance) is code and data in the backend.</figcaption>
+<figcaption>The vermilion arrow is the only data that leaves our own system: page images sent to the vision model. Health answers go from the browser to our backend and back, and nothing is kept on either side. The phone path and the A4 handout, added in the build, are drawn below. Everything that decides (age, intervals, canton, insurance) is code and data in the backend.</figcaption>
 </figure>
 <div class="keys">
 <div class="key"><h3>Rules are data</h3><p>Each vaccine is a YAML file built from six rule types: age band, risk list, interval from last dose, seasonal dose, single dose, series. Adding a vaccine adds data, not code.</p></div>
 <div class="key"><h3>The model reads, never decides</h3><p>It returns what is written, row by row, and says where it is unsure. Dates, brands and statuses are interpreted by code, then confirmed by the pharmacist.</p></div>
-<div class="key"><h3>Why a stateless Python backend</h3><p>Rules, quotes, texts and the model's key live in one place, tested in one language. Each request carries the whole case, so a follow-up click is one POST under 150 ms and nothing is kept between requests.</p></div>
+<div class="key"><h3>Why a Python backend that keeps no visit data</h3><p>Rules, quotes, texts and the model's key live in one place, tested in one language. Each request carries the whole case, so a follow-up click is one POST under 150 ms. The only server state is a phone upload session, which holds photos, never the case.</p></div>
 </div>
+<h3 style="margin-top:36px;font-size:22px">Added in the build: the phone, the tunnel and the A4 handout</h3>
+<figure style="margin-top:12px">
+<div class="arch" style="padding:8px">
+<svg class="sys" viewBox="0 0 1020 500" role="img" aria-label="Phone and pharmacist browser reach a single FastAPI worker through a Cloudflare quick tunnel; inside it, upload sessions and a handout renderer are new, the booklet reader and text renderer changed, the rules engine is unchanged.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="20" y="70" width="170" height="84" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="34" y="98">Phone</text><text class="s" x="34" y="120">/m/{id} · m.js</text><text class="s" x="34" y="138">opened from the QR code</text>
+<rect x="20" y="300" width="170" height="84" fill="none" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="34" y="328">Pharmacist browser</text><text class="s" x="34" y="350">index.html · app.js</text><text class="s" x="34" y="368">shows QR, prints handout</text>
+<rect x="240" y="170" width="150" height="150" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text class="t" x="254" y="198">Cloudflare</text><text class="t" x="254" y="216">quick tunnel</text><text class="s" x="254" y="240">public HTTPS</text><text class="s" x="254" y="258">*.trycloudflare.com</text><text class="s" x="254" y="276">in transit only</text><text class="s" x="254" y="294">holds back SSE</text>
+<rect x="510" y="20" width="320" height="465" fill="var(--zone)" stroke="var(--line)"/>
+<text class="t" x="526" y="46">FastAPI · one uvicorn worker</text><text class="s" x="526" y="64">.env loader reads the API key</text>
+<rect x="526" y="80" width="288" height="62" fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="540" y="104">Upload sessions (memory)</text><text class="s" x="540" y="126">read once · 15 min · swept every 30 s</text>
+<rect x="526" y="156" width="288" height="62" fill="var(--bg)" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="540" y="180">Booklet reader + normaliser</text><text class="s" x="540" y="202">unsure date or dose → left empty</text>
+<rect x="526" y="232" width="288" height="62" fill="var(--bg)" stroke="var(--grey)" stroke-width="1.5"/>
+<text class="t" x="540" y="256">Rules engine</text><text class="s" x="540" y="278">decisions unchanged</text>
+<rect x="526" y="308" width="288" height="62" fill="var(--bg)" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="540" y="332">Text renderer + explainer</text><text class="s" x="540" y="354">"Open: …" items · 4 sourced rows</text>
+<rect x="526" y="384" width="288" height="62" fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="540" y="408">Handout renderer</text><text class="s" x="540" y="430">case → A4 HTML, fixed template</text>
+<rect x="880" y="156" width="130" height="62" fill="none" stroke="var(--grey)" stroke-width="1.5"/>
+<text class="t" x="892" y="180">Anthropic API</text><text class="s" x="892" y="202">Opus 5.5, high</text>
+<rect x="880" y="232" width="130" height="62" fill="none" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="892" y="256">knowledge/</text><text class="s" x="892" y="278">+ BAG quotes</text>
+<rect x="880" y="384" width="130" height="62" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="892" y="408">pdf-design/</text><text class="s" x="892" y="430">template · fonts</text>
+<g stroke="currentColor" stroke-width="1.6" fill="none">
+<path d="M190 112 H315 V166" marker-end="url(#ar2)"/>
+<path d="M190 342 H315 V324" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+<path d="M392 245 H506" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+<path d="M814 187 H876" marker-end="url(#ar2)"/>
+<path d="M876 263 H818" marker-end="url(#ar2)"/>
+<path d="M814 415 H876" marker-end="url(#ar2)"/>
+</g>
+<text class="lab" x="196" y="104">photo, ≤ 2400 px</text>
+<text class="lab" x="196" y="362">SSE or poll 1.5 s</text>
+<text class="lab" x="449" y="236" text-anchor="middle">localhost:8000</text>
+<text class="lab" x="847" y="178" text-anchor="middle">per page</text>
+<text class="lab" x="847" y="254" text-anchor="middle">reads</text>
+<text class="lab" x="847" y="406" text-anchor="middle">loads</text>
+</svg>
+</div>
+<div class="legend" aria-hidden="true"><span><i style="border-color:var(--acc)"></i>added in the build</span><span><i style="border-color:var(--co)"></i>changed</span><span><i style="border-color:var(--grey)"></i>unchanged</span><span><i style="border-color:var(--acc);border-style:dashed"></i>outside our control</span></div>
+<figcaption>Both devices need the same public HTTPS address, because localhost does not exist on the phone. For demos that is a free Cloudflare quick tunnel to the laptop running the server; Cloudflare Containers are prepared but not deployed. Upload sessions live in one process's memory, so the server runs one worker.</figcaption>
+</figure>
 </div></section>
 
 <section class="band" id="engine" style="background:var(--zone)"><div class="wrap">
@@ -216,12 +271,12 @@ footer{color:var(--mute);font-size:14px}
 <section class="band" id="booklet"><div class="wrap">
 <h2>The booklet reader transcribes; code interprets; the pharmacist confirms</h2>
 <div class="steps4">
-<div class="step"><div class="who">Browser</div><h3>Capture</h3><ul><li>Several photos, camera or upload</li><li>Downscaled to about 2000 px</li><li>Posted to /api/read-booklet the moment each is attached, so reading overlaps the first form</li></ul></div>
-<div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema</li><li>Verbatim date and product text, lot, dose number, annotations ("lt. Pat.", "recopié"), legibility, date candidates</li><li>No fields for names, addresses or stamps</li></ul></div>
-<div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>Swiss day.month.year; two-digit years placed between birth and today; a year alone stays a year, never a made-up day</li><li>"lt. Pat." → reported by the patient; "recopié" → transcribed</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
-<div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows highlighted with the reason and a zoomable page</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
+<div class="step"><div class="who">Browser</div><h3>Capture</h3><ul><li>One box: QR code for the phone, or drop files</li><li>Phone scales each page to 2400 px and re-encodes it (EXIF and GPS dropped); the laptop fetches it once, then the server drops it</li><li>Downscaled to about 2000 px and posted to /api/read-booklet at once, so reading overlaps the first form</li></ul></div>
+<div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema, high effort</li><li>Verbatim date and product text, lot, dose number, annotations ("lt. Pat.", "recopié"), legibility</li><li>date_certain and dose_certain: true only at about 95 % or more, never guessed</li><li>No fields for names, addresses or stamps</li></ul></div>
+<div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>A date or dose number that is not certain stays <b>empty</b>, flagged "check manually", with what was read as a hint; never filled from candidates</li><li>Swiss day.month.year; two-digit years placed between birth and today; a year alone stays a year, never a made-up day</li><li>"lt. Pat." → reported by the patient; "recopié" → transcribed</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
+<div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows marked with the reason and a zoomable page; "Enter date" rows show what was read, and the list counts what is left to enter</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
 </div>
-<p style="margin-top:16px">On timeout or refusal the page falls back to manual entry. A confidently wrong date is the failure that counts, so the eval on B1–B5 measures "uncertain instead of wrong" as well as exact matches.</p>
+<p style="margin-top:16px">On timeout or refusal the page falls back to manual entry. A confidently wrong date is the failure that counts: that is why an unsure date is left for the pharmacist instead of offered as candidates, and why the eval on B1–B5 measures "uncertain instead of wrong" as well as exact matches.</p>
 </div></section>
 
 <section class="band" id="knowledge" style="background:var(--zone)"><div class="wrap">
@@ -244,7 +299,7 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" id="contract"><div class="wrap">
 <h2>One contract between engine and screens</h2>
-<p>The engine takes no language: it returns codes and parameters, and the renderer writes the sentences afterwards. That is why German and French always carry the same decision. The frontend's TypeScript types are generated from FastAPI's OpenAPI schema, so both sides share this contract.</p>
+<p>The engine takes no language: it returns codes and parameters, and the renderer writes the sentences afterwards. That is why German and French always carry the same decision. A result left open by an unknown names what decides it ("Open: …") through the same codes.</p>
 <button class="copy" id="cp" type="button">Copy</button>
 <pre id="code">Tri = Literal["yes", "no", "unknown"]          # missing key = not asked yet
 
@@ -256,6 +311,7 @@ class Dose(BaseModel):
     dose_no: int | None = None
     provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
     confirmed: bool
+    date_as_read: str | None = None           # hint when the date must be entered by hand
 
 class Case(BaseModel):
     dob: date
@@ -282,20 +338,24 @@ class VaccineResult(BaseModel):
 def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, knowledge_version
 
 # API
-# POST /api/evaluate      {case, ui_lang}          -> results with text, questions
+# POST /api/evaluate      {case, lang}             -> results with text, questions
 # POST /api/read-booklet  one page image           -> raw entries + normalised doses
-# POST /api/explainer     {results, patient_lang}  -> patient text
-# GET  /api/meta                                   -> knowledge version, cantons, vaccines</pre>
+# POST /api/explainer     {case, lang}             -> due vaccines x 4 sourced rows, reminders
+# POST /api/handout       {case, lang, pharmacy, advisor} -> A4 handout HTML, printed by the browser
+# GET  /api/meta                                   -> knowledge version, cantons, vaccines
+# /api/upload-sessions/*  QR phone upload: create, connect, images, events (SSE), poll, read once, delete</pre>
 </div></section>
 
 <section class="band" id="privacy" style="background:var(--zone)"><div class="wrap two">
 <div>
-<h2>Nothing is stored</h2>
+<h2>Nothing is stored; phone photos only pass through</h2>
 <ul>
 <li>No database, no accounts, no patient data in browser storage. Closing the tab ends the visit.</li>
 <li>The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration, never bodies.</li>
+<li>Phone photos: never on disk or in a log; on the server only until the laptop fetched them, at most about 15 min 30 s (15-minute expiry, swept every 30 s). Stopping the server drops all.</li>
 <li>Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system.</li>
-<li>PDF (print stylesheet) and .ics files are built in the browser.</li>
+<li>The backend renders the A4 handout; the browser prints it to PDF and builds the .ics files.</li>
+<li>Not met yet: Anthropic keeps API inputs for a limited time without a zero-retention agreement; Cloudflare decrypts tunnel traffic at its edge; the tunnel address is public and the app has no login.</li>
 <li>In a real pharmacy: backend hosted in Switzerland, a model provider agreement with zero data retention and Swiss or EU processing, or an on-premise model behind the same booklet reader.</li>
 <li>Hackathon: the fictional data pack only.</li>
 </ul>
@@ -312,7 +372,8 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 <table style="margin-top:14px"><tbody>
 <tr><td>Evaluate 8 vaccines with probing, server time</td><td style="text-align:right;white-space:nowrap">&lt; 50 ms</td></tr>
 <tr><td>Follow-up click to updated screen, round trip</td><td style="text-align:right;white-space:nowrap">&lt; 150 ms</td></tr>
-<tr><td>If reading is slow</td><td style="text-align:right">lower effort, split pages, or a faster model (measured first)</td></tr>
+<tr><td>Phone photo to laptop, through the tunnel (measured)</td><td style="text-align:right;white-space:nowrap">0.7–0.9 s</td></tr>
+<tr><td>Reading now runs at high effort for accuracy, not yet timed on B1–B5. If it is slow</td><td style="text-align:right">lower effort, split pages, or a faster model (measured first)</td></tr>
 </tbody></table>
 </div>
 </div></section>
@@ -327,7 +388,7 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 
 <section class="band" id="plan" style="background:var(--zone)"><div class="wrap">
 <h2>Build a thin slice first, then add vaccines as data</h2>
-<p>Four workstreams can start at once: <b>K</b> knowledge coding (the largest manual job), <b>E</b> engine in Python, <b>B</b> booklet reader in Python, <b>U</b> React screens and explainer.</p>
+<p>Four workstreams can start at once: <b>K</b> knowledge coding (the largest manual job), <b>E</b> engine in Python, <b>B</b> booklet reader in Python, <b>U</b> screens and explainer (planned in React, built in plain JavaScript).</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Step</th><th>Who</th><th>Done when</th></tr></thead>
 <tbody id="bp"></tbody>
@@ -337,13 +398,14 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 <section class="band" id="open"><div class="wrap">
 <h2>Questions to settle with the team and the mentors</h2>
 <ul class="qs">
-<li><b>Frontend.</b> React with Vite is assumed. Server-rendered pages (Jinja and HTMX) would keep the whole team in Python, at the cost of a less fluid follow-up screen.</li>
+<li><b>Booklet photos and Anthropic.</b> Real booklets need a zero-data-retention agreement, or another way to read them. Until then, demos use the fictional booklets only.</li>
+<li><b>Access and hosting.</b> The tunnel address is public with no login. Beyond a demo: a login or Cloudflare Access, and either one server per pharmacy or a central Swiss or EU host, each with data processing agreements.</li>
 <li><b>dT with a last dose before age 16.</b> The requirements table covers last doses from 16 on. Which rule applies to a childhood last dose?</li>
 <li><b>"Healthy persons only" cantons</b> (BE, FR, GL, GR, LU, NE and others). May the pharmacy vaccinate someone recommended because of a chronic disease? Until settled, the engine adds a warning.</li>
 <li><b>Combination products with a non-covered part</b>, such as dTpa where the pertussis part protects an infant. Until settled, insurance shows "unknown, check D02 §4.1–4.2".</li>
 <li>Plus the open questions already in requirements.md §6 (tetanus after injury, flu season start, meningococcal risk groups).</li>
 </ul>
-<footer style="margin-top:28px">Proposal for the CrepeCS team, START Hack League Zürich 2026. Text version: design.md in the repository.</footer>
+<footer style="margin-top:28px">Proposal for the CrepeCS team, START Hack League Zürich 2026, updated 05.12.2026 to match the build. Text version: design.md in the repository.</footer>
 </div></section>
 
 <script>
@@ -366,10 +428,13 @@ const tt=[
 ['Citations','Every quote is found in its PDF; every fired rule has at least one citation'],
 ['Languages','The engine has no language input; every reason code renders in German and French'],
 ['Booklet eval','Hand-labelled B1–B5 entries: exact-match rate, and how often an unsure reading is flagged instead of guessed'],
-['API contract','CI regenerates the TypeScript types from the OpenAPI schema; the frontend type check fails if they drift']];
+['Invariants','Nothing due never gives doctor, postpone or I don\'t know; under 16 always gives doctor; every I don\'t know names what decides it, in all four languages'],
+['Upload sessions','Phone flow and delete; read once (second fetch refused); expiry by the 30 s sweep with no request; shutdown drops everything; token, type and size limits'],
+['Handout','The A4 handout for B1 has the reference layout\'s pages, sections and order; French texts'],
+['API','The endpoints are called in tests; the plain-JavaScript frontend has no generated types']];
 document.getElementById('tt').innerHTML=tt.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('');
 const bp=[
-['Skeleton','E U','FastAPI app with /api/meta, Vite frontend, generated types, one container: first hour'],
+['Skeleton','E U','FastAPI app with /api/meta and a static frontend, one container: first hour'],
 ['Thin slice: dT and TBE end to end','K E U','Rules with quotes, engine, results row and Show calculation pass golden tests'],
 ['Booklet reader on B1–B5','B','Review list shows every entry, unsure ones flagged; eval numbers recorded'],
 ['Six more vaccines as data','K E','All 8 vaccines, canton conditions and OKP pass golden tests'],

@@ -80,8 +80,14 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
 .grp h4{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 4px;font:600 15px Inter,sans-serif}
 .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .row .d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{display:inline-block;font-weight:600;border-left:3px solid;padding-left:8px;line-height:1.3}
+.st.ok,.st.wn,.st.nt,.st.bad,.st.ac{background:none}
+.st small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .unsure{background:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:6px;padding-inline:6px}
 .q{padding:12px 0;border-bottom:1px solid var(--line)}
+.qt td{vertical-align:middle}
+.qt .opts{flex-wrap:nowrap}
+.qt .opt{padding:5px 10px;font-size:14px}
 .q p{margin:0 0 8px;font-weight:600}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opt{padding:7px 14px;border-radius:8px;border:1px solid var(--line);font-size:14.5px}
@@ -102,6 +108,11 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 .letter{font-size:15.5px;max-width:62ch}
 .letter h3{font-size:19px;margin-bottom:10px}
 .letter h4{margin:12px 0 4px;font:600 15px Inter,sans-serif;color:var(--co)}
+.letter dl{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:2px 14px;margin:4px 0 8px;font-size:14.5px}
+.letter dt{font-weight:600}
+.letter dd{margin:0}
+.letter dd small{display:block;color:var(--mute);font-size:12.5px}
+@media(max-width:600px){.letter dl{grid-template-columns:minmax(0,1fr)}}
 .letter ul{margin:0;padding-left:18px}
 .foot{color:var(--mute);font-size:14px;padding-bottom:32px}
 .scroll{overflow-x:auto}
@@ -115,6 +126,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <header class="band top"><div class="wrap">
 <h1>One counter visit, step by step</h1>
 <p>A fictional 64-year-old in Bern asks about the tick vaccine and brings a two-photo booklet. Follow the visit through the seven stations to see what the pharmacist sees and what the system does at each one.</p>
+<p style="font-size:14px;color:#c8d3ff">Updated 05.12.2026 to match the build: photos come from the phone through a QR code, an unsure date is left for the pharmacist to enter, the follow-ups are one table, results have separate Due? and Here today? columns, and the explainer and A4 handout show only what is due, each row with its source.</p>
 <p style="font-size:14px;color:#c8d3ff">Illustrative example: the patient and booklet are invented, and the values show the shape of an answer before the rules are coded. Architecture: <a id="arch" href="https://claude.ai/artifact/M3tik5HYm17wYxXPdxwCx1">system design page</a>.</p>
 </div></header>
 
@@ -128,12 +140,12 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <div class="btns"><button type="button" id="prev">Previous</button><button type="button" id="next" class="pri">Next</button></div>
 </div>
 
-<section class="step stage" id="form" data-t="0–12 s" data-tl="pharmacist fills the form while photos are read">
+<section class="step stage" id="form" data-t="0–20 s" data-tl="pharmacist fills the form while photos are read">
 <div class="win"><div class="wbar"><b>New visit</b><span>Reference date 05.12.2026</span><span>Pharmacy canton BE</span><span>Interface English</span></div>
 <div class="wbody"><div class="form">
-<div>Date of birth</div><div class="v">14.02.1962<small>64 years, 65 on 14.02.2027</small></div>
+<div>Date of birth</div><div class="v">14.02.1962<small>typed as DD.MM.YYYY; 64 years, 65 on 14.02.2027</small></div>
 <div>Canton</div><div class="v">BE</div>
-<div>Booklet</div><div class="v">2 photos <span class="chip ac">reading</span></div>
+<div>Booklet</div><div class="v">2 photos from the phone <span class="chip ac">reading</span><small>QR code scanned at the counter</small></div>
 <div>Requested vaccine</div><div class="v">TBE</div>
 <div>Pregnant?</div><div class="v">No</div>
 <div>Immunodeficiency or immunosuppressive therapy?</div><div class="v">No</div>
@@ -143,7 +155,8 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <div>Fever or acute illness today?</div><div class="v">No</div>
 </div></div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
-<li>Each photo is posted to the backend's booklet reader the moment it is attached, so reading runs while these questions are answered.</li>
+<li>The upload box shows a QR code. The patient's booklet is photographed with the pharmacy phone: each page is scaled, stripped of EXIF and GPS data and sent at once. The laptop fetches each photo once, and the server drops it in the same step (about 0.7 s through the tunnel).</li>
+<li>Each photo then goes to the backend's booklet reader, so reading runs while these questions are answered.</li>
 <li>Age is computed from the date of birth on the reference date: 64. The 65th birthday is 71 days away, so rules that start at 65 will say "from 14.02.2027".</li>
 <li>All six gates are No, so nothing ends the visit early. A Yes to pregnancy or immunodeficiency would turn most rows into "doctor needed" at once.</li>
 </ul>
@@ -153,120 +166,127 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
     "facts": { "pregnant": "no", "immunodeficiency": "no",
       "autoimmune": "no", "contraindication": "no",
       "post_exposure": "no", "acute_illness": "no" } },
-  "ui_lang": "en" }</pre></div>
+  "lang": "en" }</pre></div>
 </section>
 
-<section class="step stage" id="booklet" data-t="12 s" data-tl="entries back from both photos">
-<div class="win"><div class="wbar"><b>Booklet review</b><span>13 entries, 2 unsure</span><span>Confirm or edit</span></div>
+<section class="step stage" id="booklet" data-t="20 s" data-tl="entries back from both photos">
+<div class="win"><div class="wbar"><b>Booklet review</b><span>13 entries</span><span>2 dates to enter</span><span>Confirm or edit</span></div>
 <div class="wbody">
-<div class="grp"><h4>Diphtheria-tetanus <span class="chip wn">Booster due</span></h4>
+<div class="grp"><h4>Diphtheria-tetanus <span class="st" style="color:var(--warn)">Booster due</span></h4>
 <div class="row"><span class="d">18.04.1962</span><span>Di-Te</span></div>
 <div class="row"><span class="d">23.05.1962</span><span>Di-Te</span></div>
 <div class="row"><span class="d">27.06.1962</span><span>Di-Te</span></div>
 <div class="row"><span class="d">10.09.1977</span><span>Di-Te</span></div>
 <div class="row"><span class="d">11.03.2004</span><span>Td</span></div></div>
-<div class="grp"><h4>TBE <span class="chip nt">Information missing</span></h4>
+<div class="grp"><h4>TBE <span class="st" style="color:var(--ok)">Up to date</span></h4>
 <div class="row"><span class="d">02.05.2006</span><span>FSME-Immun</span></div>
 <div class="row"><span class="d">06.06.2006</span><span>FSME-Immun</span></div>
 <div class="row"><span class="d">12.04.2007</span><span>FSME-Immun</span></div>
-<div class="row unsure"><span class="d">14.5.1?</span><span>FSME-Immun: 14.05.2017 or 14.05.2011</span><span class="s chip ac">last digit unclear</span></div></div>
-<div class="grp"><h4>Influenza <span class="chip nt">No dose this season</span></h4>
+<div class="row unsure"><span class="d">14.05.2017</span><span>FSME-Immun<small class="note" style="display:block;margin:0">Entered by the pharmacist. Read: "14.5.1?" (14.05.2017 / 14.05.2011)</small></span><span class="s st" style="color:var(--acc)">date entered</span></div></div>
+<div class="grp"><h4>Influenza <span class="st" style="color:var(--mute)">No dose this season</span></h4>
 <div class="row"><span class="d">20.10.2021</span><span>Grippe</span></div></div>
-<div class="grp"><h4>Hepatitis B, bonus <span class="chip nt">listed only</span></h4>
+<div class="grp"><h4>Hepatitis B, bonus <span class="st" style="color:var(--mute)">listed only</span></h4>
 <div class="row"><span class="d">14.03.1996</span><span>Hep B</span></div>
 <div class="row"><span class="d">18.04.1996</span><span>Hep B</span></div>
-<div class="row unsure"><span class="d">illegible</span><span>Hep B</span><span class="s chip ac">date unreadable</span></div></div>
+<div class="row unsure"><span class="d">–</span><span>Hep B<small class="note" style="display:block;margin:0">Read: illegible</small></span><span class="s st" style="color:var(--acc)">Enter date</span></div></div>
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>The model returned 13 rows across both photos, verbatim. It cannot return names or stamps: the schema has no field for them.</li>
 <li>In the same request, the backend's normaliser maps "Di-Te" and "Td" to antigens d and T, and "FSME-Immun" to TBE; the page header "Frühsommer-Meningoenzephalitis" agrees.</li>
-<li>"14.5.1?" has an unclear last digit. It becomes two candidate dates, kept as uncertain, never guessed.</li>
-<li>The status chips come from /api/evaluate, refreshed after each edit. The model never sees a rule.</li>
+<li>Claude Opus reads at high effort and marks every date as certain (about 95 % or more) or not. "14.5.1?" has an unclear last digit, so it is marked not certain. The date is <b>left empty</b>, never filled from the possible readings: the row says "Enter date" and shows what was read as a hint.</li>
+<li>The pharmacist checks the booklet, sees 2017 and enters 14.05.2017. The illegible hepatitis B date stays empty; as a bonus vaccine it decides nothing.</li>
+<li>The status marks come from /api/evaluate, refreshed after each edit. The model never sees a rule.</li>
 </ul>
 <pre>{ "page": 2, "section": "Frühsommer-Meningoenzephalitis (FSME)",
   "date_text": "14.5.1?", "product_text": "FSME-Immun",
-  "legibility": "unsure",
-  "date_candidates": ["2017-05-14", "2011-05-14"] }</pre></div>
+  "date_certain": false, "legibility": "unsure",
+  "date_candidates": ["14.05.2017", "14.05.2011"] }
+→ date: unknown, flag "date-check-manually",
+  date_as_read: "14.5.1? (14.05.2017 / 14.05.2011)"</pre></div>
 </section>
 
-<section class="step stage" id="engine" data-t="12 s" data-tl="plus about 50 ms on the backend">
+<section class="step stage" id="engine" data-t="25 s" data-tl="date entered; plus about 50 ms on the backend">
 <div class="win"><div class="wbar"><b>First evaluation</b><span>not shown to the pharmacist</span></div>
 <div class="wbody scroll"><table class="stack">
 <thead><tr><th>Vaccine</th><th>So far</th><th>Waiting on</th></tr></thead>
 <tbody>
-<tr><td>TBE</td><td><span class="chip nt">Information missing</span></td><td>booster date; lives in Ticino?</td></tr>
-<tr><td>Diphtheria-tetanus</td><td><span class="chip wn">Booster due</span></td><td>dT or dTpa: contact with infants</td></tr>
-<tr><td>Influenza</td><td><span class="chip nt">Depends</span></td><td>risk condition; contacts</td></tr>
-<tr><td>COVID-19</td><td><span class="chip nt">Depends</span></td><td>risk condition</td></tr>
-<tr><td>Pneumococcal</td><td><span class="chip nt">Depends</span></td><td>risk condition</td></tr>
-<tr><td>RSV</td><td><span class="chip nt">Depends</span></td><td>risk condition</td></tr>
-<tr><td>Meningococcal</td><td><span class="chip nt">Depends</span></td><td>risk condition</td></tr>
-<tr><td>Herpes zoster</td><td><span class="chip nt">From 14.02.2027</span></td><td>nothing: the immunodeficiency gate is No</td></tr>
+<tr><td>TBE</td><td><span class="st" style="color:var(--ok)">Up to date</span></td><td>nothing: booster 2017 entered</td></tr>
+<tr><td>Diphtheria-tetanus</td><td><span class="st" style="color:var(--warn)">Booster due</span></td><td>dT or dTpa: contact with infants</td></tr>
+<tr><td>Influenza</td><td><span class="st" style="color:var(--mute)">Depends</span></td><td>risk condition; contacts</td></tr>
+<tr><td>COVID-19</td><td><span class="st" style="color:var(--mute)">Depends</span></td><td>risk condition</td></tr>
+<tr><td>Pneumococcal</td><td><span class="st" style="color:var(--mute)">Depends</span></td><td>risk condition</td></tr>
+<tr><td>RSV</td><td><span class="st" style="color:var(--mute)">Depends</span></td><td>risk condition</td></tr>
+<tr><td>Meningococcal</td><td><span class="st" style="color:var(--mute)">Depends</span></td><td>risk condition</td></tr>
+<tr><td>Herpes zoster</td><td><span class="st" style="color:var(--mute)">From 14.02.2027</span></td><td>nothing: the immunodeficiency gate is No</td></tr>
 </tbody></table></div></div>
 <div class="inside"><h3>Inside the system: probing</h3>
-<p>Six facts are still open. Each is tested twice, as yes and as no; only those that change a result are asked.</p>
+<p>Four facts are still open. Each is tested twice, as yes and as no; only those that change a result are asked.</p>
 <table><tbody>
 <tr><td>Risk condition</td><td><span class="chip ac">ask</span></td></tr>
 <tr><td>Contact with infants, people at risk, healthcare work</td><td><span class="chip ac">ask</span></td></tr>
-<tr><td>TBE booster 2017 or 2011</td><td><span class="chip ac">confirm</span></td></tr>
-<tr><td>Lives in Ticino</td><td><span class="chip ac">ask</span></td></tr>
+<tr><td>Lives in Ticino: TBE is already up to date</td><td><span class="chip nt">not asked</span></td></tr>
 <tr><td>COVID-19 in the last 6 months: same result while the risk answer is open</td><td><span class="chip nt">hidden</span></td></tr>
 <tr><td>Hepatitis B date: bonus vaccine, no status</td><td><span class="chip nt">not asked</span></td></tr>
 </tbody></table>
-<p class="note">6 facts × 2 values × 8 vaccines: about 100 evaluations, done by the Python engine inside one request.</p></div>
+<p class="note">4 facts × 2 values × 8 vaccines: about 64 evaluations, done by the Python engine inside one request. Had the pharmacist left the TBE date empty, TBE would read "Open: entry …" and the details would say whom to ask.</p></div>
 </section>
 
-<section class="step stage" id="followups" data-t="24 s" data-tl="pharmacist answered 3 questions">
+<section class="step stage" id="followups" data-t="28 s" data-tl="pharmacist answered 2 questions">
 <div class="win"><div class="wbar"><b>A few more questions</b><span>updates as you answer</span></div>
 <div class="wbody">
-<div class="q"><p>Does the patient have any condition on this list? (risk-condition checklist from D01)</p><div class="opts"><span class="opt sel">None of these</span><span class="opt">Some</span><span class="opt">Unknown</span></div></div>
-<div class="q gone"><p>Lives in canton Ticino?</p><div class="note">Removed after the TBE date was confirmed: the booster is up to date, so residence no longer changes the answer.</div></div>
-<div class="q"><p>Regular contact with infants under 6 months or people at risk, or works in healthcare or childcare?</p><div class="opts"><span class="opt sel">Yes</span><span class="opt">No</span><span class="opt">Unknown</span></div><div class="note">Infant grandchild at home every week.</div></div>
-<div class="q"><p>Confirm the TBE booster on photo 2: which year?</p><div class="opts"><span class="opt sel">14.05.2017</span><span class="opt">14.05.2011</span><span class="opt">Can't tell</span></div><div class="note">Pharmacist zoomed into the photo and confirmed 2017.</div></div>
+<p class="note" style="margin:0 0 6px">Does any of these apply to the patient?</p>
+<div class="scroll"><table class="qt stack">
+<thead><tr><th>Fact</th><th>Answer</th><th>Affects</th></tr></thead>
+<tbody>
+<tr><td>Risk condition (D01 checklist)</td><td><div class="opts"><span class="opt">Yes</span><span class="opt sel">No</span><span class="opt">Don't know</span></div></td><td>Influenza, COVID-19, pneumococcal, RSV, meningococcal</td></tr>
+<tr><td>Contact with infants or people at risk</td><td><div class="opts"><span class="opt sel">Yes</span><span class="opt">No</span><span class="opt">Don't know</span></div><div class="note">Infant grandchild at home every week.</div></td><td>Diphtheria-tetanus(-pertussis), influenza</td></tr>
+</tbody></table></div>
 <div class="q gone"><p>COVID-19 vaccination or confirmed infection in the last 6 months?</p><div class="note">Never shown: with no risk condition and age under 65, COVID-19 is not recommended either way.</div></div>
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
-<li>One screen, not rounds. Each click posts the case to /api/evaluate again (under 150 ms round trip) and the list of questions updates from the answer.</li>
+<li>One compact table, not rounds: the stem once, one row per fact with a short label, inline answers, the vaccines it affects and the official list. The full question stays as the row's accessible description.</li>
+<li>Each click posts the case to /api/evaluate again (under 150 ms round trip) and the rows update from the answer.</li>
 <li>Questions keep the order of the follow-up table: risk conditions, TBE residence, COVID-19, exposure, then uncertain booklet entries.</li>
-<li>"Unknown" is always allowed. Here, "Can't tell" for the TBE year would give "I don't know: check the booklet or ask the patient's doctor", not a guess.</li>
+<li>"Don't know" is always allowed. A result it leaves open reads "Open: risk condition" (never a bare "I don't know"), with whom to clarify it and the source.</li>
 </ul></div>
 </section>
 
-<section class="step stage" id="results" data-t="25 s" data-tl="answer on screen">
+<section class="step stage" id="results" data-t="29 s" data-tl="answer on screen">
 <div class="win"><div class="wbar"><b>Results</b><span>requested first</span><span>Knowledge bundle 2027.1</span></div>
 <div class="wbody">
 <div class="sum"><div><b>Give today:</b> diphtheria-tetanus-pertussis booster, influenza.</div><div><b>Up to date:</b> TBE, next booster 14.05.2027.</div><div><b>From 14.02.2027:</b> shingles, pneumococcal.</div></div>
 <div class="scroll"><table class="stack">
-<thead><tr><th>Vaccine</th><th>Status</th><th>Next</th><th>Pharmacy</th><th>OKP</th></tr></thead>
+<thead><tr><th>Vaccine</th><th>Due?</th><th>Here today?</th><th>OKP</th></tr></thead>
 <tbody>
-<tr><td><b>TBE</b> (asked)</td><td><span class="chip ok">Up to date</span></td><td class="d">14.05.2027</td><td><span class="chip ok">Allowed here</span></td><td>Covered</td></tr>
-<tr><td><b>Diphtheria-tetanus-pertussis</b></td><td><span class="chip wn">Booster due</span></td><td>Now</td><td><span class="chip ok">Allowed here</span></td><td><span class="chip nt">Unknown</span></td></tr>
-<tr><td><b>Influenza</b></td><td><span class="chip wn">Booster due</span></td><td>Now</td><td><span class="chip ok">Allowed here</span></td><td>Not reimbursed</td></tr>
-<tr><td><b>Herpes zoster</b></td><td><span class="chip nt">Not yet</span></td><td class="d">14.02.2027</td><td><span class="chip ok">Allowed here</span></td><td>Covered from 65</td></tr>
-<tr><td><b>Pneumococcal</b></td><td><span class="chip nt">Not yet</span></td><td class="d">14.02.2027</td><td><span class="chip ok">Allowed here</span></td><td>Covered from 65</td></tr>
-<tr><td><b>COVID-19</b></td><td><span class="chip nt">Not recommended</span></td><td>–</td><td>–</td><td>–</td></tr>
-<tr><td><b>RSV</b></td><td><span class="chip nt">Not recommended</span></td><td>–</td><td>–</td><td>–</td></tr>
-<tr><td><b>Meningococcal</b></td><td><span class="chip nt">Not recommended</span></td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td><b>TBE</b> (asked)</td><td><span class="st" style="color:var(--ok)">Up to date<small>next 14.05.2027</small></span></td><td><span class="st" style="color:var(--mute)">Nothing due</span></td><td>Covered</td></tr>
+<tr><td><b>Diphtheria-tetanus-pertussis</b></td><td><span class="st" style="color:var(--warn)">Booster due<small>now</small></span></td><td><span class="st" style="color:var(--ok)">Give here</span></td><td>Unknown</td></tr>
+<tr><td><b>Influenza</b></td><td><span class="st" style="color:var(--warn)">Booster due<small>now</small></span></td><td><span class="st" style="color:var(--ok)">Give here</span></td><td>Not reimbursed</td></tr>
+<tr><td><b>Herpes zoster</b></td><td><span class="st" style="color:var(--mute)">Not yet<small>from 14.02.2027</small></span></td><td><span class="st" style="color:var(--mute)">Not yet</span></td><td>Covered from 65</td></tr>
+<tr><td><b>Pneumococcal</b></td><td><span class="st" style="color:var(--mute)">Not yet<small>from 14.02.2027</small></span></td><td><span class="st" style="color:var(--mute)">Not yet</span></td><td>Covered from 65</td></tr>
+<tr><td><b>COVID-19</b></td><td><span class="st" style="color:var(--mute)">Not recommended</span></td><td><span class="st" style="color:var(--mute)">Nothing due</span></td><td>–</td></tr>
+<tr><td><b>RSV</b></td><td><span class="st" style="color:var(--mute)">Not recommended</span></td><td><span class="st" style="color:var(--mute)">Nothing due</span></td><td>–</td></tr>
+<tr><td><b>Meningococcal</b></td><td><span class="st" style="color:var(--mute)">Not recommended</span></td><td><span class="st" style="color:var(--mute)">Nothing due</span></td><td>–</td></tr>
 </tbody></table></div>
 <details open><summary>TBE: why and sources</summary>
 <p>Primary series complete (3 doses). Last booster 14.05.2017; boosters every 10 years. Bern lists TBE for pharmacies; covered by OKP.</p>
 <blockquote>"Eine Auffrischimpfung wird alle 10 Jahre empfohlen."<br><small>D01 Schweizerischer Impfplan 2026, Stand Februar 2026, p.22, §3.1a</small></blockquote>
 <p class="note">Also cited, each with its quote in the app: D02 KLV Art. 12a reference document, version 01.01.2027, §4.11; cantonal table row BE|TBE, Gesundheitsverordnung BE Art. 19, 01.01.2026.</p>
-<p class="note"><span class="chip ac">warning</span> Booster year confirmed by the pharmacist; the booklet entry was unclear.</p>
+<p class="note"><span class="st" style="color:var(--acc)">Note</span> Booster date entered by the pharmacist; the booklet entry was unclear.</p>
 </details>
 <details><summary>Diphtheria-tetanus-pertussis: why OKP is unknown</summary>
 <p>The booster is due by age: last dose 2004 at 42, interval 20 years. Pertussis is added because of the infant at home. A booster due by age is covered, but pertussis given to protect others is not (D02 §4.2), so the tool does not guess how the combined dose is billed: check D02 §4.1–4.2.</p>
 </details>
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
-<li>Each row reads left to right: due or not, which vaccine, allowed here or doctor, then insurance.</li>
+<li>Two columns answer two questions: <b>Due?</b> (status and next dose) and <b>Here today?</b> (the verdict). A due dose whose verdict is still open no longer reads as a contradiction.</li>
+<li>Status is one style everywhere: bold text with a coloured left rule, never colour alone, no pills or emoji.</li>
 <li>The verdict first asks whether a dose is due now: if not, the row says up to date, not yet or not recommended, whatever the gates and the canton say. For a dose due now, gates, status and canton decide. Insurance sits beside it: an unknown OKP answer does not stop a dose the pharmacy may give, it says where to check.</li>
 <li>The engine returns reason codes; the backend's renderer writes the sentences in the interface language. Every source comes from the rules that fired.</li>
 <li>Bern's condition reads "healthy persons from 16". No risk condition here, so no warning; with one, the row would carry a cantonal-condition warning.</li>
 </ul></div>
 </section>
 
-<section class="step stage" id="calculation" data-t="25 s" data-tl="calculations open on demand">
+<section class="step stage" id="calculation" data-t="29 s" data-tl="calculations open on demand">
 <div class="win"><div class="wbar"><b>Show calculation</b><span>from the engine's trace</span></div>
 <div class="wbody">
 <div class="calc"><h3>Diphtheria-tetanus-pertussis</h3><ol>
@@ -277,7 +297,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <div class="res">Next dose: now (due since 11.03.2024)</div></div>
 <div class="calc"><h3>TBE</h3><ol>
 <li>Primary series: 02.05.2006, 06.06.2006, 12.04.2007 → complete.</li>
-<li>Last booster: 14.05.2017 (read as "14.5.1?", confirmed by the pharmacist).</li>
+<li>Last booster: 14.05.2017 (read as "14.5.1?", not certain, entered by the pharmacist).</li>
 <li>Rule: one booster every 10 years. <small>D01 p.22</small></li>
 <li>14.05.2017 + 10 years = 14.05.2027, after the reference date.</li></ol>
 <div class="res">Up to date. Next booster: 14.05.2027</div></div>
@@ -289,28 +309,38 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 </ul></div>
 </section>
 
-<section class="step stage" id="patient" data-t="25 s" data-tl="explainer printed on request">
-<div class="win"><div class="wbar"><b>Patient explainer</b><span>Patient language: Français</span><span>Print or PDF</span><span>Reminder (.ics)</span></div>
+<section class="step stage" id="patient" data-t="30 s" data-tl="explainer and handout on request">
+<div class="win"><div class="wbar"><b>Patient explainer</b><span>Patient language: Français</span><span>PDF erstellen (A4 handout)</span><span>Calendar (.ics)</span></div>
 <div class="wbody letter">
-<h3>Votre vaccination : résumé du 05.12.2026</h3>
-<h4>Aujourd'hui en pharmacie</h4>
-<ul><li>Rappel diphtérie, tétanos et coqueluche. Votre dernier rappel date de 2004. La coqueluche est ajoutée parce que vous êtes souvent en contact avec un nourrisson. Votre pharmacien·ne vérifie la prise en charge par l'assurance.</li>
-<li>Grippe : recommandée cette saison pour protéger le nourrisson. Cette vaccination n'est pas remboursée par l'assurance de base.</li></ul>
-<h4>À jour</h4>
-<ul><li>Encéphalite à tiques : prochain rappel le 14.05.2027.</li></ul>
-<h4>Dès vos 65 ans (14.02.2027)</h4>
-<ul><li>Zona et pneumocoques : ces vaccinations vous seront recommandées.</li></ul>
-<p class="note">Ce document informe. Il ne remplace pas l'avis de votre pharmacien·ne ou de votre médecin.</p>
+<h3>Vos vaccinations</h3>
+<p class="note">Ce que font les vaccins recommandés pour vous, selon les recommandations officielles. État au 05.12.2026.</p>
+<h4>Diphtérie, tétanos et coqueluche</h4>
+<dl>
+<dt>Bénéfice</dt><dd>Le vaccin protège contre le tétanos et la diphtérie, et avec la composante coqueluche aussi contre la coqueluche. La coqueluche est surtout dangereuse pour les nourrissons dans leurs premiers mois.<small>Source : Schweizerischer Impfplan 2026, p. 11; p. 26</small></dd>
+<dt>Risques</dt><dd>Douleur, rougeur ou gonflement au point d’injection sont fréquents. Les complications graves sont extrêmement rares.<small>Source : Schweizerischer Impfplan 2026, p. 43</small></dd>
+<dt>Est-ce que cela en vaut la peine ?</dt><dd>L’OFSP recommande des rappels à 25, 45 et 65 ans, puis tous les 10 ans. Selon l’OFSP, les bénéfices dépassent dans tous les cas largement les risques de la vaccination.<small>Source : Schweizerischer Impfplan 2026, p. 14; p. 15; p. 43</small></dd>
+<dt>Déroulement</dt><dd>Une dose de rappel ; jusqu’à 64 ans, la suivante vient 20 ans plus tard, dès 65 ans 10 ans plus tard. Votre prochaine dose est à faire maintenant.<small>Source : Schweizerischer Impfplan 2026, p. 14; p. 15</small></dd>
+</dl>
+<h4>Grippe</h4>
+<dl>
+<dt>Bénéfice</dt><dd>Le vaccin protège contre la grippe saisonnière. Dès 65 ans et en cas de certaines maladies chroniques, le risque d’une évolution grave est plus élevé.<small>Source : Schweizerischer Impfplan 2026, p. 15; p. 25</small></dd>
+<dt>Risques</dt><dd>Douleur, rougeur ou gonflement au point d’injection sont fréquents. Les complications graves sont extrêmement rares.<small>Source : Schweizerischer Impfplan 2026, p. 43</small></dd>
+<dt>…</dt><dd>Est-ce que cela en vaut la peine ? et Déroulement suivent de la même façon, chacun avec sa source.</dd>
+</dl>
+<h4>Rendez-vous ultérieurs</h4>
+<ul><li>Zona, pneumocoques : dès le 14.02.2027</li><li>Encéphalite à tiques : 14.05.2027</li></ul>
+<p class="note">Ce résumé est une information, pas un diagnostic. Il ne remplace pas les conseils de votre médecin ou de votre pharmacien·ne.</p>
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>The patient's language is chosen apart from the interface: here French for the patient, English at the counter.</li>
-<li>The backend's text renderer writes it from the same reason codes with French templates (/api/explainer). No model writes it, so it cannot drift from the decision.</li>
+<li>Only vaccines that are due and recommended get a block (give here, postpone, doctor), each with exactly four rows: Benefit, Risks, Worth it?, Process. Every row cites its own document and page.</li>
+<li>The backend's text renderer writes it from fixed French catalogue texts (/api/explainer). No model writes it, so it cannot drift from the decision. Later dates are listed with a calendar file each.</li>
 <li>No brand, no diagnosis, no name unless the pharmacist adds one.</li>
-<li>Print uses a print stylesheet; the reminder file is built in the browser. Nothing is kept on the backend or after the tab closes.</li>
+<li>"PDF erstellen" posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, timeline, every booklet entry as read, sources with dates). The browser prints it to PDF. The calendar file is built in the browser. Nothing is kept on the backend or after the tab closes.</li>
 </ul>
 <pre>BEGIN:VEVENT
 DTSTART;VALUE=DATE:20270514
-SUMMARY:Rappel encéphalite à tiques
+SUMMARY:Vaccination à faire : Encéphalite à tiques
 END:VEVENT</pre></div>
 </section>
 
