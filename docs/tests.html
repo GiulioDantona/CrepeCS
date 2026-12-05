@@ -186,7 +186,7 @@ const ADDED = [
 const GAPS = [
   ["No CI", "design.md §9 says the tests run in CI on every push, but the repository has no workflow. They run only when someone starts them, while several people and agents commit to main at once."],
   ["Booklet reader accuracy", "The eval in design.md §9 (hand-labelled B1–B5 entries, exact-match rate, \"uncertain instead of wrong\" rate) is not written. Each run calls the Claude API and costs money, so the team should decide when it runs."],
-  ["Time to answer with reading", "Requirements 4.6 asks for 30 seconds from submission, booklet reading included. Only the engine is timed. The reader's 180 s timeout is above the 60 s hard limit (design.md §8)."],
+  ["Time to answer with reading", "Requirements 4.6 asks for 30 seconds from submission, booklet reading included. Only the engine is timed. The reader's 120 s limit per page is above the 60 s hard limit (design.md §8)."],
   ["Screens in a browser", "Clicks, the follow-up screen and editing the booklet review have no browser tests. Only message keys and script syntax are checked."],
   ["Real phones and the PDF download", "Upload from real iOS and Android phones (design.md §12), and the Playwright PDF path, are checked by hand only."],
   ["Two cantonal flags the engine never reads", "ZH no_off_label, and no_live for AR and ZH, are in the bundle but unused. Today the answers are the same (adult MenB risk already goes to a doctor; live vaccines are never given in pharmacies), but a rule change there would be ignored without any error."]

@@ -15,6 +15,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from .booklet.demo import DEMO_IDS, demo_history, load_demo
@@ -164,7 +165,9 @@ async def api_read_booklet(
     media = image.content_type if image.content_type in ("image/jpeg", "image/png", "image/webp") else "image/jpeg"
     ref = reference_date or dt.date.today()
     try:
-        raw = read_page(data, media)
+        # The read blocks for up to a minute or two: run it in a thread so the one worker
+        # keeps serving other pages, the phone upload and the rest of the screens meanwhile.
+        raw = await run_in_threadpool(read_page, data, media)
     except ReaderUnavailable as e:
         return JSONResponse(status_code=503, content={"error": "reader-unavailable", "detail": str(e)})
     kb = load_bundle()
@@ -180,7 +183,7 @@ async def api_read_intake(image: UploadFile = File(...), reference_date: dt.date
         raise HTTPException(413, "image too large")
     media = image.content_type if image.content_type in ("image/jpeg", "image/png", "image/webp") else "image/jpeg"
     try:
-        raw = read_intake(data, media)
+        raw = await run_in_threadpool(read_intake, data, media)
     except ReaderUnavailable as e:
         return JSONResponse(status_code=503, content={"error": "reader-unavailable", "detail": str(e)})
     kb = load_bundle()

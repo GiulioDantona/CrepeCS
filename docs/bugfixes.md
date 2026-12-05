@@ -6,6 +6,57 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-05 · Server froze while a booklet page was being read
+
+**Reported by:** found while changing the reader's limits (entry below); Giulio asked for the fix.
+
+**Problem.** While one page was being read, the whole server stood still: pages meant to be read
+in parallel were read one after another, and the phone upload, polling and every other screen
+waited until the read ended.
+
+**Why.** `api_read_booklet()` and `api_read_intake()` in `api.py` are `async` endpoints but called
+the blocking `read_page()` / `read_intake()` directly. That blocks the event loop, and the server
+runs one worker (phone upload sessions live in its memory), so nothing else could run.
+
+**Fix.** `api.py`: both endpoints now call the reader through `run_in_threadpool` (Starlette), so
+the read runs in a thread and the event loop stays free. `design.md` §2 item 4 says so.
+
+**Checked.** Against the app in memory (httpx ASGI transport) with a reader stub that sleeps 1 s:
+three reads plus `/api/health` sent together. Before: the reads finished one after another at
+3.0 s and the health check waited until 3.0 s. After: all three reads at 1.0 s, health at 0.1 s.
+Full pytest suite.
+
+---
+
+## 2026-12-05 · Booklet reader: streamed call, 64000 tokens, 120 s limit per page
+
+**Reported by:** Giulio asked whether `max_tokens` 16000 was enough for the reader and agreed
+to this change.
+
+**Problem.** A busy double page could fail although it was readable. Two limits were too tight
+for a high-effort read: 16000 tokens for thinking and answer together, and a 180 s client
+timeout. A long read failed with "the page had too much to read at once", or with "the reader
+could not be reached", which wrongly points at the network.
+
+**Why.** `ask_claude()` sent one non-streamed request. Thinking cannot be turned off on Claude
+Opus 5.5 and counts against `max_tokens`. Without streaming, nothing arrives until the answer is
+complete, so the 180 s timeout capped the whole generation.
+
+**Fix.** `booklet/reader.py`: `ask_claude()` now streams (`client.beta.messages.stream`, in the
+new `_stream_reply()`) with `MAX_TOKENS` 64000 and `TIME_LIMIT` 120 s for the whole read, then
+"the reader took too long, enter the answers by hand" and manual entry. The read runs in a small
+thread pool so the limit holds even when the stream is silent; when the limit passes, the stream
+stops at its next event and closes the connection. Each read logs its output tokens, time and
+stop reason (no content), so the cap can be checked against real pages. `intake.py` shares
+`ask_claude()` and gets the same behaviour. Docs: `design.md` §5 step 2 and §8, `docs/tests.html`.
+
+**Checked.** A fake streaming client (no API calls) for: a normal read (returns the page; stream
+closed), a slow read (ReaderUnavailable after exactly the limit; the worker stopped at the next
+event and closed the stream), `max_tokens` and `refusal` stops (the existing messages). Full
+pytest suite. Not yet run against the live API: read time and token use on B1–B5 are still unmeasured.
+
+---
+
 ## 2026-12-05 · Rules engine: TBE dose 3 after a late dose 2, year-only dates across a band birthday, uncertain entries beyond four
 
 **Reported by:** Giulio asked for a review of the rules engine (`docs/rules-engine.html`, weak

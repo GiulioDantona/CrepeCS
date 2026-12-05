@@ -10,11 +10,23 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 
 from .schema import RawPage
 
+log = logging.getLogger("navigator")
+
 MODEL = "claude-opus-5-5"
+# Thinking and the JSON answer share this cap. A double page should need far less (roughly
+# 5-15k tokens, not yet measured); a read that reaches 64k is stuck, not long.
+MAX_TOKENS = 64000
+# The pharmacist waits at the counter: after this many seconds the page goes to manual entry.
+TIME_LIMIT = 120.0
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="reader")
 
 PROMPT = """You are transcribing one photographed double page of a Swiss vaccination booklet \
 (Impfausweis / carnet de vaccination / libretto delle vaccinazioni).
@@ -99,25 +111,19 @@ def ask_claude(image: bytes, media_type: str, prompt: str, schema: dict) -> str:
         import anthropic
     except ImportError as e:  # pragma: no cover
         raise ReaderUnavailable("anthropic SDK not installed") from e
+    # The SDK reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
+    # Streamed, so the SDK timeout only bounds a silence; TIME_LIMIT bounds the whole read.
+    client = anthropic.Anthropic(timeout=TIME_LIMIT, max_retries=1)
+    content = [
+        {"type": "image", "source": {"type": "base64", "media_type": media_type,
+                                     "data": base64.standard_b64encode(image).decode("ascii")}},
+        {"type": "text", "text": prompt},
+    ]
+    future = _POOL.submit(_stream_reply, client, content, schema, time.monotonic() + TIME_LIMIT)
     try:
-        # The SDK reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
-        client = anthropic.Anthropic(timeout=180.0, max_retries=1)
-        response = client.beta.messages.create(
-            model=MODEL,
-            max_tokens=16000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            # High effort: reading every digit right matters more than speed here.
-            output_config={"effort": "high", "format": {"type": "json_schema", "schema": schema}},
-            messages=[{
-                "role": "user",
-                "content": [
-                    {"type": "image", "source": {"type": "base64", "media_type": media_type,
-                                                 "data": base64.standard_b64encode(image).decode("ascii")}},
-                    {"type": "text", "text": prompt},
-                ],
-            }],
-        )
+        response = future.result(timeout=TIME_LIMIT)
+    except (FutureTimeout, anthropic.APITimeoutError) as e:
+        raise ReaderUnavailable("the reader took too long, enter the answers by hand") from e
     except anthropic.AuthenticationError as e:
         raise ReaderUnavailable("no valid credentials for the reader") from e
     except anthropic.RateLimitError as e:
@@ -134,3 +140,26 @@ def ask_claude(image: bytes, media_type: str, prompt: str, schema: dict) -> str:
     if not text:
         raise ReaderUnavailable("the reader returned no answer")
     return text
+
+
+def _stream_reply(client, content: list, schema: dict, deadline: float):
+    """Runs in _POOL. Stops at the first event after the deadline: leaving the `with` block
+    closes the connection, so a read the caller has given up on does not keep generating."""
+    started = time.monotonic()
+    with client.beta.messages.stream(
+        model=MODEL,
+        max_tokens=MAX_TOKENS,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        # High effort: reading every digit right matters more than speed here.
+        output_config={"effort": "high", "format": {"type": "json_schema", "schema": schema}},
+        messages=[{"role": "user", "content": content}],
+    ) as stream:
+        for _event in stream:
+            if time.monotonic() > deadline:
+                raise ReaderUnavailable("the reader took too long, enter the answers by hand")
+        response = stream.get_final_message()
+    # Token count only, never content: this is how MAX_TOKENS gets checked against real pages.
+    log.info("reader: %d output tokens, %.0f s, stop %s",
+             response.usage.output_tokens, time.monotonic() - started, response.stop_reason)
+    return response
