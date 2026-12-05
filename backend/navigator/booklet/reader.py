@@ -20,7 +20,7 @@ from .schema import RawPage
 
 log = logging.getLogger("navigator")
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-fable-5-2"
 # Thinking and the JSON answer share this cap. A double page should need far less (roughly
 # 5-15k tokens, not yet measured); a read that reaches 64k is stuck, not long.
 MAX_TOKENS = 64000

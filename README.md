@@ -24,7 +24,7 @@ python -m venv .venv
 Open http://localhost:8000 and choose "Use a demo booklet" to try B1–B5 without a camera.
 Set the reference date in Settings to 05.12.2026 to match the golden tests.
 
-Reading real booklet photos uses Claude Opus (`claude-opus-5-5`, high effort). Put your API key in a
+Reading real booklet photos uses Claude Fable (`claude-fable-5-2`, high effort; branch `reader-fable`, to compare with Claude Opus 5.5 on `main`). Put your API key in a
 `.env` file in the project folder (copy `.env.example`; `.env` is git-ignored), or set
 `ANTHROPIC_API_KEY` in the environment, then restart the server. The server log says
 "booklet reader: Claude configured" when the key was found. A `.env` in the main checkout also

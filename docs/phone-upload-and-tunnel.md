@@ -225,11 +225,12 @@ What the prototype guarantees (with the server running as documented):
 **Where the requirement is NOT met yet:**
 
 1. **Claude (Anthropic) reading the photo.** Every photo that is read is sent to the Claude API
-   (`claude-opus-5-5`, `booklet/reader.py`). Our understanding, **not verified against the
+   (`claude-fable-5-2` on branch `reader-fable`, `claude-opus-5-5` on `main`; `booklet/reader.py`). Our understanding, **not verified against the
    current Anthropic terms in this session**: Anthropic does not train models on API data by
    default, but keeps API inputs and outputs for a limited period (up to about 30 days) unless the
    organisation has a **Zero Data Retention (ZDR)** agreement with Anthropic. ZDR is an agreement,
-   not a setting in the code; the model we use is eligible for it. The reader also uses
+   not a setting in the code. Claude Opus 5.5 is eligible for it; Claude Fable 5.2 needs 30-day retention
+   and is not available under ZDR unless Anthropic expressly authorises it. The reader also uses
    Anthropic's refusal fallback (`fallbacks="default"`), which can re-run the request on another
    Claude model, still within Anthropic.
    → Until this is settled: **demo only with the fictional booklets** from the data pack. [CLAUDE] recommendation

@@ -193,7 +193,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>The model returned 13 rows across both photos, verbatim. It cannot return names or stamps: the schema has no field for them.</li>
 <li>In the same request, the backend's normaliser maps "Di-Te" and "Td" to antigens d and T, and "FSME-Immun" to TBE; the page header "Frühsommer-Meningoenzephalitis" agrees.</li>
-<li>Claude Opus reads at high effort and marks every date as certain (about 95 % or more) or not. "14.5.1?" has an unclear last digit, so it is marked not certain. The date is <b>left empty</b>, never filled from the possible readings: the row says "Enter date" and shows what was read as a hint.</li>
+<li>Claude Fable reads at high effort and marks every date as certain (about 95 % or more) or not. "14.5.1?" has an unclear last digit, so it is marked not certain. The date is <b>left empty</b>, never filled from the possible readings: the row says "Enter date" and shows what was read as a hint.</li>
 <li>The pharmacist checks the booklet, sees 2017 and enters 14.05.2017. The illegible hepatitis B date stays empty; as a bonus vaccine it decides nothing.</li>
 <li>The status marks come from /api/evaluate, refreshed after each edit. The model never sees a rule.</li>
 </ul>
