@@ -1,0 +1,95 @@
+# The official risk-condition lists, shown to the pharmacist with the follow-up question
+# for each vaccine. Items are copied from the cited pages (original German wording).
+# One question per vaccine, so the pharmacist checks the person against the exact list
+# that decides that vaccine; the engine never maps one disease to another list.
+# Conditions that involve immunodeficiency also answer "yes" to first-form question 6
+# (immunodeficiency), which sends the person to a doctor (D03 p.3).
+
+risk_influenza:
+  vaccine: influenza
+  cite: [D02-p7-flu-risk, D02-p7-flu-nursing-home, D01-p25-flu-chronic]
+  source: "D02 §4.6 p.7–8"
+  items:
+    - "Herzinsuffizienz; chronische Herzerkrankung; angeborene Herzfehlbildung"
+    - "Chronisch obstruktive Pneumopathie; schweres Asthma (verlängerte oder häufige Behandlung mit Steroiden); Bronchiektasien durch Antikörpermangel; chronische Lungenerkrankung (z.B. Lungenfibrose, Lungenemphysem, Asthma bronchiale)"
+    - "Chronische Lebererkrankung; Leberzirrhose"
+    - "Asplenie oder Funktionsstörung der Milz (inklusive Hämoglobinopathien)"
+    - "Chronische Niereninsuffizienz; Hämodialyse; nephrotisches Syndrom"
+    - "Neurologische Erkrankung (z.B. Morbus Parkinson, zerebrovaskuläre Erkrankungen); muskuloskelettale Erkrankung mit Auswirkung auf die Funktion von Herz, Lungen oder Nieren"
+    - "Diabetes mit Auswirkung auf die Funktion von Herz, Lungen oder Nieren; Adipositas ab BMI ≥40"
+    - "Lymphom, Leukämie, Myelom; solider maligner Tumor unter aktiver zytotoxischer Chemotherapie"
+    - "Transplantation (Kandidat/-in oder Empfänger/-in)"
+    - "Autoimmunkrankheit, welche eine Immunsuppression erfordert; medikamentöse immunsuppressive Therapie; HIV-Infektion; angeborene Immunschwäche"
+    - "Bewohnende und Patientinnen und Patienten in Pflegeheimen und in Einrichtungen für Personen mit chronischen Erkrankungen"
+
+risk_covid19:
+  vaccine: covid19
+  cite: [D02-p17-covid-risk, D01-p29-covid-risk, D01-p29-covid-trisomy]
+  source: "D02 §4.16 p.17–18; D01 §3.1k p.29"
+  items:
+    - "Mindestens zwei kardiovaskuläre Risikofaktoren (einer davon Diabetes oder arterielle Hypertonie); vorgängiger Schlaganfall und/oder symptomatische Vaskulopathie"
+    - "Arterielle Hypertonie mit Endorganschaden oder therapieresistent; pulmonalarterielle Hypertonie"
+    - "Myokardinfarkt in den letzten zwölf Monaten oder symptomatisches chronisches Koronarsyndrom trotz Therapie"
+    - "Herzinsuffizienz NYHA II–IV und NT-Pro BNP > 125 pg/ml oder Kardiomyopathie jeglicher Ursache; Vorhofflimmern mit CHA2DS2-VASc ≥ 2; kongenitale Herzerkrankung nach kardiologischer Beurteilung"
+    - "COPD GOLD II–IV; Lungenemphysem; unkontrolliertes, insbesondere schweres Asthma bronchiale; interstitielle Lungenerkrankung, Lungenfibrose; pulmonalvaskuläre Erkrankung; aktive Sarkoidose; zystische Fibrose; chronische Lungeninfektionen; beatmete Personen; schwer verminderte Lungenkapazität"
+    - "Leberzirrhose; chronische Niereninsuffizienz (Stadium 3, GFR < 60 ml/min)"
+    - "Diabetes mellitus mit Spätkomplikationen oder HbA1c ≥ 8 %; Adipositas mit BMI ≥ 35 kg/m²"
+    - "Krebs unter medizinischer Behandlung; Blutstammzell- oder Solidorgantransplantation oder Warteliste; schwere Immunsuppression; Neutropenie; Lymphozytopenie; hereditäre Immundefekte; immunsuppressive Medikamente; Amyloidose; Sichelzellkrankheit"
+    - "Trisomie 21"
+
+risk_pneumo:
+  vaccine: pneumo
+  cite: [D02-p11-pneumo-risk, D01-p26-pneumo-risk]
+  source: "D02 §4.8 p.11; D01 §3.1h p.26–27"
+  items:
+    - "Herzinsuffizienz ab NYHA III/IV"
+    - "COPD ab GOLD Stadium 3; schweres Asthma bei verlängerter oder häufiger Behandlung mit oralen Steroiden; Bronchiektasien bei Antikörpermangel"
+    - "Leberzirrhose; Asplenie (anatomisch oder funktionell, inkl. Sichelzellanämie)"
+    - "Niereninsuffizienz ab Stadium 3 (GFR < 60 ml/min); nephrotisches Syndrom"
+    - "Diabetes mit Auswirkung auf die Funktion von Herz, Lungen oder Nieren; Zöliakie"
+    - "Lymphom, Leukämie, Myelom (Erhaltungstherapie); solider maligner Tumor unter aktiver zytotoxischer Chemotherapie"
+    - "Autoimmunkrankheit vor Beginn der Immunsuppression; medikamentöse Immunsuppression; HIV-Infektion; angeborene Immundefizienz"
+    - "Cochleaimplantat (in situ oder geplant); Schädelbasisfraktur, Schädelfehlbildung, zerebrospinale Liquorfistel"
+    - "Blutstammzell- oder Solidorgantransplantation (Kandidat/-in oder Empfänger/-in)"
+
+risk_rsv_high:
+  vaccine: rsv
+  ages: "65–74"
+  cite: [D05-p6-rsv-65-74]
+  source: "D05 Tabelle 3, rechte Spalte (p.7–9)"
+  items:
+    - "Chronische Herzinsuffizienz ab NYHA II; symptomatische chronische ischämische Kardiopathie trotz adäquater Therapie; Status nach Myokardinfarkt; arterielle Hypertonie therapieresistent (> 160 mmHg) oder mit Endorganschäden"
+    - "COPD GOLD 2 sowie ab GOLD 1 bei häufigen Exazerbationen; Asthma unter kontinuierlicher Behandlung oder mit Exazerbationen; schweres Lungenemphysem; schwere Bronchiektasen; zystische Fibrose; interstitielle Lungenerkrankung/Lungenfibrose; schwer verminderte Lungenkapazität"
+    - "Schwere chronische Niereninsuffizienz ab Stadium 4"
+    - "Neuromuskuläre Erkrankung mit eingeschränkter Atemfunktion; Status nach CVI"
+    - "Diabetes mellitus mit Endorganschäden"
+    - "Leukämien, Lymphome, Myelome; Neoplasien unter aktiver Therapie"
+    - "Solidorgan- oder Blutstammzell-Transplantation (Kandidat/-in oder Empfänger/-in)"
+    - "Langzeitige therapeutische Immunsuppression; HIV-Infektion mit CD4+ < 200/µL; angeborene schwere Immundefekte"
+    - "Gebrechliche Personen und Personen in Pflegeheimen oder anderen Langzeit-Pflegeeinrichtungen"
+
+risk_rsv_very_high:
+  vaccine: rsv
+  ages: "18–64"
+  cite: [D05-p6-rsv-18-64]
+  source: "D05 Tabelle 3, linke Spalte (p.7–9)"
+  items:
+    - "Chronische Herzinsuffizienz ab NYHA III; symptomatische chronische ischämische Kardiopathie trotz adäquater Therapie"
+    - "COPD GOLD 3 sowie ab GOLD 1 bei häufigen Exazerbationen; Asthma unter kontinuierlicher Behandlung oder mit Exazerbationen; schweres Lungenemphysem; schwere Bronchiektasen; zystische Fibrose; interstitielle Lungenerkrankung/Lungenfibrose; schwer verminderte Lungenkapazität"
+    - "Schwere chronische Niereninsuffizienz ab Stadium 4"
+    - "Neuromuskuläre Erkrankung mit eingeschränkter Atemfunktion; Status nach CVI"
+    - "Leukämien, Lymphome, Myelome"
+    - "Solidorgan- oder Blutstammzell-Transplantation (Kandidat/-in oder Empfänger/-in)"
+    - "Intensive langzeitige therapeutische Immunsuppression; HIV-Infektion mit CD4+ < 200/µL; angeborene schwere Immundefekte"
+
+risk_mening:
+  vaccine: mening
+  cite: [D02-p12-mening-risk, D01-p25-mening-risk]
+  source: "D02 §4.9–4.10 p.12–13; D01 §3.1f p.25"
+  items:
+    - "Defizite der Terminalfaktoren des Komplementsystems; Defekte bei der Komplementaktivierung des alternativen Wegs"
+    - "Medikamente, die das Komplementsystem hemmen (z.B. Eculizumab, Ravulizumab)"
+    - "Homozygote Protein-S- und -C-Defizite"
+    - "Funktionelle oder anatomische Asplenie"
+    - "Mangelnde Immunantwort auf Polysaccharide; Mangel an Mannose-bindendem Lektin"
+    - "Durchgemachte invasive Meningokokkenerkrankung, falls bisher nicht gegen Meningokokken geimpft"

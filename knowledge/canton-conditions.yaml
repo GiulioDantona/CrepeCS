@@ -1,0 +1,41 @@
+# Flags coded by hand from Cantonal_table.xlsx › Cantons (column "General conditions").
+# The compile step adds the exact cell text, source, URL and date as the citation.
+#
+# healthy_only     the canton limits pharmacy vaccination to healthy persons or persons
+#                  "without particular (vaccination) risk". A person whose indication is a
+#                  chronic disease then gets "I don't know" with where to check (decision pending).
+# excludes         national gates already cover pregnancy, immunodeficiency, contraindication;
+#                  autoimmune disease is a doctor gate only where listed here.
+# no_live          live vaccines excluded (bonus vaccines only).
+# no_off_label     off-label use excluded (ZH): MenB from age 25.
+# no_polio_combo   no polio-containing combination (FR): a note on the dT booster.
+# permit_note      a departmental permit is required (TG): warning.
+# pre2027_reimbursement  a reimbursement statement written before the 2027 reform (warning only).
+# assumed          general conditions not checked by the data pack ("assume healthy, non-pregnant").
+
+AG: { healthy_only: true }
+AI: { healthy_only: true, assumed: true }
+AR: { excludes: [autoimmune], no_live: true }
+BE: { healthy_only: true }
+BL: {}
+BS: {}
+FR: { healthy_only: true, no_polio_combo: true }
+GE: { pre2027_reimbursement: true }
+GL: { healthy_only: true }
+GR: { healthy_only: true }
+JU: { healthy_only: true, assumed: true }
+LU: { healthy_only: true }
+NE: { healthy_only: true }
+NW: { healthy_only: true, assumed: true }
+OW: { healthy_only: true, assumed: true }
+SG: { excludes: [autoimmune] }
+SH: { healthy_only: true, assumed: true }
+SO: { healthy_only: true }
+SZ: { healthy_only: true }
+TG: { permit_note: true }
+TI: { pre2027_reimbursement: true }
+UR: { healthy_only: true }
+VD: { healthy_only: true, assumed: true }
+VS: { healthy_only: true }
+ZG: { healthy_only: true }
+ZH: { excludes: [autoimmune], no_live: true, no_off_label: true }

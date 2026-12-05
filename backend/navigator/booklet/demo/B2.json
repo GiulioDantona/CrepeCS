@@ -1,0 +1,59 @@
+{
+ "label": "B2 · NE · born 1959",
+ "dob": "1959-08-02",
+ "canton": "NE",
+ "pages": [
+  {
+   "image": "B2_Rochat_p1-2.jpg",
+   "entries": [
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "1977",
+     "product_text": "rappel Tétanos",
+     "annotations": "(recopié)"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "14.5.84",
+     "product_text": "Td"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "07.09.2004",
+     "product_text": "Td-pur",
+     "source": "sticker"
+    }
+   ]
+  },
+  {
+   "image": "B2_Rochat_p3-4.jpg",
+   "entries": [
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "21.10.2024",
+     "product_text": "Vaxigrip Tetra",
+     "source": "sticker"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "03.11.2025",
+     "product_text": "Vaxigrip",
+     "source": "sticker"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "03.11.2025",
+     "product_text": "Spikevax LP.8.1",
+     "source": "sticker"
+    },
+    {
+     "section": "Zona (herpès zoster)",
+     "date_text": "15.10.2026",
+     "product_text": "Shingrix",
+     "dose_text": "1re dose",
+     "source": "sticker"
+    }
+   ]
+  }
+ ]
+}

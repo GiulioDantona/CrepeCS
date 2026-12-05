@@ -1,0 +1,98 @@
+{
+ "label": "B4 · VS · born 1981",
+ "dob": "1981-01-23",
+ "canton": "VS",
+ "pages": [
+  {
+   "image": "B4_Furrer_p1-2.jpg",
+   "entries": [
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "3.4.81",
+     "product_text": "DiTe Per Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "8.6.81",
+     "product_text": "DiTe Per Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "10.8.81",
+     "product_text": "DiTe Per Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "2.5.86",
+     "product_text": "DiTe Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "1996",
+     "product_text": "dT"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "14.09.2006",
+     "product_text": "Boostrix Polio",
+     "source": "sticker"
+    }
+   ]
+  },
+  {
+   "image": "B4_Furrer_p3-4.jpg",
+   "entries": [
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "02.04.2020",
+     "product_text": "Encepur N",
+     "source": "sticker"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "04.05.2020",
+     "product_text": "Encepur N",
+     "source": "sticker"
+    },
+    {
+     "section": "Hepatitis A + B",
+     "date_text": "11.3.02",
+     "product_text": "Twinrix"
+    },
+    {
+     "section": "Hepatitis A + B",
+     "date_text": "15.4.02",
+     "product_text": "Twinrix"
+    },
+    {
+     "section": "Hepatitis A + B",
+     "date_text": "7.10.02",
+     "product_text": "Twinrix"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "22.6.05",
+     "product_text": "Mencevax ACWY",
+     "annotations": "(Reise)"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "?.06.2013",
+     "product_text": "Dukor..",
+     "dose_text": "2x",
+     "legibility": "unsure"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "29.5.21",
+     "product_text": "Spikevax"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "26.6.21",
+     "product_text": "Spikevax"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,552 @@
+# Every rule in the engine cites one or more of these ids.
+# quote = exact passage from the PDF page (original language).
+# The compile step checks each quote on its cited page (whitespace, dashes and
+# soft hyphens removed, Unicode NFKC). Quotes from table cells whose columns the
+# text extraction interleaves carry `verified: manual` and the name of the checker.
+# Cantonal-table citations (T01-...) are generated from the spreadsheet, not listed here.
+
+# ---------------- D01 Schweizerischer Impfplan 2026 ----------------
+- id: D01-p14-dt-intervals
+  doc: D01
+  page: 14
+  section: "1.4 a) Diphtherie, Tetanus und Pertussis"
+  quote: "Dies entspricht einem Intervall von 10 Jahren zwischen zwei dT-Impfungen im Alter von 16–24 Jahren und von 20 Jahren im Alter von 25–64 Jahren."
+- id: D01-p14-dt-age-decides
+  doc: D01
+  page: 14
+  section: "1.4 a) Diphtherie, Tetanus und Pertussis"
+  quote: "Dabei bestimmt das Alter bei Verabreichung einer Auffrischimpfung das Intervall zur nächsten Impfung"
+- id: D01-p14-dtpa-25
+  doc: D01
+  page: 14
+  section: "1.4 a) Diphtherie, Tetanus und Pertussis"
+  quote: "Für Personen im Alter von 16 – 64 Jahren mit vollständiger Grundimmunisierung wird eine Auffrischimpfung gegen Diphtherie, Tetanus und Pertussis im Alter von 25 Jahren mit einem dTpa-Kombinationsimpfstoff empfohlen"
+- id: D01-p14-dt-45-65
+  doc: D01
+  page: 14
+  section: "1.4 a) Diphtherie, Tetanus und Pertussis"
+  quote: "Weitere Auffrischimpfungen gegen Diphtherie und Tetanus sollen im Alter von 45 und 65 Jahren erfolgen"
+- id: D01-p14-mening-catch-up-20
+  doc: D01
+  page: 14
+  section: "1.3 d) Meningokokken A,C,W,Y und B für Jugendliche"
+  quote: "verabreicht und bis zum 20. Geburtstag nachgeholt werden"
+- id: D01-p14-menb-teen-schedule
+  doc: D01
+  page: 14
+  section: "1.3 d) Meningokokken A,C,W,Y und B für Jugendliche"
+  quote: "2 Dosen 4CMenB (Minimalintervall 1 Monat)."
+- id: D01-p14-mening-teen
+  doc: D01
+  page: 14
+  section: "1.3 d) Meningokokken A,C,W,Y und B für Jugendliche"
+  quote: "wird die Impfung gegen Meningokokken der Serogruppen A,C,W,Y und seit 2024 die Impfungen gegen Serogruppe B allen Jugendlichen im Alter von 11– 15 Jahren als ergänzende Impfung empfohlen"
+- id: D01-p15-dt-from-65
+  doc: D01
+  page: 15
+  section: "1.5 a) Diphtherie und Tetanus"
+  quote: "Für ≥ 65-Jährige mit vollständiger Grundimmunisierung gegen Diphtherie und Tetanus (mindestens 3 Impfdosen) wird eine Auffrischimpfung im Alter von 65 Jahren und anschliessend je eine Impfdosis alle 10 Jahre empfohlen"
+- id: D01-p15-dt-before-65
+  doc: D01
+  page: 15
+  section: "1.5 a) Diphtherie und Tetanus"
+  quote: "Wenn eine Impfdosis vor dem Alter von 65 Jahren verabreicht wurde, gilt ein Intervall von 20 Jahren bis zur nächsten Auffrischimpfung."
+- id: D01-p15-zoster-65
+  doc: D01
+  page: 15
+  section: "1.5 b) Herpes Zoster"
+  quote: "Immunkompetente Personen ab dem Alter von 65 Jahren profitieren von der Impfung gegen Herpes Zoster"
+- id: D01-p15-zoster-schedule
+  doc: D01
+  page: 15
+  section: "1.5 b) Herpes Zoster"
+  quote: "zu den Zeitpunkten 0 und 2 Monate. Dies gilt auch für Personen, die zuvor den attenuierten Lebendimpfstoff"
+- id: D01-p15-zoster-live-gap
+  doc: D01
+  page: 15
+  section: "1.5 b) Herpes Zoster"
+  quote: "Empfohlener Mindestabstand zwischen einer früheren Dosis des attenuierten Lebendimpfstoffes und der ersten Dosis des inaktivierten adjuvantierten Subunit-Impfstoffs: 2 Monate."
+- id: D01-p15-zoster-active
+  doc: D01
+  page: 15
+  section: "1.5 b) Herpes Zoster"
+  quote: "Eine aktive Herpes Zoster-Episode sollte abgeheilt sein, bevor man mit der Impfung mit dem adjuvantierten Subunit-Impfstoff beginnt."
+- id: D01-p15-flu-65
+  doc: D01
+  page: 15
+  section: "1.5 c) Influenza, saisonal"
+  quote: "Die jährliche Impfung gegen saisonale Influenza wird Personen im Alter von ≥ 65 Jahre als ergänzende Impfung primär für den individuellen Schutz empfohlen."
+- id: D01-p15-flu-timing
+  doc: D01
+  page: 15
+  section: "1.5 c) Influenza, saisonal"
+  quote: "Die Impfung soll vorzugsweise zwischen Mitte Oktober und dem Beginn der Grippewelle erfolgen."
+- id: D01-p15-pneumo-65
+  doc: D01
+  page: 15
+  section: "1.5 d) Pneumokokken"
+  quote: "Seit 2024 wird allen Personen im Alter von ≥ 65 Jahre eine einmalige Impfdosis mit einem zugelassenen und vergüteten konjugierten Pneumokokken-Impfstoff (PCV) als ergänzende Impfung empfohlen"
+- id: D01-p16-pneumo-none
+  doc: D01
+  page: 16
+  section: "1.5 d) Pneumokokken, Impfschema"
+  quote: "Bisher keine PCV-Impfdosis erhalten: 1 Dosis mit PCV20 oder PCV21"
+- id: D01-p16-pneumo-pcv13
+  doc: D01
+  page: 16
+  section: "1.5 d) Pneumokokken, Impfschema"
+  quote: "Bisher nur mit PCV13 geimpft: 1 Dosis mit PCV21 oder PCV20, wenn die PCV13-Impfdosis ≥ 1 Jahr zurückliegt."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p16-pneumo-pcv15
+  doc: D01
+  page: 16
+  section: "1.5 d) Pneumokokken, Impfschema"
+  quote: "Bereits mit PCV15 geimpft: 1 Dosis mit PCV21, wenn die PCV15-Impfdosis ≥ 1 Jahr zurückliegt."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p16-pneumo-higher
+  doc: D01
+  page: 16
+  section: "1.5 d) Pneumokokken, Impfschema"
+  quote: "Bereits höher valenter PCV als PCV15 im Alter von ≥ 65 Jahren erhalten: aktuell keine weitere PCV-Impfdosis empfohlen."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p16-pneumo-ppv23
+  doc: D01
+  page: 16
+  section: "1.5 d) Pneumokokken, Impfschema"
+  quote: "Nur Polysaccharidimpfstoff (PPV23) bisher erhalten (vor ≥ 12 Monaten): 1 Dosis mit einem der höher valenten PCV."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p16-covid-65
+  doc: D01
+  page: 16
+  section: "1.5 e) SARS-CoV-2 (Covid-19)"
+  quote: "Die Impfung gegen Covid-19 wird jährlich im Herbst / Winter (idealerweise zwischen Mitte Oktober und Dezember) für alle Personen ab 65 Jahren als ergänzende Impfung empfohlen"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table: columns interleave in the extraction)"
+
+- id: D01-p16-covid-6-months
+  doc: D01
+  page: 16
+  section: "1.5 e) SARS-CoV-2 (Covid-19)"
+  quote: "Die Impfung umfasst eine Dosis und erfolgt frühestens sechs Monate nach der letzten Impfung gegen Covid-19 oder bestätigten Infektion mit SARS-CoV-2."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p21-no-restart
+  doc: D01
+  page: 21
+  section: "2.3 dT(pa)-IPV-Impfschemata für unvollständig geimpfte Erwachsene"
+  quote: "Bei einer unterbrochenen Impfserie muss nicht wieder von vorne begonnen werden."
+- id: D01-p21-undocumented-dt
+  doc: D01
+  page: 21
+  section: "Tabelle 4, Fussnote 3"
+  quote: "Wenn frühere (d)T-IPV-Impfungen wahrscheinlich durchgeführt wurden (aber nicht dokumentiert sind), dann Verabreichung einer Dosis dT(pa)-IPV und Kontrolle der Tetanustoxin-Antikörper 4 Wochen nach der Impfung"
+- id: D01-p21-tetanus-doses-count
+  doc: D01
+  page: 21
+  section: "Tabelle 4, Fussnote 4"
+  quote: "Falls eine unterschiedliche Anzahl von Dosen gegen Tetanus und Diphtherie geimpft wurden, werden die Tetanusdosen für das weitere Impfvorgehen berücksichtigt."
+- id: D01-p21-infant-contact-dtpa
+  doc: D01
+  page: 21
+  section: "Tabelle 4, Fussnote *"
+  quote: "bei regelmässigem Kontakt mit Säuglingen < 6 Monate, wenn letzte Pertussisimpfung vor ≥ 10 Jahren. Ein Abstand von 4 Wochen nach der letzten Tetanus-Impfung soll eingehalten werden."
+- id: D01-p22-tbe-area
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME"
+  quote: "Die ganze Schweiz, mit Ausnahme des Kantons Tessin, gilt als FSME-Risikogebiet"
+- id: D01-p22-tbe-who
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME"
+  quote: "Die Impfung wird allen Erwachsenen und Kindern im Allgemeinen neu bereits ab 3 Jahren empfohlen (vor 2024 ab 6 Jahren), die in einem Risikogebiet wohnen oder sich dort zeitweise aufhalten"
+- id: D01-p22-tbe-schedule
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME, Impfschema"
+  quote: "3 Dosen zu den Zeitpunkten 0, 1 und 6 – 12 Monate (Intervall zwischen 2. und 3. Dosis gemäss Zulassung für den verwendeten Impfstoff)."
+- id: D01-p22-tbe-booster
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME, Impfschema"
+  quote: "Eine Auffrischimpfung wird alle 10 Jahre empfohlen."
+- id: D01-p24-zoster-50
+  doc: D01
+  page: 24
+  section: "3.1 d) Herpes Zoster"
+  quote: "Personen im Alter von ≥ 50 Jahren mit einer aktuellen oder zukünftigen (insbesondere zellulären) Immunschwäche"
+- id: D01-p24-zoster-18
+  doc: D01
+  page: 24
+  section: "3.1 d) Herpes Zoster"
+  quote: "Personen im Alter von ≥ 18 Jahren, die derzeit an einer schweren Immunschwäche leiden oder die aktuell bzw. in absehbarer Zeit eine stark immunsuppressive Behandlung erhalten."
+- id: D01-p25-flu-chronic
+  doc: D01
+  page: 25
+  section: "3.1 e) Saisonale Influenza"
+  quote: "Personen (ab dem Alter von 6 Monaten) mit einer oder mehreren der folgenden chronischen Erkrankungen"
+- id: D01-p25-flu-pregnant
+  doc: D01
+  page: 25
+  section: "3.1 e) Saisonale Influenza"
+  quote: "Schwangere Frauen und Frauen, die in den letzten 4 Wochen entbunden haben"
+- id: D01-p25-flu-contacts
+  doc: D01
+  page: 25
+  section: "3.1 e) Saisonale Influenza"
+  quote: "welche in der Familie oder im Rahmen ihrer privaten oder beruflichen Tätigkeiten regelmässigen Kontakt haben mit"
+- id: D01-p25-flu-staff
+  doc: D01
+  page: 25
+  section: "3.1 e) Saisonale Influenza"
+  quote: "Die Grippeimpfung ist insbesondere empfohlen für alle Medizinal- und Pflegefachpersonen, alle im paramedizinischen Bereich tätigen Personen, Mitarbeitende von Kinderkrippen, Tagesstätten sowie Alters- und Pflegeheimen"
+- id: D01-p25-flu-on-request
+  doc: D01
+  page: 25
+  section: "3.1 e) Saisonale Influenza"
+  quote: "Die Grippeimpfung kann auch für alle Personen in Betracht gezogen werden, die ihr Risiko für eine Grippe aus privaten und / oder beruflichen Gründen vermindern möchten."
+- id: D01-p25-mening-risk
+  doc: D01
+  page: 25
+  section: "3.1 f) Meningokokken"
+  quote: "Erhöhtes Risiko für eine invasive Meningokokken-Erkrankung (IME) bei Personen mit"
+- id: D01-p25-mening-exposure
+  doc: D01
+  page: 25
+  section: "3.1 f) Meningokokken"
+  quote: "Erhöhtes Expositionsrisiko gegenüber Meningokokken bei"
+- id: D01-p25-menb-licence
+  doc: D01
+  page: 25
+  section: "3.1 f) Meningokokken"
+  quote: "Der Meningokokken-B-Impfstoff ist aktuell für das Alter 2 Monate bis 24 Jahre zugelassen."
+- id: D01-p26-mening-booster
+  doc: D01
+  page: 26
+  section: "3.1 f) Meningokokken, Impfschema"
+  quote: "Auffrischung alle 5 Jahre bei fortbestehendem Risiko"
+- id: D01-p26-pertussis-contacts
+  doc: D01
+  page: 26
+  section: "3.1 g) Pertussis"
+  quote: "Eine Pertussisimpfung mit einem dTpa-Impfstoff wird unabhängig vom Alter für alle Jugendlichen und Erwachsenen empfohlen, welche regelmässigen Kontakt (familiär / beruflich) mit Säuglingen unter 6 Monaten haben"
+- id: D01-p26-pertussis-10y
+  doc: D01
+  page: 26
+  section: "3.1 g) Pertussis"
+  quote: "wenn sie in den letzten 10 Jahren nicht gegen diese Krankheit geimpft wurden"
+- id: D01-p26-pertussis-4-weeks
+  doc: D01
+  page: 26
+  section: "3.1 g) Pertussis"
+  quote: "In diesen Situationen beträgt das minimale Intervall zur letzten Tetanusimpfung 4 Wochen."
+- id: D01-p26-pneumo-risk
+  doc: D01
+  page: 26
+  section: "3.1 h) Pneumokokken"
+  quote: "Personen mit den im Folgenden definierten Risikofaktoren haben ein erhöhtes Risiko für eine IPE, ihnen wird die Impfung mit einem konjugierten Pneumokokkenimpfstoff (PCV) empfohlen"
+- id: D01-p27-pneumo-ppv23-gap
+  doc: D01
+  page: 27
+  section: "3.1 h) Pneumokokken, Impfschema für Risikopersonen"
+  quote: "Wurde eine Risikoperson ausschliesslich mit PPV23 geimpft (in der Schweiz seit 2014 nicht mehr empfohlen), so ist ein Minimalabstand von 12 Monaten vor der PCVImpfung einzuhalten"
+- id: D01-p27-pneumo-risk-one-dose
+  doc: D01
+  page: 27
+  section: "3.1 h) Pneumokokken, Impfschema für Risikopersonen"
+  quote: "Alle Personen im Alter ≥ 2 Jahre: eine Dosis"
+- id: D01-p29-covid-risk
+  doc: D01
+  page: 29
+  section: "3.1 k) SARS-CoV-2 (Covid-19)"
+  quote: "Personen im Alter von ≥ 16 Jahren mit bestimmten Vorerkrankungen"
+- id: D01-p29-covid-trisomy
+  doc: D01
+  page: 29
+  section: "3.1 k) SARS-CoV-2 (Covid-19)"
+  quote: "Personen im Alter von ≥ 16 Jahren mit Trisomie 21"
+- id: D01-p29-covid-pregnant
+  doc: D01
+  page: 29
+  section: "3.1 k) SARS-CoV-2 (Covid-19)"
+  quote: "Schwangeren Frauen (2. oder 3. Trimester)"
+- id: D01-p30-covid-interval
+  doc: D01
+  page: 30
+  section: "3.1 k) Impfschemata für die Covid-19-Impfung bei Risikopersonen"
+  quote: "Minimalabstand von 6 Monaten zur letzten Impfung"
+
+# ---------------- D02 KLV Art. 12a Referenzdokument, 01.01.2027 ----------------
+- id: D02-p2-franchise
+  doc: D02
+  page: 2
+  section: "2. Grundsatz"
+  quote: "Seit dem 1. Januar 2026 sind die Impfungen nach Artikel 12a KLV und die dazugehörige Beratung von der Franchise befreit. Der Selbstbehalt für die Versicherten bleibt unverändert."
+- id: D02-p2-occupational-travel
+  doc: D02
+  page: 2
+  section: "2. Grundsatz"
+  quote: "Bei beruflichen und reisemedizinischen Indikationen erfolgt keine Kostenübernahme durch die OKP."
+- id: D02-p3-age-definition
+  doc: D02
+  page: 3
+  section: "3. Definitionen, Altersangaben"
+  quote: "ab 65 Jahren ab dem 65. Geburtstag"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table: columns interleave in the extraction)"
+
+- id: D02-p4-dt-16-24
+  doc: D02
+  page: 4
+  section: "4.1 Diphtherie und Tetanus"
+  quote: "Alter 16–24 Jahre: Auffrischimpfung 1 Dosis alle 10 Jahre (nach letzter Dosis)"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table: columns interleave in the extraction)"
+
+- id: D02-p4-dt-25-64
+  doc: D02
+  page: 4
+  section: "4.1 Diphtherie und Tetanus"
+  quote: "Alter 25–64 Jahre: Auffrischimpfung 1 Dosis alle 20 Jahre (nach letzter Dosis)"
+- id: D02-p4-dt-65
+  doc: D02
+  page: 4
+  section: "4.1 Diphtherie und Tetanus"
+  quote: "Personen ab 65 Jahren: Auffrischimpfung 1 Dosis alle 10 Jahre (nach letzter Dosis)"
+- id: D02-p4-tetanus-injury
+  doc: D02
+  page: 4
+  section: "4.1 Diphtherie und Tetanus, Impfung bei Personen mit erhöhtem Risiko"
+  quote: "Tetanus-Prophylaxe bei Verletzungen: Auffrischimpfung gemäss klinischer Indikation – 1 Dosis nach ärztlicher Anordnung"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table: the schedule column is extracted before the indication column)"
+- id: D02-p5-pertussis-others
+  doc: D02
+  page: 5
+  section: "4.2 Pertussis, Spezifische Limitierungen"
+  quote: "Keine Kostenübernahme zum indirekten Schutz von anderen Personen (Familie, Beruf)"
+- id: D02-p6-flu-65
+  doc: D02
+  page: 6
+  section: "4.6 Influenza"
+  quote: "Personen ab 65 Jahren 1 Dosis jährlich zur Abdeckung der Grippesaison"
+- id: D02-p7-flu-pregnant
+  doc: D02
+  page: 7
+  section: "4.6 Influenza, Personen mit erhöhtem Risiko"
+  quote: "Schwangere Personen und Personen, die in den letzten 4 Wochen entbunden haben"
+- id: D02-p7-flu-risk
+  doc: D02
+  page: 7
+  section: "4.6 Influenza, Personen mit erhöhtem Risiko"
+  quote: "Personen ab 6 Monaten aufgrund einer der folgenden Indikationen:"
+- id: D02-p7-flu-nursing-home
+  doc: D02
+  page: 7
+  section: "4.6 Influenza, Personen mit erhöhtem Risiko"
+  quote: "Bewohnende und Patientinnen und Patienten in Pflegeheimen und in Einrichtungen für Personen mit chronischen Erkrankungen"
+- id: D02-p10-pneumo-pcv-only
+  doc: D02
+  page: 10
+  section: "4.8 Pneumokokken, Spezifische Limitierungen"
+  quote: "Kostenübernahme nur bei Verwenden eines Pneumokokken-Konjugatimpfstoffs (PCV)."
+- id: D02-p10-pneumo-risk-age
+  doc: D02
+  page: 10
+  section: "4.8 Pneumokokken, Spezifische Limitierungen"
+  quote: "Kostenübernahme der Impfung bei Personen mit einem erhöhten Risiko nur bei Kindern bis 5 Jahre sowie bei Personen ab 18 Jahren."
+- id: D02-p10-pneumo-65
+  doc: D02
+  page: 10
+  section: "4.8 Pneumokokken"
+  quote: "Personen ab 65 Jahren Einmalig 1 Dosis eines möglichst hochvalenten konjugierten PCV-Pneumokokken-Erwachsenen-Impfstoffs"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table row; columns interleave in the extraction)"
+- id: D02-p10-pneumo-extra-dose
+  doc: D02
+  page: 10
+  section: "4.8 Pneumokokken"
+  quote: "Zusatzimpfung für Personen ab 65 Jahren, die sich seit dem 01.01.2023 bis 31.12.2025 mit einem 13- oder 15-valenten PCV-Impfstoff impfen liessen."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table row; columns interleave in the extraction)"
+- id: D02-p11-pneumo-risk
+  doc: D02
+  page: 11
+  section: "4.8 Pneumokokken, Personen mit erhöhtem Risiko"
+  quote: "Personen bis 5 Jahre und ab 18 Jahren aufgrund einer der folgenden Indikationen:"
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table row; columns interleave in the extraction)"
+- id: D02-p12-acwy-teen
+  doc: D02
+  page: 12
+  section: "4.9 Meningokokken A, C, W, Y"
+  quote: "Jugendliche 11-19 Jahre 1 Dosis"
+- id: D02-p12-mening-no-travel-occupational
+  doc: D02
+  page: 12
+  section: "4.9 Meningokokken A, C, W, Y, Hinweise"
+  quote: "Keine Kostenübernahme bei reisemedizinischer Indikation. • Keine Kostenübernahme bei beruflicher Indikation."
+- id: D02-p12-mening-risk
+  doc: D02
+  page: 12
+  section: "4.9 Meningokokken A, C, W, Y, Personen mit erhöhtem Risiko"
+  quote: "Defizite der Terminalfaktoren des Komplementsystems"
+- id: D02-p13-menb-teen
+  doc: D02
+  page: 13
+  section: "4.10 Meningokokken B"
+  quote: "Jugendliche 11–19 Jahre 2 Dosen"
+- id: D02-p14-tbe
+  doc: D02
+  page: 14
+  section: "4.11 FSME"
+  quote: "Als FSME-Risikogebiet gilt die ganze Schweiz mit Ausnahme des Kantons Tessin."
+- id: D02-p14-tbe-booster
+  doc: D02
+  page: 14
+  section: "4.11 FSME"
+  quote: "danach Auffrischimpfung alle 10 Jahre"
+- id: D02-p14-tbe-occupational
+  doc: D02
+  page: 14
+  section: "4.11 FSME, Hinweise"
+  quote: "Keine Kostenübernahme bei beruflicher Indikation."
+- id: D02-p17-covid-65
+  doc: D02
+  page: 17
+  section: "4.16 Covid-19"
+  quote: "Personen ab 65 Jahren 1 Dosis im Herbst/Winter"
+- id: D02-p17-covid-risk
+  doc: D02
+  page: 17
+  section: "4.16 Covid-19, Personen mit erhöhtem Risiko"
+  quote: "Personen ab 16 Jahren aufgrund einer der folgenden Indikationen:"
+- id: D02-p19-zoster-subunit
+  doc: D02
+  page: 19
+  section: "4.17 Herpes Zoster, Spezifische Limitierungen"
+  quote: "Kostenübernahme nur bei Verwendung des adjuvantierten Subunit-Impfstoffs"
+- id: D02-p19-zoster-65
+  doc: D02
+  page: 19
+  section: "4.17 Herpes Zoster"
+  quote: "Personen ab 65 Jahren 2 Dosen im Abstand von 2 Monaten"
+- id: D02-p19-zoster-risk
+  doc: D02
+  page: 19
+  section: "4.17 Herpes Zoster, Personen mit erhöhtem Risiko"
+  quote: "Personen ab 50 Jahren mit einer aktuellen oder zukünftigen (insbesondere zellulären) Immunschwäche."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (table row; columns interleave in the extraction)"
+- id: D02-p21-rsv-not-covered
+  doc: D02
+  page: 21
+  section: "4.20 RSV, Spezifische Limitierungen"
+  quote: "Keine Kostenübernahme der RSV-Impfung für erwachsene Personen - unabhängig vom Alter und von Risikofaktoren - ausser für schwangere Personen in der 32 0/7–36 0/7 Schwangerschaftswoche"
+
+# ---------------- D03 BAG Kommentar KLV-Änderungen (AS 2026 336) ----------------
+- id: D03-p3-pharmacists-16
+  doc: D03
+  page: 3
+  section: "2.1 Art. 4a Abs. 1 Bst. e und Abs. 1bis KLV"
+  quote: "bei Versicherten ab 16 Jahren ohne ärztliche Anordnung prophylaktische Impfungen (Impfstoff und Verimpfung) und die Impfberatung nach Artikel 12a KLV zulasten der OKP durchführen"
+- id: D03-p3-min-age
+  doc: D03
+  page: 3
+  section: "2.1 Art. 4a Abs. 1 Bst. e und Abs. 1bis KLV"
+  quote: "Für die Kostenübernahme gilt das Mindestalter der Versicherten von 16 Jahren."
+- id: D03-p3-immunodeficiency
+  doc: D03
+  page: 3
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Versicherte mit Immunschwäche (z.B. angeborene Immundefekte oder bei Krankheiten wie Leukämie, Lymphom, oder HIV oder bei immunsuppressiven Therapien wie Chemotherapie)."
+- id: D03-p3-unknown-status
+  doc: D03
+  page: 3
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Versicherte mit unbekanntem Impfstatus: wenn kein Impfausweis oder sonstige Dokumentation vorliegt, benötigt es eine medizinische Abklärung"
+- id: D03-p4-pregnancy
+  doc: D03
+  page: 4
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Im Hinblick auf die Kohärenz der Versorgung sollen Impfungen bei Schwangeren ärztlich angeordnet werden."
+- id: D03-p4-live-vaccines
+  doc: D03
+  page: 4
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Lebendimpfstoffe erfordern wegen möglicher Risiken eine sorgfältige medizinische Prüfung, insbesondere bei der ersten Impfung."
+- id: D03-p4-post-exposure
+  doc: D03
+  page: 4
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Postexpositionelle Impfung: Diese ist nach Kontakt mit einer ansteckenden Person in gewissen Fällen empfohlen. Vorgängig sind eine medizinische Risikoabschätzung und gegebenenfalls weitere Massnahmen nötig."
+- id: D03-p4-tetanus-exception
+  doc: D03
+  page: 4
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Ausnahme: Die Tetanus-Prophylaxe nach Verletzungen bei Personen mit vollständiger Grundimmunisierung kann ohne ärztliche Anordnung von Apothekerinnen und Apotheker zulasten OKP durchgeführt werden"
+- id: D03-p4-catch-up
+  doc: D03
+  page: 4
+  section: "2.1 Fälle mit ärztlicher Anordnung (Abs. 1bis)"
+  quote: "Nachholimpfungen der Grundimmunisierung gegen Diphtherie, Tetanus und/oder Poliomyelitis erfordern eine strukturierte medizinische Beurteilung des individuellen Impfstatus und der bisherigen Krankengeschichte."
+
+# ---------------- D05 BAG Bulletin RSV, Update 2026 ----------------
+- id: D05-p6-rsv-75
+  doc: D05
+  page: 6
+  section: "Empfehlungen zur Impfung gegen RSV für Erwachsene"
+  quote: "Als ergänzende Impfung für alle Personen ab 75 Jahren."
+- id: D05-p6-rsv-65-74
+  doc: D05
+  page: 6
+  section: "Empfehlungen zur Impfung gegen RSV für Erwachsene"
+  quote: "Als Risikogruppenimpfung für Personen zwischen 65 und 74 Jahren mit einem hohen Risiko für eine schwere RSV-Erkrankung."
+- id: D05-p6-rsv-18-64
+  doc: D05
+  page: 6
+  section: "Empfehlungen zur Impfung gegen RSV für Erwachsene"
+  quote: "Als Risikogruppenimpfung für Patientinnen und Patienten im Alter von 18 bis 64 Jahren mit einem sehr hohen Risiko für eine schwere RSV-Erkrankung."
+- id: D05-p6-rsv-single-dose
+  doc: D05
+  page: 6
+  section: "Empfehlungen zur Impfung gegen RSV für Erwachsene"
+  quote: "Eine einzelne Dosis mit einem zugelassenen Impfstoff gegen RSV, präferentiell vor oder zu Beginn einer RSV-Welle. Gemäss aktuellem Wissenstand ist eine Dosis mindestens 3 Jahre wirksam."
+- id: D05-p7-rsv-timing
+  doc: D05
+  page: 7
+  section: "Empfehlungen zur Impfung gegen RSV für Erwachsene"
+  quote: "Die RSV-Impfung sollte idealerweise zwischen Mitte Oktober und Mitte November verabreicht werden."
+- id: D05-p11-rsv-not-reimbursed
+  doc: D05
+  page: 11
+  section: "Vergütung"
+  quote: "Per 2026 und bis auf weiteres nicht vergütet sind die RSV-Impfungen für nicht-schwangere Personen."
+
+# ---------------- added for gates and coverage ----------------
+- id: D01-p43-acute-illness
+  doc: D01
+  page: 43
+  section: "5. c) Kontraindikationen"
+  quote: "Bei einer schweren, akuten Erkrankung ist die Impfung zu verschieben."
+- id: D01-p43-contraindication
+  doc: D01
+  page: 43
+  section: "5. c) Kontraindikationen"
+  quote: "Kontraindikationen für alle Impfungen: anaphylaktische Reaktion auf eine frühere Impfung oder einen Impfstoffbestandteil."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D02-p2-outside-art12a
+  doc: D02
+  page: 2
+  section: "2. Grundsatz"
+  quote: "Es erfolgt keine Kostenübernahme für andere Impfungen oder Impfindikationen ausserhalb der Regelung von Artikel 12a KLV."
+- id: D01-p26-pertussis-pregnancy
+  doc: D01
+  page: 26
+  section: "3.1 g) Pertussis"
+  quote: "1 Dosis einer Pertussisimpfung (dTpa) wird schwangeren Frauen in jeder Schwangerschaft ab dem 2. Trimenon (13. SSW) empfohlen"

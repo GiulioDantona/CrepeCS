@@ -1,0 +1,115 @@
+{
+ "label": "B3 · BE · born 1948",
+ "dob": "1948-06-11",
+ "canton": "BE",
+ "pages": [
+  {
+   "image": "B3_Zbinden_p1-2.jpg",
+   "entries": [
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "1968",
+     "product_text": "Tetanus",
+     "annotations": "lt. Pat."
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "2.7.1990",
+     "product_text": "Td"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "16.03.2010",
+     "product_text": "Revaxis",
+     "source": "sticker"
+    }
+   ]
+  },
+  {
+   "image": "B3_Zbinden_p3-4.jpg",
+   "entries": [
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "12.4.99",
+     "product_text": "Encepur N"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "17.5.99",
+     "product_text": "Encepur N"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "6.3.2000",
+     "product_text": "Encepur"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "20.05.2008",
+     "product_text": "FSME-Immun",
+     "annotations": "Auffrischung",
+     "source": "sticker"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "24.10.23",
+     "product_text": "Efluelda"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "29.10.24",
+     "product_text": "Efluelda"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "21.10.25",
+     "product_text": "Efluelda"
+    },
+    {
+     "section": "Grippe (Influenza)",
+     "date_text": "20.10.25",
+     "product_text": "Comirnaty LP.8.1"
+    }
+   ]
+  },
+  {
+   "image": "B3_Zbinden_p5-6.jpg",
+   "entries": [
+    {
+     "section": "Pneumokokken",
+     "date_text": "09.10.2013",
+     "product_text": "Pneumovax 23",
+     "source": "sticker"
+    },
+    {
+     "section": "Herpes zoster (Gürtelrose)",
+     "date_text": "04.03.2022",
+     "product_text": "Shingrix",
+     "source": "sticker"
+    },
+    {
+     "section": "Herpes zoster (Gürtelrose)",
+     "date_text": "13.05.2022",
+     "product_text": "Shingrix",
+     "source": "sticker"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "28.4.21",
+     "product_text": "Covid Comirnaty"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "26.5.21",
+     "product_text": "Covid Comirnaty"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "15.12.21",
+     "product_text": "Covid Comirnaty",
+     "dose_text": "Booster"
+    }
+   ]
+  }
+ ]
+}

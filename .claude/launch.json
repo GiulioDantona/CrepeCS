@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "navigator",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "navigator.api:app", "--app-dir", "backend", "--port", "8000", "--no-access-log"],
+      "port": 8000
+    }
+  ]
+}

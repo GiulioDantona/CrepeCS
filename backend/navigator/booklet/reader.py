@@ -1,0 +1,117 @@
+"""Booklet reader: one page photo -> verbatim rows (vision model, structured output).
+
+The model only transcribes. It never decides a status, a date it cannot read, or a
+vaccine it cannot see: the normaliser and the engine do that. Without credentials the
+reader is unavailable and the page falls back to manual entry or the B1-B5 demo data.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+
+from .schema import RawPage
+
+MODEL = "claude-opus-5-5"
+
+PROMPT = """You are transcribing one photographed double page of a Swiss vaccination booklet \
+(Impfausweis / carnet de vaccination / libretto delle vaccinazioni).
+
+Each page has a printed section header that names the vaccine (in German, French or Italian), \
+and a table with the columns date, vaccine / product / lot, and stamp and signature.
+
+Return one entry per written or stickered row, exactly as written. Rules:
+- section: the printed header of the table the row belongs to, as printed.
+- date_text: the date exactly as written, keeping the separators ("3.4/5", "19/1.16", "1977", "?.06.2013").
+  Never complete a missing day, month or year.
+- date_candidates: only when digits can honestly be read in more than one way, list each reading as \
+dd.mm.yyyy. Otherwise leave it empty.
+- product_text: the product or vaccine name exactly as written or printed on the sticker.
+- lot and sticker_expiry: as printed on a sticker, else null.
+- dose_text: dose markings such as "1/2", "1re dose", "Booster", "2x".
+- annotations: any other note on the row, verbatim (for example "lt. Pat.", "recopié", "(Reise)", "Auffrischung").
+- source: sticker, handwriting or printed.
+- legibility: clear, unsure (faded, smudged or ambiguous) or illegible.
+Skip empty rows. Do not transcribe names, birth dates, addresses, doctors, stamps or signatures. \
+If a row is too faded to read, still return it with legibility "illegible" and the parts you can read."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "entries": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "section": {"type": "string"},
+                    "date_text": {"type": "string"},
+                    "date_candidates": {"type": "array", "items": {"type": "string"}},
+                    "product_text": {"type": "string"},
+                    "lot": {"type": ["string", "null"]},
+                    "sticker_expiry": {"type": ["string", "null"]},
+                    "dose_text": {"type": ["string", "null"]},
+                    "annotations": {"type": ["string", "null"]},
+                    "source": {"type": "string", "enum": ["sticker", "handwriting", "printed"]},
+                    "legibility": {"type": "string", "enum": ["clear", "unsure", "illegible"]},
+                },
+                "required": ["section", "date_text", "date_candidates", "product_text", "lot", "sticker_expiry",
+                             "dose_text", "annotations", "source", "legibility"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["entries"],
+    "additionalProperties": False,
+}
+
+
+class ReaderUnavailable(Exception):
+    """No credentials, refusal, timeout or an unreadable answer: fall back to manual entry."""
+
+
+def reader_configured() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
+                or os.environ.get("ANTHROPIC_PROFILE"))
+
+
+def read_page(image: bytes, media_type: str = "image/jpeg") -> RawPage:
+    try:
+        import anthropic
+    except ImportError as e:  # pragma: no cover
+        raise ReaderUnavailable("anthropic SDK not installed") from e
+    try:
+        client = anthropic.Anthropic(timeout=60.0, max_retries=1)
+        response = client.beta.messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            messages=[{
+                "role": "user",
+                "content": [
+                    {"type": "image", "source": {"type": "base64", "media_type": media_type,
+                                                 "data": base64.standard_b64encode(image).decode("ascii")}},
+                    {"type": "text", "text": PROMPT},
+                ],
+            }],
+        )
+    except anthropic.AuthenticationError as e:
+        raise ReaderUnavailable("no valid credentials for the booklet reader") from e
+    except anthropic.RateLimitError as e:
+        raise ReaderUnavailable("the booklet reader is busy, try again or enter the doses by hand") from e
+    except anthropic.APIStatusError as e:
+        raise ReaderUnavailable(f"the booklet reader returned an error ({e.status_code})") from e
+    except anthropic.APIConnectionError as e:
+        raise ReaderUnavailable("the booklet reader could not be reached") from e
+    if response.stop_reason == "refusal":
+        raise ReaderUnavailable("the booklet reader declined this image")
+    if response.stop_reason == "max_tokens":
+        raise ReaderUnavailable("the page had too many rows to read at once")
+    text = next((b.text for b in response.content if b.type == "text"), None)
+    if not text:
+        raise ReaderUnavailable("the booklet reader returned no transcription")
+    try:
+        return RawPage.model_validate(json.loads(text))
+    except (ValueError, TypeError) as e:
+        raise ReaderUnavailable("the booklet reader returned an unreadable answer") from e

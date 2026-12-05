@@ -1,0 +1,91 @@
+{
+ "label": "B5 · VD · born 2007",
+ "dob": "2007-09-30",
+ "canton": "VD",
+ "pages": [
+  {
+   "image": "B5_Morand_p1-2.jpg",
+   "entries": [
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "30.11.07",
+     "product_text": "Infanrix hexa",
+     "source": "sticker"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "31.01.08",
+     "product_text": "Infanrix hexa",
+     "source": "sticker"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "28.03.08",
+     "product_text": "Infanrix hexa",
+     "source": "sticker"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "15.10.08",
+     "product_text": "Infanrix hexa",
+     "source": "sticker"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "12.10.11",
+     "product_text": "Infanrix DTPa-IPV",
+     "source": "sticker"
+    },
+    {
+     "section": "Diphtérie · Tétanos · Coqueluche · Polio",
+     "date_text": "04.06.19",
+     "product_text": "Boostrix",
+     "source": "sticker"
+    },
+    {
+     "section": "Rougeole · Oreillons · Rubéole",
+     "date_text": "02.10.08",
+     "product_text": "Priorix"
+    },
+    {
+     "section": "Rougeole · Oreillons · Rubéole",
+     "date_text": "08.01.09",
+     "product_text": "Priorix"
+    }
+   ]
+  },
+  {
+   "image": "B5_Morand_p3-4.jpg",
+   "entries": [
+    {
+     "section": "Autres vaccinations",
+     "date_text": "04.06.19",
+     "product_text": "Menveo",
+     "annotations": "ACWY"
+    },
+    {
+     "section": "Autres vaccinations",
+     "date_text": "04.06.19",
+     "product_text": "Gardasil 9"
+    },
+    {
+     "section": "Autres vaccinations",
+     "date_text": "10.12.19",
+     "product_text": "Gardasil 9"
+    },
+    {
+     "section": "Autres vaccinations",
+     "date_text": "10.12.19",
+     "product_text": "Engerix-B"
+    },
+    {
+     "section": "Autres vaccinations",
+     "date_text": "12.09.2026",
+     "product_text": "Bexsero",
+     "dose_text": "1/2",
+     "source": "sticker"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+{
+ "label": "B1 · ZH · born 1992",
+ "dob": "1992-03-14",
+ "canton": "ZH",
+ "pages": [
+  {
+   "image": "B1_Meier_p1-2.jpg",
+   "entries": [
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "16.6.92",
+     "product_text": "DiTePer + Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "20.8.92",
+     "product_text": "DiTePer + Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "22.10.92",
+     "product_text": "DiTePer + Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "5.11.93",
+     "product_text": "DTP-Polio"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "12.9.97",
+     "product_text": "DTPa-IPV"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "03.10.2006",
+     "product_text": "dT"
+    },
+    {
+     "section": "Diphtherie · Tetanus · Pertussis · Polio",
+     "date_text": "22.05.2017",
+     "product_text": "Boostrix",
+     "source": "sticker"
+    }
+   ]
+  },
+  {
+   "image": "B1_Meier_p3-4.jpg",
+   "entries": [
+    {
+     "section": "Masern · Mumps · Röteln",
+     "date_text": "28.5.93",
+     "product_text": "MMR-ad"
+    },
+    {
+     "section": "Masern · Mumps · Röteln",
+     "date_text": "12.9.97",
+     "product_text": "MMR"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "3.4/5",
+     "product_text": "FSME-Immun 0,5 ml",
+     "date_candidates": [
+      "03.04.2015",
+      "03.04.2005"
+     ],
+     "source": "sticker",
+     "lot": "VR2Q41",
+     "sticker_expiry": "08.2016",
+     "legibility": "unsure"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "08.05.2015",
+     "product_text": "FSME-Immun 0,5 ml",
+     "source": "sticker",
+     "lot": "VR2Q41",
+     "sticker_expiry": "08.2016"
+    },
+    {
+     "section": "Frühsommer-Meningoenzephalitis (FSME)",
+     "date_text": "19/1.16",
+     "product_text": "FSME Immun",
+     "date_candidates": [
+      "19.01.2016",
+      "19.11.2016"
+     ],
+     "legibility": "unsure"
+    }
+   ]
+  },
+  {
+   "image": "B1_Meier_p5-6.jpg",
+   "entries": [
+    {
+     "section": "Hepatitis B",
+     "date_text": "14.6.2004",
+     "product_text": "Engerix-B"
+    },
+    {
+     "section": "Hepatitis B",
+     "date_text": "13.12.2004",
+     "product_text": "Engerix-B"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "12.06.21",
+     "product_text": "Comirnaty"
+    },
+    {
+     "section": "Andere Impfungen",
+     "date_text": "10.07.21",
+     "product_text": "Comirnaty"
+    }
+   ]
+  }
+ ]
+}

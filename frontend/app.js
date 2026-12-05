@@ -1,0 +1,677 @@
+/* Vaccine Navigator – pharmacist screens. Plain JS, no build step.
+ * Nothing is stored: state lives in this page only and is gone when the tab closes.
+ * All decisions come from the backend (/api/evaluate); this file only collects answers
+ * and shows results. Text from booklets is shown with textContent, never as HTML. */
+"use strict";
+
+const FIRST = ["pregnant", "immunodeficient", "autoimmune", "contraindication", "post_exposure", "fever"];
+const S = {
+  meta: null,
+  lang: "en",
+  ref: "",
+  pharmacyCanton: "ZH",
+  step: "visit",              // visit | review | assess
+  visit: { dob: "", canton: "", booklet: "", demoId: "B1", requested: [], facts: {} },
+  pages: [],                  // {name, url, status: queued|reading|done|error, error, doses}
+  doses: [],                  // reviewed booklet entries (engine Dose objects)
+  editing: null,              // dose id being edited
+  errors: [],
+  evaluation: null,
+  evalSeq: 0,
+  explainerLang: null,
+};
+
+// ------------------------------------------------------------------ helpers
+
+function t(key, params) {
+  const m = (S.meta && S.meta.messages) || {};
+  let s = m[key];
+  if (s === undefined) return key;
+  if (params) s = s.replace(/\{(\w+)\}/g, (_, k) => (params[k] === undefined || params[k] === null ? "" : String(params[k])));
+  return s;
+}
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v === null || v === undefined) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+function doseDateText(date) {
+  if (!date) return "";
+  if (date.kind === "exact") return fmtDate(date.date);
+  if (date.kind === "partial") return date.month ? `${String(date.month).padStart(2, "0")}.${date.year}` : String(date.year);
+  if (date.kind === "candidates") return date.dates.map(fmtDate).join(" / ");
+  return t("ui.date_unknown");
+}
+
+function parseDateInput(text) {
+  const s = (text || "").trim();
+  let m;
+  if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))) {
+    const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    if (d.getUTCMonth() !== +m[2] - 1) return null;
+    return { kind: "exact", date: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` };
+  }
+  if ((m = s.match(/^(\d{1,2})\.(\d{4})$/)) && +m[1] >= 1 && +m[1] <= 12) return { kind: "partial", year: +m[2], month: +m[1] };
+  if ((m = s.match(/^(\d{4})$/))) return { kind: "partial", year: +m[1], month: null };
+  if (s === "?" ) return { kind: "unknown" };
+  return null;
+}
+
+function ageOn(dob, ref) {
+  if (!dob || !ref) return null;
+  const [by, bm, bd] = dob.split("-").map(Number);
+  const [ry, rm, rd] = ref.split("-").map(Number);
+  let a = ry - by;
+  if (rm < bm || (rm === bm && rd < bd)) a -= 1;
+  return a;
+}
+
+async function api(path, body) {
+  const opts = body instanceof FormData ? { method: "POST", body } :
+    body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.detail || res.statusText); e.status = res.status; e.data = data; throw e; }
+  return data;
+}
+
+function applyStaticText() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.title = (S.errors.length ? t("ui.error_prefix") + " " : "") + t("ui.app_name");
+}
+
+// ------------------------------------------------------------------ boot
+
+async function boot() {
+  const saved = new URLSearchParams(location.search).get("lang");
+  S.lang = ["de", "fr", "en", "it"].includes(saved) ? saved : (navigator.language || "en").slice(0, 2);
+  if (!["de", "fr", "en", "it"].includes(S.lang)) S.lang = "en";
+  await loadMeta();
+  S.ref = S.meta.today;
+  S.visit.canton = S.pharmacyCanton;
+  const langSel = document.getElementById("lang");
+  langSel.value = S.lang;
+  langSel.addEventListener("change", async () => { S.lang = langSel.value; await loadMeta(); render(); if (S.step === "assess" || S.step === "review") evaluateNow(); });
+  const cantonSel = document.getElementById("pharmacy-canton");
+  for (const c of S.meta.cantons) cantonSel.append(h("option", { value: c.id }, `${c.id} – ${c.name}`));
+  cantonSel.value = S.pharmacyCanton;
+  cantonSel.addEventListener("change", () => { S.pharmacyCanton = cantonSel.value; if (S.step === "visit") { S.visit.canton = cantonSel.value; render(); } });
+  const refInput = document.getElementById("ref-date");
+  refInput.value = S.ref;
+  refInput.addEventListener("change", () => { if (refInput.value) { S.ref = refInput.value; render(); if (S.step !== "visit") evaluateNow(); } });
+  const toggle = document.getElementById("settings-toggle");
+  toggle.addEventListener("click", () => {
+    const panel = document.getElementById("settings");
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  render();
+}
+
+async function loadMeta() {
+  S.meta = await api(`/api/meta?lang=${S.lang}`);
+  applyStaticText();
+  renderFooter();
+}
+
+function renderFooter() {
+  const f = document.getElementById("footer");
+  f.replaceChildren(
+    h("p", {}, t("ui.footer_privacy")),
+    h("p", { class: "muted" }, t("ui.footer_version", { version: S.meta.knowledge_version, frozen: S.meta.data_frozen, regime: S.meta.legal_regime })),
+  );
+}
+
+// ------------------------------------------------------------------ render
+
+function render() {
+  const focusId = document.activeElement && document.activeElement.id;
+  applyStaticText();
+  renderErrors();
+  const app = document.getElementById("app");
+  app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
+  if (focusId) { const el = document.getElementById(focusId); if (el) el.focus({ preventScroll: true }); }
+}
+
+function renderSteps() {
+  const steps = [["visit", t("ui.step_visit")], ["review", t("ui.step_review")], ["assess", t("ui.step_assess")]];
+  return h("ol", { class: "steps", "aria-label": t("ui.steps") },
+    steps.map(([id, label], i) => h("li", { class: "steps__item" + (S.step === id ? " is-current" : ""), "aria-current": S.step === id ? "step" : false },
+      h("span", { class: "steps__num" }, String(i + 1)), label)));
+}
+
+function renderErrors() {
+  const box = document.getElementById("error-summary");
+  if (!S.errors.length) { box.hidden = true; box.replaceChildren(); return; }
+  box.hidden = false;
+  box.replaceChildren(
+    h("h2", { class: "error-summary__title" }, t("ui.error_title")),
+    h("ul", {}, S.errors.map((e) => h("li", {}, h("a", { href: `#${e.field}`, onclick: (ev) => { ev.preventDefault(); const el = document.getElementById(e.field); if (el) el.focus(); } }, e.text)))),
+  );
+}
+
+function errorFor(field) {
+  const e = S.errors.find((x) => x.field === field);
+  return e ? h("p", { class: "error-message", id: `${field}-error` }, h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), e.text) : null;
+}
+
+function triFieldset(id, legend, value, onChange, opts = {}) {
+  const name = `tri-${id}`;
+  const err = errorFor(`f-${id}`);
+  const opt = (v, label) => {
+    const rid = v === "yes" ? `f-${id}` : `f-${id}-${v}`;
+    return h("div", { class: "radio" },
+      h("input", { type: "radio", id: rid, name, value: v, checked: value === v, onchange: () => onChange(v) }),
+      h("label", { for: rid }, label));
+  };
+  return h("fieldset", { class: "fieldset" + (err ? " has-error" : ""), "aria-describedby": err ? `f-${id}-error` : false },
+    h("legend", { class: "fieldset__legend" }, legend),
+    opts.hint ? h("p", { class: "hint" }, opts.hint) : null,
+    opts.extra || null,
+    err,
+    h("div", { class: "radios radios--inline" },
+      opt("yes", t("tri.yes")), opt("no", t("tri.no")),
+      h("span", { class: "radios__divider" }, t("ui.or")),
+      opt("unknown", t("tri.unknown"))));
+}
+
+// ---------------- step 1: visit
+
+function renderVisit() {
+  const v = S.visit;
+  const age = ageOn(v.dob, S.ref);
+  const form = h("form", { class: "form", novalidate: true, onsubmit: (e) => { e.preventDefault(); submitVisit(); } });
+
+  form.append(h("h1", { class: "h1" }, t("ui.visit_title")),
+    h("p", { class: "lead" }, t("ui.visit_lead")));
+
+  // 1 date of birth
+  const dobErr = errorFor("dob");
+  form.append(h("div", { class: "field" + (dobErr ? " has-error" : "") },
+    h("label", { for: "dob", class: "label" }, t("ui.q_dob")),
+    h("p", { class: "hint" }, t("ui.q_dob_hint")),
+    dobErr,
+    h("input", { type: "date", id: "dob", class: "input input--date", value: v.dob, max: S.ref,
+      onchange: (e) => { v.dob = e.target.value; render(); startReads(); } }),
+    age !== null && age >= 0 ? h("p", { class: "muted" }, t("ui.age_on", { age, date: fmtDate(S.ref) })) : null,
+    age !== null && age >= 0 && age < 16 ? h("div", { class: "callout callout--warning" }, h("strong", {}, t("ui.under_16_title")), " ", t("ui.under_16_text")) : null));
+
+  // 2 canton
+  const cantonSel = h("select", { id: "canton", class: "select", onchange: (e) => { v.canton = e.target.value; } },
+    S.meta.cantons.map((c) => h("option", { value: c.id, selected: c.id === v.canton }, `${c.id} – ${c.name}`)));
+  form.append(h("div", { class: "field" }, h("label", { for: "canton", class: "label" }, t("ui.q_canton")), h("p", { class: "hint" }, t("ui.q_canton_hint")), cantonSel));
+
+  // 3 booklet
+  const bErr = errorFor("booklet-photos");
+  const radio = (val, label) => h("div", { class: "radio" },
+    h("input", { type: "radio", id: `booklet-${val}`, name: "booklet", value: val, checked: v.booklet === val, onchange: () => { v.booklet = val; render(); } }),
+    h("label", { for: `booklet-${val}` }, label));
+  const bookletBox = h("fieldset", { class: "fieldset" + (bErr ? " has-error" : "") },
+    h("legend", { class: "fieldset__legend" }, t("ui.q_booklet")),
+    h("p", { class: "hint" }, t("ui.q_booklet_hint")), bErr,
+    h("div", { class: "radios" }, radio("photos", t("ui.booklet_photos")), radio("none", t("ui.booklet_none")), radio("demo", t("ui.booklet_demo"))));
+  if (v.booklet === "photos") {
+    bookletBox.append(h("div", { class: "conditional" },
+      h("label", { for: "photos", class: "label" }, t("ui.photos_label")),
+      h("p", { class: "hint" }, t("ui.photos_hint")),
+      h("input", { type: "file", id: "photos", accept: "image/*", capture: "environment", multiple: true, onchange: (e) => addPhotos(e.target.files) }),
+      S.meta.reader_available ? null : h("p", { class: "callout callout--warning" }, t("ui.reader_off")),
+      renderPageStatus()));
+  }
+  if (v.booklet === "demo") {
+    bookletBox.append(h("div", { class: "conditional" },
+      h("label", { for: "demo-id", class: "label" }, t("ui.demo_label")),
+      h("p", { class: "hint" }, t("ui.demo_hint")),
+      h("select", { id: "demo-id", class: "select", onchange: (e) => { v.demoId = e.target.value; } },
+        S.meta.demo_cases.map((d) => h("option", { value: d.id, selected: d.id === v.demoId }, d.label))),
+      " ",
+      h("button", { type: "button", class: "btn btn--secondary", onclick: loadDemo }, t("ui.demo_load")),
+      S.doses.length && S.pages.length ? h("p", { class: "muted" }, t("ui.demo_loaded", { n: S.doses.length })) : null));
+  }
+  form.append(bookletBox);
+
+  // 4 requested
+  form.append(h("fieldset", { class: "fieldset" },
+    h("legend", { class: "fieldset__legend" }, t("ui.q_requested")),
+    h("p", { class: "hint" }, t("ui.q_requested_hint")),
+    h("div", { class: "checkboxes" }, S.meta.vaccines.map((vid) => h("div", { class: "checkbox" },
+      h("input", { type: "checkbox", id: `req-${vid}`, checked: v.requested.includes(vid),
+        onchange: (e) => { v.requested = e.target.checked ? [...v.requested, vid] : v.requested.filter((x) => x !== vid); } }),
+      h("label", { for: `req-${vid}` }, t(`vaccine.${vid}`)))))));
+
+  // 5-10 health questions
+  form.append(h("h2", { class: "h2" }, t("ui.health_title")), h("p", { class: "hint" }, t("ui.health_hint")));
+  for (const f of FIRST) {
+    form.append(triFieldset(f, t(`q.${f}`), v.facts[f], (val) => { v.facts[f] = val; S.errors = S.errors.filter((e) => e.field !== `f-${f}`); renderErrors(); },
+      { hint: S.meta.messages[`q.${f}.hint`] ? t(`q.${f}.hint`) : null }));
+  }
+  form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary" }, t("ui.continue"))));
+  return form;
+}
+
+function renderPageStatus() {
+  if (!S.pages.length) return null;
+  return h("ul", { class: "page-status" }, S.pages.map((p) => h("li", {},
+    h("img", { src: p.url, alt: "", class: "thumb" }),
+    h("span", {}, p.name, " – ", t(`ui.page_${p.status}`), p.error ? ` (${p.error})` : ""))));
+}
+
+function validateVisit() {
+  const v = S.visit;
+  const errs = [];
+  if (!v.dob) errs.push({ field: "dob", text: t("ui.err_dob") });
+  else if (v.dob > S.ref) errs.push({ field: "dob", text: t("ui.err_dob_future") });
+  if (!v.booklet) errs.push({ field: "booklet-photos", text: t("ui.err_booklet") });
+  if (v.booklet === "demo" && !S.doses.length) errs.push({ field: "demo-id", text: t("ui.err_demo") });
+  for (const f of FIRST) if (!v.facts[f]) errs.push({ field: `f-${f}`, text: t("ui.err_question", { question: t(`q.${f}`) }) });
+  return errs;
+}
+
+function submitVisit() {
+  S.errors = validateVisit();
+  if (S.errors.length) { render(); document.getElementById("error-summary").focus(); return; }
+  S.step = S.visit.booklet === "none" ? "assess" : "review";
+  if (S.visit.booklet === "photos") S.doses = S.pages.flatMap((p) => p.doses || []).concat(S.doses.filter((d) => d.manual));
+  render();
+  window.scrollTo(0, 0);
+  evaluateNow();
+}
+
+// ---------------- booklet photos
+
+async function downscale(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+}
+
+function addPhotos(files) {
+  for (const f of files) S.pages.push({ name: f.name, url: URL.createObjectURL(f), file: f, status: "queued", doses: [] });
+  render();
+  startReads();
+}
+
+function startReads() {
+  if (!S.visit.dob) return;
+  S.pages.forEach((p, i) => { if (p.status === "queued" && p.file) readPage(p, i); });
+}
+
+async function readPage(p, i) {
+  p.status = "reading"; render();
+  try {
+    const blob = await downscale(p.file);
+    const fd = new FormData();
+    fd.append("image", blob, "page.jpg");
+    fd.append("dob", S.visit.dob);
+    fd.append("reference_date", S.ref);
+    fd.append("page", `p${i + 1}`);
+    const res = await api("/api/read-booklet", fd);
+    p.doses = res.doses; p.status = "done";
+  } catch (e) {
+    p.status = "error"; p.error = e.status === 503 ? t("ui.reader_unavailable") : e.message;
+  }
+  if (S.step === "review") { S.doses = S.pages.flatMap((x) => x.doses || []).concat(S.doses.filter((d) => d.manual)); evaluateNow(); }
+  render();
+}
+
+async function loadDemo() {
+  const d = await api(`/api/demo/${S.visit.demoId}?reference_date=${S.ref}`);
+  S.visit.dob = d.dob; S.visit.canton = d.canton;
+  S.pages = d.pages.map((p, i) => ({ name: `${d.id} · ${i + 1}`, url: p.image, status: "done", doses: [] }));
+  S.doses = d.doses;
+  S.errors = S.errors.filter((e) => !["dob", "demo-id", "booklet-photos"].includes(e.field));
+  render();
+}
+
+// ---------------- step 2: booklet review
+
+const ENGINE = () => S.meta.vaccines;
+
+function renderReview() {
+  const wrap = h("div", { class: "review" },
+    h("h1", { class: "h1" }, t("ui.review_title")),
+    h("p", { class: "lead" }, t("ui.review_lead")));
+  if (S.pages.length) {
+    wrap.append(h("div", { class: "pages" }, S.pages.map((p) => h("a", { href: p.url, target: "_blank", rel: "noopener", class: "pages__item" },
+      h("img", { src: p.url, alt: t("ui.page_image", { name: p.name }), class: "pages__img" }),
+      h("span", { class: "muted" }, p.name, p.status !== "done" ? ` – ${t(`ui.page_${p.status}`)}` : "")))));
+  }
+  const uncertain = S.doses.filter(isUncertain).length;
+  if (uncertain) wrap.append(h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), t("ui.review_uncertain", { n: uncertain })));
+
+  const byVac = new Map();
+  for (const d of S.doses) { const k = d.vaccine; if (!byVac.has(k)) byVac.set(k, []); byVac.get(k).push(d); }
+  const order = [...ENGINE(), ...[...byVac.keys()].filter((k) => !ENGINE().includes(k))];
+  const res = S.evaluation ? Object.fromEntries(S.evaluation.results.map((r) => [r.vaccine, r])) : {};
+  for (const vac of order) {
+    const list = byVac.get(vac);
+    if (!list && !ENGINE().includes(vac)) continue;
+    const r = res[vac];
+    wrap.append(h("section", { class: "summary-group" },
+      h("h2", { class: "h3 summary-group__title" }, t(`vaccine.${vac}`),
+        r ? h("span", { class: `badge badge--${r.status}` }, r.text.status) : null,
+        !ENGINE().includes(vac) ? h("span", { class: "badge badge--neutral" }, t("ui.no_status")) : null),
+      list ? h("dl", { class: "summary-list" }, list.map(renderDoseRow)) : h("p", { class: "muted" }, t("ui.no_entries"))));
+  }
+  wrap.append(h("div", { class: "actions" },
+    h("button", { type: "button", class: "btn btn--secondary", onclick: addManual }, t("ui.add_entry")),
+    h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.back")),
+    h("button", { type: "button", class: "btn btn--primary", onclick: () => { S.step = "assess"; S.editing = null; render(); window.scrollTo(0, 0); evaluateNow(); } }, t("ui.confirm_list"))));
+  return wrap;
+}
+
+function isUncertain(d) {
+  const set = new Set(S.meta.uncertain_flags);
+  return (d.flags || []).some((f) => set.has(f));
+}
+
+function renderDoseRow(d) {
+  const uncertain = isUncertain(d);
+  if (S.editing === d.id) return renderDoseEdit(d);
+  const flags = (d.flags || []).map((f) => t(`flag.${f}`));
+  return h("div", { class: "summary-list__row" + (uncertain ? " is-uncertain" : "") },
+    h("dt", { class: "summary-list__key" }, doseDateText(d.date)),
+    h("dd", { class: "summary-list__value" },
+      h("span", { class: "as-read" }, d.product_as_read || t(`vaccine.${d.vaccine}`)),
+      d.dose_no ? h("span", { class: "muted" }, ` · ${t("ui.dose_no", { n: d.dose_no })}`) : null,
+      d.provenance !== "documented" ? h("span", { class: "badge badge--warning" }, t(`provenance.${d.provenance}`)) : null,
+      flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null),
+    h("dd", { class: "summary-list__actions" },
+      h("button", { type: "button", class: "btn btn--link", onclick: () => { S.editing = d.id; render(); } },
+        t("ui.change"), h("span", { class: "visually-hidden" }, ` ${d.product_as_read || ""} ${doseDateText(d.date)}`))));
+}
+
+function renderDoseEdit(d) {
+  const dateIn = h("input", { id: `edit-date-${d.id}`, class: "input input--short", value: d.date.kind === "candidates" ? "" : doseDateText(d.date), placeholder: "dd.mm.yyyy" });
+  const vacSel = h("select", { id: `edit-vac-${d.id}`, class: "select" },
+    [...ENGINE(), "mmr", "hepb", "hepa", "hepab", "hpv", "varicella", "yellow-fever", "typhoid", "rabies", "cholera", "unknown"]
+      .map((v) => h("option", { value: v, selected: v === d.vaccine }, t(`vaccine.${v}`))));
+  const provSel = h("select", { id: `edit-prov-${d.id}`, class: "select" },
+    ["documented", "patient-reported", "transcribed"].map((p) => h("option", { value: p, selected: p === d.provenance }, t(`provenance.${p}`))));
+  const err = h("p", { class: "error-message", hidden: true });
+  const candidates = d.date.kind === "candidates" ? h("p", { class: "hint" }, t("ui.edit_candidates", { dates: doseDateText(d.date) })) : null;
+  return h("div", { class: "summary-list__row is-editing" },
+    h("div", { class: "edit-grid" },
+      h("div", { class: "field" }, h("label", { for: dateIn.id, class: "label" }, t("ui.edit_date")), h("p", { class: "hint" }, t("ui.edit_date_hint")), candidates, err, dateIn),
+      h("div", { class: "field" }, h("label", { for: vacSel.id, class: "label" }, t("ui.edit_vaccine")), vacSel),
+      h("div", { class: "field" }, h("label", { for: provSel.id, class: "label" }, t("ui.edit_provenance")), provSel),
+      h("p", { class: "muted" }, t("ui.as_read"), ": ", d.product_as_read || "–")),
+    h("div", { class: "actions" },
+      h("button", { type: "button", class: "btn btn--primary", onclick: () => {
+        const date = dateIn.value.trim() === "" && d.date.kind === "candidates" ? d.date : parseDateInput(dateIn.value);
+        if (!date) { err.hidden = false; err.textContent = t("ui.err_date_format"); dateIn.focus(); return; }
+        const vaccine = vacSel.value;
+        const changedVac = vaccine !== d.vaccine;
+        Object.assign(d, { date, vaccine, provenance: provSel.value, flags: date.kind === "candidates" ? d.flags : [] });
+        if (changedVac) Object.assign(d, defaultsFor(vaccine));
+        S.editing = null; render(); evaluateNow();
+      } }, t("ui.save")),
+      h("button", { type: "button", class: "btn btn--link", onclick: () => { S.doses = S.doses.filter((x) => x !== d); S.editing = null; render(); evaluateNow(); } }, t("ui.remove")),
+      h("button", { type: "button", class: "btn btn--link", onclick: () => { if (d.manual && !d.date.kind) S.doses = S.doses.filter((x) => x !== d); S.editing = null; render(); } }, t("ui.cancel"))));
+}
+
+function defaultsFor(vaccine) {
+  const antigens = { dtp: ["d", "T"], mening: ["MenACWY"], zoster: ["VZV"], pneumo: [] }[vaccine] || [vaccine];
+  return { antigens, valency: null, product_kind: vaccine === "zoster" ? "unknown" : null };
+}
+
+function addManual() {
+  const id = `m${Date.now()}`;
+  S.doses.push({ id, vaccine: "dtp", ...defaultsFor("dtp"), date: { kind: "unknown" }, provenance: "documented", product_as_read: null, flags: [], manual: true });
+  S.editing = id;
+  render();
+}
+
+// ---------------- step 3: follow-ups and results
+
+function buildCase() {
+  const v = S.visit;
+  const facts = { ...v.facts };
+  const history = v.booklet === "none" ? "no-booklet" : S.doses.map(({ manual, ...d }) => d);
+  return { dob: v.dob, canton: v.canton, reference_date: S.ref, history, facts, requested: v.requested };
+}
+
+let evalTimer = null;
+function evaluateNow() {
+  clearTimeout(evalTimer);
+  evalTimer = setTimeout(async () => {
+    const seq = ++S.evalSeq;
+    try {
+      const ev = await api("/api/evaluate", { case: buildCase(), lang: S.lang });
+      if (seq !== S.evalSeq) return;
+      S.evaluation = ev;
+      S.evalError = null;
+    } catch (e) {
+      S.evalError = e.message;
+    }
+    render();
+    if (!document.getElementById("explainer").hidden) openExplainer(S.explainerLang);
+  }, 60);
+}
+
+function setFact(id, val) { S.visit.facts[id] = val; evaluateNow(); }
+
+function renderAssess() {
+  const ev = S.evaluation;
+  const wrap = h("div", { class: "assess" });
+  const age = ageOn(S.visit.dob, S.ref);
+  wrap.append(h("h1", { class: "h1" }, t("ui.assess_title")),
+    h("p", { class: "lead" }, t("ui.assess_lead", { age, canton: S.visit.canton, date: fmtDate(S.ref) })));
+  if (S.evalError) wrap.append(h("div", { class: "callout callout--error" }, t("ui.eval_error"), " ", S.evalError));
+  if (!ev) { wrap.append(h("p", { class: "muted" }, t("ui.loading"))); return wrap; }
+
+  for (const w of ev.general_warnings.slice(0, 2)) wrap.append(warningCallout(w.text));
+
+  // follow-up questions
+  if (ev.questions.length) {
+    const qs = h("section", { class: "followups", "aria-labelledby": "fu-title" },
+      h("h2", { class: "h2", id: "fu-title" }, t("ui.followups_title")),
+      h("p", { class: "hint" }, t("ui.followups_hint")));
+    for (const q of ev.questions) qs.append(q.kind === "entry" ? renderEntryQuestion(q) : renderFactQuestion(q));
+    wrap.append(qs);
+  } else {
+    wrap.append(h("p", { class: "callout callout--info" }, t("ui.no_followups")));
+  }
+
+  // results table
+  const table = h("table", { class: "table results" },
+    h("caption", { class: "visually-hidden" }, t("ui.results_caption")),
+    h("thead", {}, h("tr", {},
+      h("th", { scope: "col" }, t("ui.col_due")), h("th", { scope: "col" }, t("ui.col_vaccine")),
+      h("th", { scope: "col" }, t("ui.col_where")), h("th", { scope: "col" }, t("ui.col_insurance")),
+      h("th", { scope: "col" }, t("ui.col_why")))));
+  const body = h("tbody", {});
+  for (const r of ev.results) renderResultRows(r).forEach((row) => body.append(row));
+  table.append(body);
+  wrap.append(h("h2", { class: "h2" }, t("ui.results_title")), h("div", { class: "table-wrap" }, table));
+
+  if (ev.bonus.length) {
+    wrap.append(h("section", { class: "bonus" }, h("h2", { class: "h3" }, t("ui.bonus_title")), h("p", { class: "hint" }, t("ui.bonus_hint")),
+      h("ul", {}, ev.bonus.map((b) => h("li", {}, `${b.name}: ${doseDateText(b.date)}`, b.live ? h("span", { class: "badge badge--neutral" }, t("ui.live_vaccine")) : null)))));
+  }
+  wrap.append(h("div", { class: "actions" },
+    h("button", { type: "button", class: "btn btn--primary", onclick: () => openExplainer(S.explainerLang || S.lang) }, t("ui.open_explainer")),
+    S.visit.booklet !== "none" ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => { S.step = "review"; render(); } }, t("ui.back_to_booklet")) : null,
+    h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.change_answers")),
+    h("button", { type: "button", class: "btn btn--link", onclick: newVisit }, t("ui.new_visit"))));
+  wrap.append(h("p", { class: "muted small" }, t("ui.timing", { ms: ev.server_ms, version: ev.knowledge_version })));
+  return wrap;
+}
+
+function warningCallout(text) {
+  return h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), text);
+}
+
+function renderFactQuestion(q) {
+  const extra = [];
+  extra.push(h("p", { class: "muted small" }, t("ui.affects", { vaccines: q.vaccine_names.join(", ") })));
+  if (q.list) {
+    extra.push(h("details", { class: "details" },
+      h("summary", {}, t("ui.show_list")),
+      h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
+      h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))));
+  }
+  return triFieldset(`fu-${q.id}`, q.text, S.visit.facts[q.id], (v) => setFact(q.id, v), { hint: q.hint || null, extra });
+}
+
+function renderEntryQuestion(q) {
+  const d = S.doses.find((x) => x.id === q.dose_id);
+  const name = `entry-${q.dose_id}`;
+  const opts = q.options.map((iso, i) => h("div", { class: "radio" },
+    h("input", { type: "radio", id: `${name}-${i}`, name, onchange: () => { d.date = { kind: "exact", date: iso }; d.flags = []; evaluateNow(); } }),
+    h("label", { for: `${name}-${i}` }, fmtDate(iso))));
+  return h("fieldset", { class: "fieldset" },
+    h("legend", { class: "fieldset__legend" }, q.text),
+    h("p", { class: "hint" }, t("ui.entry_as_read", { product: d ? d.product_as_read || "" : "", date: d ? doseDateText(d.date) : "" })),
+    h("p", { class: "muted small" }, t("ui.affects", { vaccines: q.vaccine_names.join(", ") })),
+    h("div", { class: "radios radios--inline" }, opts, h("span", { class: "radios__divider" }, t("ui.or")),
+      h("div", { class: "radio" }, h("input", { type: "radio", id: `${name}-u`, name, checked: S.visit.facts[q.id] === "unknown", onchange: () => setFact(q.id, "unknown") }),
+        h("label", { for: `${name}-u` }, t("tri.unknown")))));
+}
+
+function renderResultRows(r) {
+  const id = `res-${r.vaccine}`;
+  const nextLine = r.verdict === "not-yet" || r.verdict === "nothing-due" ? r.text.next_dose : r.text.next_dose;
+  const why = r.verdict === "doctor" && r.doctor_reasons.length ? r.doctor_reasons[0].text :
+    r.verdict === "pending" ? t("ui.waiting_for", { questions: r.text.pending_on.join(", ") }) :
+      (r.reasons[0] ? r.reasons[0].text : "");
+  const toggle = h("button", { type: "button", class: "btn btn--link row-toggle", "aria-expanded": "false", "aria-controls": `${id}-details`,
+    onclick: (e) => { const det = document.getElementById(`${id}-details`); det.hidden = !det.hidden; e.currentTarget.setAttribute("aria-expanded", String(!det.hidden)); } },
+    t("ui.details"), h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`));
+  const main = h("tr", { class: `results__row verdict-${r.verdict}` + (r.requested ? " is-requested" : "") },
+    h("td", {}, h("span", { class: `badge badge--v-${r.verdict}` }, r.text.verdict), h("div", { class: "small" }, nextLine)),
+    h("th", { scope: "row" }, r.text.vaccine, r.requested ? h("span", { class: "badge badge--neutral" }, t("ui.requested")) : null,
+      h("div", { class: "small muted" }, r.text.status, r.text.dose_kind && r.verdict !== "nothing-due" ? ` · ${r.text.dose_kind}` : "")),
+    h("td", {}, r.status === "not-recommended" ? h("span", { class: "muted" }, "–") : r.text.permission),
+    h("td", {}, r.text.insurance),
+    h("td", {}, h("div", {}, why), r.warnings.length ? h("div", { class: "small warn-text" }, "⚠ ", t("ui.n_warnings", { n: r.warnings.length })) : null, toggle));
+  const det = h("tr", { id: `${id}-details`, class: "results__details", hidden: true }, h("td", { colspan: "5" }, renderDetails(r)));
+  return [main, det];
+}
+
+function renderDetails(r) {
+  const box = h("div", { class: "details-box" });
+  if (r.verdict === "doctor" && r.doctor_reasons.length) {
+    box.append(h("div", { class: "care-card" }, h("h3", { class: "care-card__title" }, t("ui.doctor_card")),
+      h("ul", {}, r.doctor_reasons.map((x) => h("li", {}, x.text)))));
+  }
+  if (r.reasons.length) box.append(h("h3", { class: "h4" }, t("ui.why")), h("ul", {}, r.reasons.map((x) => h("li", {}, x.text))));
+  if (r.warnings.length) box.append(h("h3", { class: "h4" }, t("ui.warnings")), h("ul", { class: "warn-list" }, r.warnings.map((x) => h("li", {}, x.text))));
+  box.append(h("p", { class: "small muted" }, t("ui.canton_row", { canton: S.visit.canton, value: r.text.canton_permission })));
+  if (r.calculation) {
+    box.append(h("details", { class: "details" }, h("summary", {}, t("ui.show_calculation")),
+      h("ol", { class: "calc" }, r.calculation.text.map((s) => h("li", {}, s))),
+      h("p", { class: "small muted" }, t("ui.calc_rule", { rule: r.calculation.rule }))));
+  }
+  if (r.sources.length) {
+    box.append(h("details", { class: "details" }, h("summary", {}, t("ui.sources", { n: r.sources.length })),
+      h("ul", { class: "sources" }, r.sources.map(renderSource))));
+  }
+  return box;
+}
+
+function renderSource(c) {
+  return h("li", { class: "source" },
+    h("blockquote", { class: "source__quote", lang: c.doc === "T01" ? "en" : "de" }, c.quote),
+    h("p", { class: "small muted" },
+      `${c.doc}${c.page ? `, ${t("ui.page")} ${c.page}` : ""}${c.section ? ` · ${c.section}` : ""} · ${c.source || ""}${c.source_date ? ` (${c.source_date})` : ""}`,
+      c.verified === "manual" ? ` · ${t("ui.verified_manual")}` : "",
+      c.source_url ? h("span", {}, " · ", h("a", { href: c.source_url, target: "_blank", rel: "noopener noreferrer" }, t("ui.open_source"))) : null));
+}
+
+function newVisit() {
+  S.visit = { dob: "", canton: S.pharmacyCanton, booklet: "", demoId: "B1", requested: [], facts: {} };
+  S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
+  S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
+  closeExplainer();
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ------------------------------------------------------------------ patient explainer (Part A)
+
+async function openExplainer(lang) {
+  S.explainerLang = lang || S.lang;
+  const panel = document.getElementById("explainer");
+  panel.hidden = false;
+  let ex;
+  try { ex = await api("/api/explainer", { case: buildCase(), lang: S.explainerLang }); }
+  catch (e) { panel.replaceChildren(h("p", { class: "callout callout--error" }, e.message)); return; }
+  const langSel = h("select", { id: "ex-lang", class: "select select--small", onchange: (e) => openExplainer(e.target.value) },
+    ["de", "fr", "en", "it"].map((l) => h("option", { value: l, selected: l === S.explainerLang }, l.toUpperCase())));
+  const allIcs = ex.groups.flatMap((g) => g.items).filter((i) => i.ics);
+  panel.replaceChildren(h("div", { class: "explainer__inner container" },
+    h("div", { class: "explainer__tools no-print" },
+      h("label", { for: "ex-lang" }, t("ui.patient_language")), " ", langSel,
+      h("button", { type: "button", class: "btn btn--primary", onclick: () => window.print() }, t("ui.print")),
+      allIcs.length ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => downloadIcs(allIcs) }, t("ui.ics_all")) : null,
+      h("button", { type: "button", class: "btn btn--link", onclick: closeExplainer }, t("ui.close"))),
+    h("article", { class: "explainer__page", lang: ex.lang },
+      h("h2", { class: "h1", id: "explainer-title" }, ex.title),
+      h("p", { class: "lead" }, ex.intro),
+      ex.under_16 ? h("p", { class: "callout callout--warning" }, ex.under_16) : null,
+      ex.groups.map((g) => h("section", { class: `ex-group ex-group--${g.key}` }, h("h3", { class: "h3" }, g.title),
+        h("ul", { class: "ex-list" }, g.items.map((i) => h("li", {},
+          h("p", {}, h("strong", {}, i.name), " – ", i.text),
+          i.why ? h("p", { class: "small" }, i.why) : null,
+          i.insurance ? h("p", { class: "small muted" }, i.insurance) : null,
+          i.ics ? h("button", { type: "button", class: "btn btn--link no-print", onclick: () => downloadIcs([i]) }, t("ui.ics_one")) : null))))),
+      h("p", { class: "small" }, ex.insurance_note),
+      h("p", { class: "small" }, ex.disclaimer),
+      h("p", { class: "small muted" }, ex.footer))));
+  document.body.classList.add("has-explainer");
+  panel.scrollIntoView({ behavior: "smooth" });
+}
+
+function closeExplainer() {
+  const panel = document.getElementById("explainer");
+  panel.hidden = true;
+  panel.replaceChildren();
+  document.body.classList.remove("has-explainer");
+}
+
+function icsEscape(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+
+function downloadIcs(items) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaccine Navigator prototype//EN", "CALSCALE:GREGORIAN"];
+  for (const i of items) {
+    const d = i.ics.date.replace(/-/g, "");
+    const next = new Date(i.ics.date + "T00:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
+    lines.push("BEGIN:VEVENT", `UID:${d}-${i.vaccine}-${Math.random().toString(36).slice(2)}@vaccine-navigator`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, "")}`,
+      `SUMMARY:${icsEscape(i.ics.title)}`, `DESCRIPTION:${icsEscape(i.ics.description)}`, "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  const blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: "vaccination-dates.ics" });
+  document.body.append(a); a.click(); a.remove();
+}
+
+boot().catch((e) => {
+  document.getElementById("app").replaceChildren(h("p", { class: "callout callout--error" }, "Could not start: " + e.message));
+});

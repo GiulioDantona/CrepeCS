@@ -1,0 +1,172 @@
+# Product name or abbreviation as written in a booklet -> generic vaccine.
+# vaccine: one of the 8 engine ids, or a bonus id (shown, no status).
+# antigens: d/D diphtheria, T tetanus, pa/Pa pertussis, IPV polio, Hib, HBV, HAV...
+# valency: pneumococcal only (PCV13, PCV15, PCV20, PCV21, PPV23).
+# kind: subunit / live, where the engine needs it (zoster).
+# Names are matched after normalisation (lower case, no spaces or punctuation, no ®).
+# Brand names are used here only to read booklets; they never appear in results.
+
+# --- Diphtheria, tetanus (± pertussis, ± polio) ---
+- names: ["Boostrix"]
+  vaccine: dtp
+  antigens: [d, T, pa]
+- names: ["Boostrix Polio", "Boostrix-Polio", "Boostrix IPV"]
+  vaccine: dtp
+  antigens: [d, T, pa, IPV]
+- names: ["Revaxis"]
+  vaccine: dtp
+  antigens: [d, T, IPV]
+- names: ["Td-pur", "Td pur", "Tdpur"]
+  vaccine: dtp
+  antigens: [d, T]
+- names: ["Infanrix hexa"]
+  vaccine: dtp
+  antigens: [D, T, Pa, IPV, Hib, HBV]
+- names: ["Infanrix DTPa-IPV", "Infanrix-IPV", "Infanrix IPV"]
+  vaccine: dtp
+  antigens: [D, T, Pa, IPV]
+- names: ["Infanrix"]
+  vaccine: dtp
+  antigens: [D, T, Pa]
+- names: ["Tetravac", "Repevax", "Adacel", "Adacel Polio"]
+  vaccine: dtp
+  antigens: [d, T, pa, IPV]
+- names: ["DiTePer + Polio", "DiTePer Polio", "DiTe Per Polio", "DiTePerPolio", "DTP-Polio", "DTP Polio", "DTPa-IPV", "DTPa IPV", "DTPolio", "DiTePer-Polio"]
+  vaccine: dtp
+  antigens: [D, T, Pa, IPV]
+- names: ["DTPa-IPV-Hib-HBV", "DTPa-IPV-Hib"]
+  vaccine: dtp
+  antigens: [D, T, Pa, IPV, Hib]
+- names: ["DiTePer", "DTP", "DTPa", "DiTePe"]
+  vaccine: dtp
+  antigens: [D, T, Pa]
+- names: ["DiTe Polio", "DiTePolio", "DT-Polio", "DT-IPV", "DTIPV"]
+  vaccine: dtp
+  antigens: [D, T, IPV]
+- names: ["dTpa-IPV", "dTpa IPV", "dTap-IPV"]
+  vaccine: dtp
+  antigens: [d, T, pa, IPV]
+- names: ["dTpa", "dTap", "Tdap"]
+  vaccine: dtp
+  antigens: [d, T, pa]
+- names: ["dT-IPV", "dT IPV", "Td-IPV"]
+  vaccine: dtp
+  antigens: [d, T, IPV]
+- names: ["dT", "Td", "DiTe", "Di-Te", "DT"]
+  vaccine: dtp
+  antigens: [d, T]
+- names: ["Tetanus", "Tétanos", "rappel Tétanos", "rappel tetanos", "Tetanol", "Te", "T", "Tetanus-Impfung", "Starrkrampf"]
+  vaccine: dtp
+  antigens: [T]
+
+# --- Tick-borne encephalitis ---
+- names: ["FSME-Immun", "FSME Immun", "FSME-Immun 0,5 ml", "FSME-Immun CC", "FSME-Immun Junior"]
+  vaccine: tbe
+  antigens: [TBE]
+- names: ["Encepur", "Encepur N", "Encepur Erwachsene", "Encepur Kinder"]
+  vaccine: tbe
+  antigens: [TBE]
+- names: ["FSME", "TBE", "Zecken", "Encéphalite à tiques", "Zeckenimpfung"]
+  vaccine: tbe
+  antigens: [TBE]
+
+# --- Influenza ---
+- names: ["Vaxigrip", "Vaxigrip Tetra", "Efluelda", "Efluelda Tetra", "Fluarix", "Fluarix Tetra", "Influvac", "Influvac Tetra", "Flucelvax", "Fluad", "Agrippal", "Inflexal", "Grippe", "Influenza", "Grippeimpfung", "vaccin grippe"]
+  vaccine: influenza
+  antigens: [Flu]
+
+# --- COVID-19 ---
+- names: ["Comirnaty", "Spikevax", "Nuvaxovid", "Covid", "Covid-19", "COVID Comirnaty", "Covid Comirnaty", "SARS-CoV-2"]
+  vaccine: covid19
+  antigens: [CoV]
+
+# --- Herpes zoster ---
+- names: ["Shingrix"]
+  vaccine: zoster
+  antigens: [VZV]
+  kind: subunit
+- names: ["Zostavax"]
+  vaccine: zoster
+  antigens: [VZV]
+  kind: live
+- names: ["Herpes zoster", "Zona", "Gürtelrose", "Zoster"]
+  vaccine: zoster
+  antigens: [VZV]
+  kind: unknown
+
+# --- Pneumococcal ---
+- names: ["Pneumovax 23", "Pneumovax", "PPV23", "PPSV23", "Pneumo 23"]
+  vaccine: pneumo
+  antigens: [Pnc]
+  valency: PPV23
+- names: ["Prevenar 13", "Prevenar13", "PCV13"]
+  vaccine: pneumo
+  antigens: [Pnc]
+  valency: PCV13
+- names: ["Vaxneuvance", "PCV15"]
+  vaccine: pneumo
+  antigens: [Pnc]
+  valency: PCV15
+- names: ["Prevenar 20", "Prevenar20", "Apexxnar", "PCV20"]
+  vaccine: pneumo
+  antigens: [Pnc]
+  valency: PCV20
+- names: ["Capvaxive", "PCV21"]
+  vaccine: pneumo
+  antigens: [Pnc]
+  valency: PCV21
+- names: ["Pneumokokken", "Pneumocoques", "Pneumococcal"]
+  vaccine: pneumo
+  antigens: [Pnc]
+
+# --- Meningococcal ---
+- names: ["Menveo", "Menquadfi", "Nimenrix", "Mencevax ACWY", "Mencevax", "MCV-ACWY", "MenACWY", "Meningokokken ACWY", "Méningocoques ACWY"]
+  vaccine: mening
+  antigens: [MenACWY]
+- names: ["Bexsero", "Trumenba", "4CMenB", "MenB", "Meningokokken B", "Méningocoques B"]
+  vaccine: mening
+  antigens: [MenB]
+
+# --- RSV ---
+- names: ["Arexvy", "Abrysvo", "mResvia", "RSV", "VRS"]
+  vaccine: rsv
+  antigens: [RSV]
+
+# --- Bonus vaccines (listed, no status) ---
+- names: ["MMR", "MMR-II", "M-M-RVaxPro", "MMR VaxPro", "Priorix", "ROR", "MMR-ad", "MMR-Vax"]
+  vaccine: mmr
+  antigens: [M, M2, R]
+  live: true
+- names: ["Priorix-Tetra", "ProQuad", "MMRV"]
+  vaccine: mmrv
+  antigens: [M, M2, R, V]
+  live: true
+- names: ["Varilrix", "Varivax", "Varizellen"]
+  vaccine: varicella
+  antigens: [V]
+  live: true
+- names: ["Engerix-B", "Engerix-B 20", "Engerix", "HBVaxPro", "Heprecomb", "Hepatitis B"]
+  vaccine: hepb
+  antigens: [HBV]
+- names: ["Havrix", "Havrix 1440", "Epaxal", "Hepatitis A"]
+  vaccine: hepa
+  antigens: [HAV]
+- names: ["Twinrix", "Twinrix 720/20", "Twinrix 720 20"]
+  vaccine: hepab
+  antigens: [HAV, HBV]
+- names: ["Gardasil 9", "Gardasil", "Cervarix", "HPV"]
+  vaccine: hpv
+  antigens: [HPV]
+- names: ["Dukoral"]
+  vaccine: cholera
+  antigens: [Chol]
+- names: ["Stamaril", "Gelbfieber", "Fièvre jaune"]
+  vaccine: yellow-fever
+  antigens: [YF]
+  live: true
+- names: ["Vivotif", "Typhim Vi", "Typhus"]
+  vaccine: typhoid
+  antigens: [Typh]
+- names: ["Rabipur", "Tollwut", "Rage", "Verorab"]
+  vaccine: rabies
+  antigens: [Rab]
