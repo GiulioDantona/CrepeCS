@@ -176,6 +176,16 @@ a:hover { color: var(--primary-700); }
 .warn-list li { color: var(--warn); }
 .followups { background: var(--bg-2); border-radius: var(--radius); padding: 4px 20px 8px; margin: 16px 0; }
 .followups .fieldset { background: #fff; padding: 12px 16px; border-radius: var(--radius); }
+.fu-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--radius); margin: 8px 0 16px; }
+.fu-table__stem { text-align: left; font-weight: 700; font-size: 1.05rem; padding: 4px 0 8px; caption-side: top; }
+.fu-table th, .fu-table td { text-align: left; vertical-align: middle; padding: 2px 8px; border-bottom: 1px solid var(--border); }
+.fu-table__label { font-weight: 700; min-width: 12em; }
+.fu-table__hint { display: block; font-weight: 400; }
+.fu-table .radios--inline { flex-wrap: nowrap; gap: 0 4px; }
+.fu-table .choice__label { white-space: nowrap; }
+.fu-table .details { margin: 0; }
+.fu-table .details[open] { position: relative; }
+.fu-table .details[open] .risk-list, .fu-table .details[open] p { min-width: 320px; }
 .risk-list { columns: 2 280px; font-size: .9rem; }
 .bonus ul { padding-left: 20px; }
 

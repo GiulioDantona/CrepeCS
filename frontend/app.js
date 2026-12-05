@@ -911,7 +911,10 @@ function renderAssess() {
     const qs = h("section", { class: "followups", "aria-labelledby": "fu-title" },
       h("h2", { class: "h2", id: "fu-title" }, t("ui.followups_title")),
       h("p", { class: "hint" }, t("ui.followups_hint")));
-    for (const q of ev.questions) qs.append(q.kind === "entry" ? renderEntryQuestion(q) : renderFactQuestion(q));
+    const facts = ev.questions.filter((q) => q.kind !== "entry");
+    const entries = ev.questions.filter((q) => q.kind === "entry");
+    if (facts.length) qs.append(questionTable(t("ui.fu_stem"), facts.map(renderFactQuestion)));
+    if (entries.length) qs.append(questionTable(t("ui.fu_entry_stem"), entries.map(renderEntryQuestion)));
     wrap.append(qs);
   } else {
     wrap.append(h("p", { class: "callout callout--info" }, t("ui.no_followups")));
@@ -946,31 +949,52 @@ function warningCallout(text) {
   return h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), text);
 }
 
+// Follow-ups as one compact table: the question stem once, then one row per fact with a
+// short label. The full question stays the accessible description of each row.
+function questionTable(stem, rows) {
+  return h("div", { class: "table-wrap" }, h("table", { class: "fu-table" },
+    h("caption", { class: "fu-table__stem" }, stem),
+    h("thead", { class: "visually-hidden" }, h("tr", {},
+      h("th", { scope: "col" }, t("ui.fu_col_question")), h("th", { scope: "col" }, t("ui.fu_col_answer")),
+      h("th", { scope: "col" }, t("ui.fu_col_affects")), h("th", { scope: "col" }, t("ui.fu_col_list")))),
+    h("tbody", {}, rows)));
+}
+
+function questionRow(id, label, fullText, hint, radios, affects, list) {
+  return h("tr", {},
+    h("th", { scope: "row", class: "fu-table__label" },
+      h("span", { id: `${id}-label` }, label),
+      h("span", { class: "visually-hidden", id: `${id}-desc` }, fullText),
+      hint ? h("span", { class: "small muted fu-table__hint" }, hint) : null),
+    h("td", {}, h("div", { class: "radios radios--inline", role: "radiogroup", "aria-labelledby": `${id}-label`, "aria-describedby": `${id}-desc` }, radios)),
+    h("td", { class: "small muted" }, affects),
+    h("td", {}, list || ""));
+}
+
 function renderFactQuestion(q) {
-  const extra = [];
-  extra.push(h("p", { class: "muted small" }, t("ui.affects", { vaccines: q.vaccine_names.join(", ") })));
-  if (q.list) {
-    extra.push(h("details", { class: "details" },
-      h("summary", {}, t("ui.show_list")),
-      h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
-      h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))));
-  }
-  return triFieldset(`fu-${q.id}`, q.text, S.visit.facts[q.id], (v) => setFact(q.id, v), { hint: q.hint || null, extra });
+  const id = `fu-${q.id}`;
+  const name = `tri-${id}`;
+  const value = S.visit.facts[q.id];
+  const opt = (v, label) => choice("radio", { id: v === "yes" ? `f-${id}` : `f-${id}-${v}`, name, value: v, checked: value === v, onchange: () => setFact(q.id, v) }, label);
+  const list = q.list ? h("details", { class: "details" },
+    h("summary", {}, t("ui.show_list")),
+    h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
+    h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))) : null;
+  const short = S.meta.messages[`q.${q.id}.short`] ? t(`q.${q.id}.short`) : q.text;
+  return questionRow(id, short, q.text, q.hint || null,
+    [opt("yes", t("tri.yes")), opt("no", t("tri.no")), opt("unknown", t("tri.unknown"))],
+    t("ui.affects", { vaccines: q.vaccine_names.join(", ") }), list);
 }
 
 function renderEntryQuestion(q) {
   const d = S.doses.find((x) => x.id === q.dose_id);
   const name = `entry-${q.dose_id}`;
-  const opts = q.options.map((iso, i) => h("div", { class: "radio" },
-    h("input", { type: "radio", id: `${name}-${i}`, name, onchange: () => { d.date = { kind: "exact", date: iso }; d.flags = []; evaluateNow(); } }),
-    h("label", { for: `${name}-${i}` }, fmtDate(iso))));
-  return h("fieldset", { class: "fieldset" },
-    h("legend", { class: "fieldset__legend" }, q.text),
-    h("p", { class: "hint" }, t("ui.entry_as_read", { product: d ? d.product_as_read || "" : "", date: d ? doseDateText(d.date) : "" })),
-    h("p", { class: "muted small" }, t("ui.affects", { vaccines: q.vaccine_names.join(", ") })),
-    h("div", { class: "radios radios--inline" }, opts, h("span", { class: "radios__divider" }, t("ui.or")),
-      h("div", { class: "radio" }, h("input", { type: "radio", id: `${name}-u`, name, checked: S.visit.facts[q.id] === "unknown", onchange: () => setFact(q.id, "unknown") }),
-        h("label", { for: `${name}-u` }, t("tri.unknown")))));
+  const opts = q.options.map((iso, i) => choice("radio", { id: `${name}-${i}`, name,
+    onchange: () => { d.date = { kind: "exact", date: iso }; d.flags = []; evaluateNow(); } }, fmtDate(iso)));
+  opts.push(choice("radio", { id: `${name}-u`, name, checked: S.visit.facts[q.id] === "unknown", onchange: () => setFact(q.id, "unknown") }, t("tri.unknown")));
+  const asRead = t("ui.entry_as_read", { product: d ? d.product_as_read || "" : "", date: d ? doseDateText(d.date) : "" });
+  return questionRow(name, t("ui.entry_label", { date: d ? doseDateText(d.date) : "" }), `${q.text} ${asRead}`, d && d.product_as_read ? d.product_as_read : null,
+    opts, t("ui.affects", { vaccines: q.vaccine_names.join(", ") }), null);
 }
 
 function renderResultRows(r) {
