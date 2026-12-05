@@ -1,0 +1,312 @@
+{
+  "_comment": "Sample case built from booklet B1 (Laura Meier, ZH). Fictional data, START Hack 2026. Texts in 'items' and 'details' come from the content library (pre-written, reviewed), only values in {braces} style fields are case specific.",
+  "document": {
+    "title": "Ihr Impfstatus",
+    "doc_type": "Impfstatus und Empfehlungen",
+    "date_display": "5. Dezember 2026",
+    "date_short": "5.12.2026",
+    "prototype_note": "Prototyp mit fiktiven Daten, START Hack League Zürich 2026"
+  },
+  "pharmacy": {
+    "name": "Musterapotheke Zürich",
+    "address": "Musterstrasse 1, 8000 Zürich",
+    "phone": "044 000 00 00",
+    "web": "musterapotheke.ch"
+  },
+  "advisor": {
+    "name": "M. Keller",
+    "role": "eidg. dipl. Apothekerin"
+  },
+  "person": {
+    "name": "Laura Meier",
+    "birthdate": "14.03.1992",
+    "age": 34,
+    "canton": "Zürich",
+    "intake": "34 Jahre, Kanton Zürich, nicht schwanger, keine chronische Krankheit, kein besonderes Risiko im Beruf"
+  },
+  "items": [
+    {
+      "status": "due",
+      "name": "FSME",
+      "name_plain": "Zeckenenzephalitis",
+      "detail": "Grundimpfung 2015/16 vollständig. Die Auffrischung nach 10 Jahren ist fällig.",
+      "next_step": "Auffrischen, hier in der Apotheke",
+      "summary": "Die FSME-Impfung gegen Zecken braucht eine Auffrischung.",
+      "detail_id": "fsme"
+    },
+    {
+      "status": "clarify",
+      "name": "Windpocken",
+      "name_plain": "Varizellen",
+      "detail": "Keine Impfung eingetragen. Empfohlen bis 39 Jahre, wenn Sie keine Windpocken hatten.",
+      "next_step": "Klären, ob Sie Windpocken hatten",
+      "summary": "Bei den Windpocken ist eine Frage offen.",
+      "detail_id": "varizellen"
+    },
+    {
+      "status": "optional",
+      "name": "Grippe",
+      "name_plain": "Influenza",
+      "detail": "Für Sie nicht speziell empfohlen, aber jedes Jahr möglich.",
+      "next_step": "Auf Wunsch",
+      "detail_id": "influenza"
+    },
+    {
+      "status": "current",
+      "name": "Diphtherie, Starrkrampf, Keuchhusten",
+      "name_plain": "",
+      "detail": "Letzte Dosis am 22.05.2017, mit 25 Jahren.",
+      "next_step": "Nächste mit 45 Jahren (2037)"
+    },
+    {
+      "status": "current",
+      "name": "Kinderlähmung",
+      "name_plain": "Polio",
+      "detail": "5 Dosen, die letzte 1997. Vollständig.",
+      "next_step": "Keine weitere nötig"
+    },
+    {
+      "status": "current",
+      "name": "Masern, Mumps, Röteln",
+      "name_plain": "MMR",
+      "detail": "2 Dosen, 1993 und 1997. Vollständig.",
+      "next_step": "Keine weitere nötig"
+    },
+    {
+      "status": "current",
+      "name": "Hepatitis B",
+      "name_plain": "",
+      "detail": "2 Dosen im Jahr 2004. Vollständig.",
+      "next_step": "Keine weitere nötig"
+    },
+    {
+      "status": "not_recommended",
+      "name": "Covid-19",
+      "name_plain": "",
+      "detail": "2 Dosen 2021. Für gesunde Personen unter 65 Jahren derzeit nicht empfohlen.",
+      "next_step": "Keine Impfung nötig"
+    }
+  ],
+  "reading": {
+    "pages": 6,
+    "entries": 16
+  },
+  "details": [
+    {
+      "status": "due",
+      "size": "full",
+      "title": "FSME-Auffrischimpfung",
+      "subtitle": "Frühsommer-Meningoenzephalitis, eine Entzündung des Gehirns, die Zecken übertragen",
+      "facts": [
+        "1 Dosis",
+        "Hier in der Apotheke, ohne Rezept",
+        "Über die Grundversicherung",
+        "Schutz bis 2036"
+      ],
+      "qa": [
+        {
+          "q": "Warum für Sie?",
+          "a": "Ausser im Tessin gilt die ganze Schweiz als FSME-Risikogebiet. Ihre Grundimpfung mit 3 Dosen ist vollständig. Der Schutz muss alle 10 Jahre aufgefrischt werden, und Ihre letzte Dosis liegt mehr als 10 Jahre zurück."
+        },
+        {
+          "q": "Wie läuft es ab?",
+          "a": "Eine Spritze in den Oberarm. Sie müssen nicht neu beginnen, auch wenn die Auffrischung später kommt: Jede Impfung zählt. Danach bleiben Sie etwa 15 Minuten bei uns."
+        },
+        {
+          "q": "Was kann passieren?",
+          "a": "Häufig und harmlos sind Schmerzen, Rötung oder Schwellung an der Einstichstelle, Kopfschmerzen, Müdigkeit oder Muskelschmerzen. Das geht meist nach 1 bis 3 Tagen vorbei. Selten kommt Fieber dazu. Schwere allergische Reaktionen sind sehr selten; dafür ist die Wartezeit da."
+        },
+        {
+          "q": "Wann besser nicht?",
+          "a": "Bei Fieber oder einer akuten Krankheit verschieben wir die Impfung. Sagen Sie uns, wenn Sie schwanger sind oder schon einmal stark auf eine Impfung reagiert haben."
+        },
+        {
+          "q": "Was kostet es?",
+          "a": "Die Grundversicherung zahlt die Impfung auch in der Apotheke. Es fällt keine Franchise an, nur der Selbstbehalt von 10 %."
+        }
+      ],
+      "proposal": "Ein Termin in den nächsten Wochen, damit Sie vor der Zeckensaison im Frühling geschützt sind.",
+      "id": "fsme"
+    },
+    {
+      "status": "clarify",
+      "size": "compact",
+      "title": "Windpocken",
+      "subtitle": "Varizellen",
+      "facts": [
+        "2 Dosen im Abstand von 4 Wochen",
+        "Bei Ihrer Ärztin oder Ihrem Arzt"
+      ],
+      "qa": [
+        {
+          "q": "Warum fragen wir?",
+          "a": "In Ihrem Impfausweis ist keine Windpocken-Impfung eingetragen. Wer unter 40 ist und keine Windpocken hatte, sollte sich impfen lassen, vor allem Frauen, die schwanger werden könnten."
+        },
+        {
+          "q": "Was ist zu tun?",
+          "a": "Hatten Sie als Kind Windpocken, ist nichts zu tun. Wissen Sie es nicht, fragen Sie Ihre Eltern oder Ihre Hausärztin."
+        },
+        {
+          "q": "Wer impft?",
+          "a": "Es ist ein Lebendimpfstoff. Im Kanton Zürich geben Apotheken keine Lebendimpfstoffe, deshalb impft Ihre Ärztin oder Ihr Arzt. Nicht in der Schwangerschaft."
+        }
+      ],
+      "id": "varizellen"
+    },
+    {
+      "status": "optional",
+      "size": "compact",
+      "title": "Grippe",
+      "subtitle": "Influenza, jedes Jahr neu",
+      "facts": [
+        "1 Dosis pro Saison",
+        "Hier in der Apotheke"
+      ],
+      "qa": [
+        {
+          "q": "Für wen?",
+          "a": "Für Sie nicht speziell empfohlen, aber möglich, wenn Sie Ihr Risiko senken möchten. Haben Sie regelmässig Kontakt mit Säuglingen unter 6 Monaten oder mit Risikopersonen, wird sie Ihnen empfohlen: Sagen Sie es uns."
+        },
+        {
+          "q": "Wann?",
+          "a": "Am besten zwischen Mitte Oktober und dem Beginn der Grippewelle. Für diese Saison ist es noch nicht zu spät."
+        }
+      ],
+      "id": "influenza"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "Jan. 2027",
+      "age": "34 J.",
+      "label": "FSME"
+    },
+    {
+      "when": "2036",
+      "age": "44 J.",
+      "label": "FSME"
+    },
+    {
+      "when": "2037",
+      "age": "45 J.",
+      "label": "Diphtherie, Starrkrampf"
+    },
+    {
+      "when": "2057",
+      "age": "65 J.",
+      "label": "Diphtherie, Starrkrampf, Gürtelrose, Pneumokokken"
+    },
+    {
+      "when": "2067",
+      "age": "75 J.",
+      "label": "RSV"
+    }
+  ],
+  "timeline_note": "Grippe auf Wunsch jedes Jahr im Herbst.",
+  "sources": [
+    "Schweizerischer Impfplan 2026, BAG und EKIF, Stand Februar 2026",
+    "Art. 12a KLV, Referenzdokument Prophylaktische Impfungen, gültig ab 1. Januar 2027",
+    "Kanton Zürich, Impfen in Apotheken (MedBV § 24 Abs. 3), Stand 22.9.2026"
+  ],
+  "qr_url": "https://example.org/impfstatus/demo",
+  "record": [
+    {
+      "date": "16.06.1992",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten, Polio",
+      "entry": "DiTePer + Polio",
+      "page": 2
+    },
+    {
+      "date": "20.08.1992",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten, Polio",
+      "entry": "DiTePer + Polio",
+      "page": 2
+    },
+    {
+      "date": "22.10.1992",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten, Polio",
+      "entry": "DiTePer + Polio",
+      "page": 2
+    },
+    {
+      "date": "05.11.1993",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten, Polio",
+      "entry": "DTP-Polio",
+      "page": 2
+    },
+    {
+      "date": "12.09.1997",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten, Polio",
+      "entry": "DTPa-IPV",
+      "page": 2
+    },
+    {
+      "date": "03.10.2006",
+      "disease": "Diphtherie, Starrkrampf",
+      "entry": "dT",
+      "page": 2
+    },
+    {
+      "date": "22.05.2017",
+      "disease": "Diphtherie, Starrkrampf, Keuchhusten",
+      "entry": "Boostrix (dTpa)",
+      "page": 2
+    },
+    {
+      "date": "28.05.1993",
+      "disease": "Masern, Mumps, Röteln",
+      "entry": "MMR",
+      "page": 3
+    },
+    {
+      "date": "12.09.1997",
+      "disease": "Masern, Mumps, Röteln",
+      "entry": "MMR",
+      "page": 3
+    },
+    {
+      "date": "03.04.2015",
+      "disease": "FSME",
+      "entry": "FSME-Immun 0,5 ml",
+      "page": 4
+    },
+    {
+      "date": "08.05.2015",
+      "disease": "FSME",
+      "entry": "FSME-Immun 0,5 ml",
+      "page": 4
+    },
+    {
+      "date": "19.01.2016",
+      "disease": "FSME",
+      "entry": "FSME Immun",
+      "page": 4,
+      "uncertain": true,
+      "note": "Datum unsicher: auch «19.11.2016» möglich. Die Empfehlung ist in beiden Fällen gleich."
+    },
+    {
+      "date": "14.06.2004",
+      "disease": "Hepatitis B",
+      "entry": "Engerix-B 20",
+      "page": 5
+    },
+    {
+      "date": "13.12.2004",
+      "disease": "Hepatitis B",
+      "entry": "Engerix-B 20",
+      "page": 5
+    },
+    {
+      "date": "12.06.2021",
+      "disease": "Covid-19",
+      "entry": "Comirnaty",
+      "page": 5
+    },
+    {
+      "date": "10.07.2021",
+      "disease": "Covid-19",
+      "entry": "Comirnaty",
+      "page": 5
+    }
+  ]
+}
