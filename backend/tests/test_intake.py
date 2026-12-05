@@ -17,7 +17,6 @@ def raw(**kw) -> RawIntake:
         "form_language": "fr",
         "dob_text": "14.03.1992", "dob_certain": True,
         "requested": [{"vaccine": "tbe", "certain": True}, {"vaccine": "influenza", "certain": False}],
-        "check_all": {"value": "blank", "certain": True},
         "other_text": "",
         "health": {f: {"value": "no", "certain": True} for f in
                    ("pregnant", "immunodeficient", "autoimmune", "contraindication", "post_exposure", "fever")},
@@ -72,6 +71,7 @@ def test_schema_follows_the_new_sheet():
     props = SCHEMA["properties"]
     assert not any("name" in k for k in props)
     assert "booklet" not in props and "explainer_language" not in props and "additional_text" in props
+    assert "check_all" not in props   # the "check everything" box is gone from the sheet
 
 
 def test_read_intake_endpoint(monkeypatch):

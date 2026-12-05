@@ -25,7 +25,7 @@ PROMPT = """You are reading a photo of a filled-in, one-page paper questionnaire
 
 The sheet has:
 1. "About you": date of birth in boxes (day, month, year) and the canton the person lives in, handwritten (often a two-letter code such as ZH or TI).
-2. "What are you here for today?": boxes, in this order: influenza (flu), COVID-19, tick-borne encephalitis (TBE / FSME / tiques / zecche), shingles (herpes zoster), tetanus-diphtheria-pertussis, pneumococcus, meningococcus, RSV; then "Don't know - please check everything" and "Other:" with a write-in line.
+2. "What are you here for today?": boxes, in this order: influenza (flu), COVID-19, tick-borne encephalitis (TBE / FSME / tiques / zecche), shingles (herpes zoster), tetanus-diphtheria-pertussis, pneumococcus, meningococcus, RSV; then "Other:" with a write-in line.
 3. Six health questions a-f, each with three boxes yes / no / don't know: a pregnant, b weakened immune system, c autoimmune disease, d strong reaction to a vaccine or advised against one, e here because of an injury or contact with a disease, f fever or acutely ill today.
 4. "Additional information": free handwritten text on lines.
 
@@ -56,7 +56,6 @@ SCHEMA = {
             "type": "object",
             "properties": {"vaccine": {"type": "string", "enum": list(SHEET_VACCINES)}, "certain": {"type": "boolean"}},
             "required": ["vaccine", "certain"], "additionalProperties": False}},
-        "check_all": _CERTAIN_CHOICE(("ticked",)),
         "other_text": {"type": "string"},
         "health": {
             "type": "object",
@@ -67,7 +66,7 @@ SCHEMA = {
         "canton_certain": {"type": "boolean"},
         "additional_text": {"type": "string"},
     },
-    "required": ["form_language", "dob_text", "dob_certain", "requested", "check_all", "other_text", "health",
+    "required": ["form_language", "dob_text", "dob_certain", "requested", "other_text", "health",
                  "canton_text", "canton_certain", "additional_text"],
     "additionalProperties": False,
 }
@@ -88,7 +87,6 @@ class RawIntake(BaseModel):
     dob_text: str
     dob_certain: bool
     requested: list[Requested]
-    check_all: Choice
     other_text: str
     health: dict[str, Choice]
     canton_text: str
@@ -143,11 +141,6 @@ def normalise_intake(raw: RawIntake, ref: dt.date, cantons: set[str]) -> dict:
         else:
             check.append({"field": f"requested.{item.vaccine}", "as_read": ""})
     fill["requested"] = list(dict.fromkeys(fill["requested"]))
-    if raw.check_all.value == "ticked":
-        if raw.check_all.certain:
-            fill["check_all"] = True
-        else:
-            check.append({"field": "check_all", "as_read": ""})
     if raw.other_text.strip():
         fill["other_text"] = raw.other_text.strip()
 

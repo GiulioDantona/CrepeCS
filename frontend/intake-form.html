@@ -176,7 +176,6 @@ h1, h2 { margin: 0; font-weight: 600; }
     <p class="lead" data-t="lead"></p>
     <div class="how">
       <div class="row"><span class="box is-filled" style="--box:4mm"></span><span data-t="how_tick"></span></div>
-      <div class="row"><span data-t="how_unsure"></span></div>
     </div>
   </div>
 
@@ -242,9 +241,8 @@ const T = {
     print: "Drucken",
     kicker: "Impfberatung in der Apotheke",
     title: "Fragebogen vor dem Gespräch",
-    lead: "Bitte füllen Sie dieses Blatt aus, während Sie warten. Es dauert etwa 2 Minuten. Wir besprechen jede Antwort danach mit Ihnen.",
+    lead: "Bitte füllen Sie dieses Blatt aus, während Sie warten. Wir besprechen jede Antwort danach mit Ihnen.",
     how_tick: "Antwort: Kästchen ganz schwarz ausmalen",
-    how_unsure: "Unsicher? Malen Sie «Weiss nicht» aus. Das ist in Ordnung.",
     s1: "Über Sie",
     dob: "Geburtsdatum",
     canton: "Wohnkanton", canton_hint: "z. B. ZH, BE, TI",
@@ -262,12 +260,11 @@ const T = {
       ["RSV", "Atemwegsvirus"],
     ],
     v_other: "Andere:",
-    v_all: "Weiss nicht – bitte alles prüfen",
     s4: "Ihre Gesundheit",
     s4_sub: "Bitte jede Frage beantworten",
     yes: "Ja", no: "Nein", dk: "Weiss nicht",
     health: [
-      ["Sind Sie schwanger oder könnten Sie schwanger sein?", "Männer malen bitte «Nein» aus."],
+      ["Sind Sie schwanger oder könnten Sie schwanger sein?"],
       ["Ist Ihr Immunsystem geschwächt, oder nehmen Sie Medikamente, die es schwächen?", "z. B. Chemotherapie, Kortison in hoher Dosis, nach einer Organtransplantation"],
       ["Haben Sie eine Autoimmunkrankheit?", "z. B. rheumatoide Arthritis, Lupus, Schuppenflechte, Morbus Crohn"],
       ["Hatten Sie je eine starke Impfreaktion, oder wurde Ihnen von einer Impfung abgeraten?", "z. B. Allergie, Atemnot, starke Schwellung"],
@@ -283,9 +280,8 @@ const T = {
     print: "Imprimer",
     kicker: "Conseil en vaccination à la pharmacie",
     title: "Questionnaire avant l’entretien",
-    lead: "Merci de remplir cette feuille pendant votre attente. Cela prend environ 2 minutes. Nous discuterons ensuite de chaque réponse avec vous.",
+    lead: "Merci de remplir cette feuille pendant votre attente. Nous discuterons ensuite de chaque réponse avec vous.",
     how_tick: "Réponse : noircissez entièrement la case",
-    how_unsure: "Pas sûr·e ? Noircissez « Je ne sais pas ». C’est tout à fait possible.",
     s1: "Vous",
     dob: "Date de naissance",
     canton: "Canton de domicile", canton_hint: "p. ex. VD, GE, FR",
@@ -303,12 +299,11 @@ const T = {
       ["VRS", "virus respiratoire"],
     ],
     v_other: "Autre :",
-    v_all: "Je ne sais pas – merci de tout vérifier",
     s4: "Votre santé",
     s4_sub: "Merci de répondre à chaque question",
     yes: "Oui", no: "Non", dk: "Je ne sais pas",
     health: [
-      ["Êtes-vous enceinte ou pourriez-vous l’être ?", "Hommes : merci de noircir « Non »."],
+      ["Êtes-vous enceinte ou pourriez-vous l’être ?"],
       ["Votre système immunitaire est-il affaibli, ou prenez-vous des médicaments qui l’affaiblissent ?", "p. ex. chimiothérapie, cortisone à forte dose, après une greffe d’organe"],
       ["Avez-vous une maladie auto-immune ?", "p. ex. polyarthrite rhumatoïde, lupus, psoriasis, maladie de Crohn"],
       ["Avez-vous déjà eu une forte réaction à un vaccin, ou vous a-t-on déconseillé un vaccin ?", "p. ex. allergie, difficultés à respirer, fort gonflement"],
@@ -324,9 +319,8 @@ const T = {
     print: "Stampa",
     kicker: "Consulenza vaccinale in farmacia",
     title: "Questionario prima del colloquio",
-    lead: "La preghiamo di compilare questo foglio mentre attende. Ci vogliono circa 2 minuti. Poi discuteremo ogni risposta con lei.",
+    lead: "La preghiamo di compilare questo foglio mentre attende. Poi discuteremo ogni risposta con lei.",
     how_tick: "Risposta: annerisca completamente la casella",
-    how_unsure: "Non è sicuro/a? Annerisca «Non so». Va benissimo.",
     s1: "Su di lei",
     dob: "Data di nascita",
     canton: "Cantone di domicilio", canton_hint: "p. es. TI, GR, ZH",
@@ -344,12 +338,11 @@ const T = {
       ["RSV", "virus respiratorio"],
     ],
     v_other: "Altro:",
-    v_all: "Non so – per favore controllate tutto",
     s4: "La sua salute",
     s4_sub: "Risponda a ogni domanda, per favore",
     yes: "Sì", no: "No", dk: "Non so",
     health: [
-      ["È incinta o potrebbe esserlo?", "Gli uomini anneriscono «No»."],
+      ["È incinta o potrebbe esserlo?"],
       ["Il suo sistema immunitario è indebolito, o prende medicamenti che lo indeboliscono?", "p. es. chemioterapia, cortisone ad alte dosi, dopo un trapianto d’organo"],
       ["Ha una malattia autoimmune?", "p. es. artrite reumatoide, lupus, psoriasi, morbo di Crohn"],
       ["Ha mai avuto una forte reazione a un vaccino, o le è stato sconsigliato un vaccino?", "p. es. allergia, difficoltà a respirare, forte gonfiore"],
@@ -365,9 +358,8 @@ const T = {
     print: "Print",
     kicker: "Vaccination advice at the pharmacy",
     title: "Questions before your consultation",
-    lead: "Please fill in this sheet while you wait. It takes about 2 minutes. We will go through every answer with you afterwards.",
+    lead: "Please fill in this sheet while you wait. We will go through every answer with you afterwards.",
     how_tick: "To answer, fill in the whole box in black",
-    how_unsure: "Not sure? Fill in “Don’t know”. That is fine.",
     s1: "About you",
     dob: "Date of birth",
     canton: "Canton you live in", canton_hint: "e.g. ZH, VD, TI",
@@ -385,12 +377,11 @@ const T = {
       ["RSV", "respiratory virus"],
     ],
     v_other: "Other:",
-    v_all: "Don’t know – please check everything",
     s4: "Your health",
     s4_sub: "Please answer every question",
     yes: "Yes", no: "No", dk: "Don’t know",
     health: [
-      ["Are you pregnant, or could you be?", "Men: please fill in “No”."],
+      ["Are you pregnant, or could you be?"],
       ["Is your immune system weakened, or do you take medicines that weaken it?", "e.g. chemotherapy, high-dose cortisone, after an organ transplant"],
       ["Do you have an autoimmune disease?", "e.g. rheumatoid arthritis, lupus, psoriasis, Crohn’s disease"],
       ["Have you ever had a strong reaction to a vaccine, or been advised against a vaccine?", "e.g. allergy, difficulty breathing, strong swelling"],
@@ -441,9 +432,7 @@ function render(lang) {
   const wide = el("div", "wide");
   const other = el("span", "opt");
   other.append(el("span", "box"), el("span", null, t.v_other), el("span", "writein"));
-  const all = el("span", "opt");
-  all.append(el("span", "box"), el("span", "name", t.v_all));
-  wide.append(all, other);
+  wide.append(other);
   v.append(wide);
 
   const h = document.getElementById("health");
