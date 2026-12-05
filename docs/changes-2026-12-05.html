@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrepeCS pull, 5 December</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering change note for the team, same family as the system design page
+   IDEA a datasheet revision sheet: title strip, then system drawing, then feature rows, then part-level notes
+   PICTURE the system drawing with new parts in orange, changed parts in cobalt, unchanged parts grey
+   COLOUR white, ink, cobalt #1240e0 strip and "changed", orange #d93d0b for "new", pale zones
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT strip with finding and figures; full-width drawing; three levels as bands; stack below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--grey:light-dark(#8a90a8,#6b7394);--ok:light-dark(#08733a,#5bd893);--bad:light-dark(#c3172b,#ff7884)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:10px}
+h3{font-size:19px;margin:28px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--co)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{background:var(--zone);border:1px solid var(--line);padding:14px 16px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:10px 0 16px;overflow-x:auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.strip{background:var(--strip);color:#fff}
+.strip h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+.strip p{color:#dfe6ff;font-size:17px;margin-top:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:18px 28px;margin-top:26px;border-top:1px solid #ffffff55;padding-top:18px}
+.figs b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Space Grotesk",Inter,sans-serif;white-space:nowrap}
+.figs span{color:#dfe6ff;font-size:14px}
+.nav{display:flex;gap:6px 22px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.nav a{text-decoration:none;font-weight:500}
+.zone{background:var(--zone)}
+.lede{font-size:17px;color:var(--mute)}
+.scroll{overflow-x:auto}
+figure{margin:18px 0 0}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:90ch}
+.sys{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+.sys text{font:13px Inter,sans-serif;fill:currentColor}
+.sys .t{font:600 14px "Space Grotesk",Inter,sans-serif}
+.sys .s{font-size:12px;fill:var(--mute)}
+.sys .lab{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-top:12px}
+.key i{display:inline-block;width:14px;height:14px;border:2px solid;margin-right:7px;vertical-align:-2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;margin-top:22px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 18px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12.5px;font-weight:600;white-space:nowrap}
+.tag.new{color:var(--acc)}
+.tag.chg{color:var(--co)}
+.tag.warn{color:var(--bad)}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 14px;align-items:center;font-size:15px;margin-top:10px}
+.bar{height:16px;background:var(--co)}
+.bar.d{background:var(--acc)}
+.feat{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:6px 28px;border-top:1px solid var(--line);padding:18px 0}
+.feat h3{margin:0}
+.feat .c{font-size:13.5px;color:var(--mute);margin-top:6px}
+.feat p{margin-bottom:6px}
+.life{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:18px 0 8px;border-top:3px solid var(--co)}
+.life div{padding:10px 12px 0 0;position:relative;font-size:14px}
+.life div::before{content:"";position:absolute;top:-9px;left:0;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--co)}
+.life div.x::before{border-color:var(--acc);background:var(--acc)}
+.life b{display:block;font:600 18px "Space Grotesk",Inter,sans-serif;white-space:nowrap}
+.log{list-style:none;padding:0;margin:10px 0 0;border-left:2px solid var(--line)}
+.log li{padding:4px 0 10px 18px;position:relative}
+.log li::before{content:"";position:absolute;left:-6px;top:11px;width:10px;height:10px;background:var(--co)}
+.log li.m::before{background:var(--bg);border:2px solid var(--co)}
+.log code{font-size:13px;color:var(--mute)}
+.warnbox{border-left:4px solid var(--bad);padding:4px 0 4px 16px;margin:14px 0}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px 6px 0}.feat{grid-template-columns:minmax(0,1fr)}.life{grid-template-columns:minmax(0,1fr);border-top:0;border-left:3px solid var(--co)}.life div{padding:4px 0 12px 18px}.life div::before{left:-9px;top:6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.stack td.n{text-align:right}}
+</style>
+</head>
+<body>
+
+<header class="band strip">
+<div class="in">
+<h1>The navigator now takes booklet photos from a phone and prints an A4 handout</h1>
+<p>This pull (<code>774bd2c</code> to <code>79d75e8</code>) adds a phone upload over a Cloudflare tunnel, a PDF handout built from a designed template, and a stricter booklet reader that leaves unsure dates empty for the pharmacist. The rules engine's decisions did not change.</p>
+<div class="figs">
+<div><b>13</b><span>commits, 3 of them merges</span></div>
+<div><b>50</b><span>files changed</span></div>
+<div><b>+6,068</b><span>lines added, 266 removed</span></div>
+<div><b>56 / 57</b><span>tests pass; the 1 failure was already on main</span></div>
+</div>
+</div>
+</header>
+
+<nav class="nav scroll" aria-label="Sections">
+<a href="#system">1. System level</a><a href="#high">2. High level: features</a><a href="#low">3. Low level: code</a><a href="#watch">4. What to check</a>
+</nav>
+
+<section class="band" id="system">
+<div class="in">
+<h2>1. System level: a second device and a tunnel join the system</h2>
+<p class="lede">Before, one browser talked to one FastAPI server. Now a phone joins it, both devices reach the server through a public HTTPS tunnel, and the server keeps photos in memory for a few seconds. That is its first state of any kind.</p>
+<figure>
+<div class="scroll">
+<svg class="sys" viewBox="0 0 1020 500" role="img" aria-label="System after the pull: phone and pharmacist browser reach a single FastAPI worker through a Cloudflare quick tunnel; inside the worker, new upload sessions and a handout renderer join the changed booklet reader and renderer; the rules engine is unchanged.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<rect x="20" y="70" width="170" height="84" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="34" y="98">Phone</text>
+<text class="s" x="34" y="120">/m/{id} · m.js</text>
+<text class="s" x="34" y="138">opened from the QR code</text>
+<rect x="20" y="300" width="170" height="84" fill="none" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="34" y="328">Pharmacist browser</text>
+<text class="s" x="34" y="350">index.html · app.js</text>
+<text class="s" x="34" y="368">shows QR, prints handout</text>
+<rect x="240" y="170" width="150" height="150" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text class="t" x="254" y="198">Cloudflare</text>
+<text class="t" x="254" y="216">quick tunnel</text>
+<text class="s" x="254" y="240">public HTTPS</text>
+<text class="s" x="254" y="258">*.trycloudflare.com</text>
+<text class="s" x="254" y="276">in transit only</text>
+<text class="s" x="254" y="294">holds back SSE</text>
+<rect x="510" y="20" width="320" height="465" fill="var(--zone)" stroke="var(--line)"/>
+<text class="t" x="526" y="46">FastAPI · one uvicorn worker</text>
+<text class="s" x="526" y="64">.env loader reads the API key</text>
+<rect x="526" y="80" width="288" height="62" fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="540" y="104">Upload sessions (memory)</text>
+<text class="s" x="540" y="126">read once · 15 min · swept every 30 s</text>
+<rect x="526" y="156" width="288" height="62" fill="var(--bg)" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="540" y="180">Booklet reader + normaliser</text>
+<text class="s" x="540" y="202">unsure date or dose → left empty</text>
+<rect x="526" y="232" width="288" height="62" fill="var(--bg)" stroke="var(--grey)" stroke-width="1.5"/>
+<text class="t" x="540" y="256">Rules engine</text>
+<text class="s" x="540" y="278">decisions unchanged</text>
+<rect x="526" y="308" width="288" height="62" fill="var(--bg)" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="540" y="332">Text renderer + explainer</text>
+<text class="s" x="540" y="354">"Open: …" items · 4 sourced rows</text>
+<rect x="526" y="384" width="288" height="62" fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="540" y="408">Handout renderer</text>
+<text class="s" x="540" y="430">case → A4 HTML (3 pages for B1)</text>
+<rect x="880" y="156" width="130" height="62" fill="none" stroke="var(--grey)" stroke-width="1.5"/>
+<text class="t" x="892" y="180">Anthropic API</text>
+<text class="s" x="892" y="202">Opus 5.5, high</text>
+<rect x="880" y="232" width="130" height="62" fill="none" stroke="var(--co)" stroke-width="2.5"/>
+<text class="t" x="892" y="256">knowledge/</text>
+<text class="s" x="892" y="278">+ BAG quotes</text>
+<rect x="880" y="384" width="130" height="62" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+<text class="t" x="892" y="408">pdf-design/</text>
+<text class="s" x="892" y="430">template · fonts</text>
+<g stroke="currentColor" stroke-width="1.6" fill="none">
+<path d="M190 112 H315 V166" marker-end="url(#ar)"/>
+<path d="M190 342 H315 V324" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<path d="M392 245 H506" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<path d="M814 187 H876" marker-end="url(#ar)"/>
+<path d="M876 263 H818" marker-end="url(#ar)"/>
+<path d="M814 415 H876" marker-end="url(#ar)"/>
+</g>
+<text class="lab" x="196" y="104">photo, ≤ 2400 px</text>
+<text class="lab" x="196" y="362">SSE or poll 1.5 s</text>
+<text class="lab" x="449" y="236" text-anchor="middle">localhost:8000</text>
+<text class="lab" x="847" y="178" text-anchor="middle">per page</text>
+<text class="lab" x="847" y="254" text-anchor="middle">reads</text>
+<text class="lab" x="847" y="406" text-anchor="middle">loads</text>
+</svg>
+</div>
+<div class="key" aria-hidden="true"><span><i style="border-color:var(--acc)"></i>new in this pull</span><span><i style="border-color:var(--co)"></i>changed</span><span><i style="border-color:var(--grey)"></i>unchanged</span><span><i style="border-color:var(--acc);border-style:dashed"></i>outside our control</span></div>
+<figcaption>The tunnel is how the demo runs today. Cloudflare Containers are prepared (Dockerfile, wrangler.jsonc) but not in use. Without a tunnel the app still runs on localhost; only the phone path needs public HTTPS.</figcaption>
+</figure>
+
+<div class="two">
+<div>
+<h3>What changed in the architecture</h3>
+<ul>
+<li><b>The backend is no longer fully stateless.</b> Upload sessions live in a Python dict in one process, so the app must run with <code>--workers 1</code>. Every other request is still handled in memory and forgotten.</li>
+<li><b>A second client.</b> The phone page <code>/m/{id}</code> is a small separate page with its own script. It only uploads photos and never sees results.</li>
+<li><b>The PDF is made on the server side.</b> Before, the browser printed the explainer with a print stylesheet. Now <code>POST /api/handout</code> fills a fixed Jinja template from <code>pdf-design/</code> and the browser prints that page.</li>
+<li><b>Credentials from a file.</b> The server reads <code>ANTHROPIC_API_KEY</code> from a git-ignored <code>.env</code>, searching the project folder and up to five parents.</li>
+</ul>
+</div>
+<div>
+<h3>Where it can run</h3>
+<table>
+<thead><tr><th>Option</th><th>Status</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Laptop + quick tunnel (<code>cloudflared tunnel --url</code>)</td><td><span class="tag new">in use for demos</span></td><td>free</td></tr>
+<tr><td>Laptop + named tunnel</td><td>documented</td><td>needs a domain</td></tr>
+<tr><td>Cloudflare Containers: 1 Worker → 1 container</td><td>prepared, not deployed</td><td>Workers Paid, about $5/month</td></tr>
+<tr><td>Cloudflare Pages or plain Workers</td><td>rejected</td><td>no Python / full rewrite</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band zone" id="high">
+<div class="in">
+<h2>2. High level: eight changes the pharmacist will notice</h2>
+<p class="lede">Most of the work went into the print template, the rules data and catalogue texts, and the screens. The engine got one display-only parameter.</p>
+
+<div class="two">
+<div>
+<h3>Lines added by area</h3>
+<div class="bars" id="bars"></div>
+</div>
+<div>
+<h3>Commits, oldest first</h3>
+<ul class="log" id="log"></ul>
+</div>
+</div>
+
+<div style="margin-top:26px">
+<div class="feat"><div><h3>QR phone upload</h3><div class="c">d8b5468, a6338a9 · <span class="tag new">new</span></div></div><div><p>The visit step shows one box with a QR code and a drop zone. The phone opens the link, takes a photo of each page, and each photo appears on the laptop in under a second. The phone scales each photo to 2400 px and re-encodes it as JPEG, which also removes EXIF and GPS data. With no upload there is no booklet, and the demo booklets B1 to B5 sit behind a link under the box.</p></div></div>
+<div class="feat"><div><h3>Tunnel fix</h3><div class="c">a6338a9 (PR #2) · <span class="tag new">new</span></div></div><div><p>Through the quick tunnel no photos arrived, because Cloudflare held back the live event stream. The server now sends a <code>hello</code> event first. If it does not arrive within 4 s, the laptop checks for new photos every 1.5 s instead.</p></div></div>
+<div class="feat"><div><h3>Booklet reader: no guessed dates</h3><div class="c">4707438 · <span class="tag chg">changed</span></div></div><div><p>Claude Opus now reads at high effort and marks each date and dose number as certain (about 95 % or more) or not. An uncertain value is never used, not even as a candidate. The review list says "Datum eintragen" and shows what was read, and the pharmacist types the value in.</p></div></div>
+<div class="feat"><div><h3>Results table</h3><div class="c">e739730 · <span class="tag chg">changed</span></div></div><div><p>The first column is split into <b>Due?</b> (status and next dose) and <b>Here today?</b> (verdict). A due dose with an open verdict therefore no longer looks like a contradiction. "I don't know" now reads "Open: …" and names the missing fact or booklet entry, who can settle it and the source. Pills and emoji are replaced by one status style: bold text with a coloured left rule.</p></div></div>
+<div class="feat"><div><h3>Follow-up questions</h3><div class="c">0db9bc3 · <span class="tag chg">changed</span></div></div><div><p>One compact table instead of separate question cards. The question stem is shown once, and each fact gets a row with a short label, inline yes / no / don't know options, the vaccines it affects and the official list. The full question text stays as the accessible description.</p></div></div>
+<div class="feat"><div><h3>Birth date field</h3><div class="c">4810ae3 · <span class="tag chg">changed</span></div></div><div><p>A masked DD.MM.YYYY field with a calendar popover. It saves the date on blur, on Enter or after 8 digits, so slow typing no longer resets the field. The booklet edit form uses the same field. Radios and checkboxes can now be clicked anywhere on their row.</p></div></div>
+<div class="feat"><div><h3>Patient explainer</h3><div class="c">f0b03a9 · <span class="tag chg">changed</span></div></div><div><p>It now shows only due, recommended vaccines (give here, postpone, doctor). Each gets four rows: Benefit, Risks, Worth it? and Process, and every row has its own source line (document and page). Later doses are listed with calendar files.</p></div></div>
+<div class="feat"><div><h3>A4 PDF handout</h3><div class="c">689063c (PR #1), b0a0f59 · <span class="tag new">new</span></div></div><div><p>"PDF erstellen" opens a designed A4 handout in a new tab and opens the print dialog once the fonts have loaded. It shows five statuses, a lead sentence, question-headed detail blocks, a timeline, every booklet entry as it was read and the sources with their dates. The pharmacy and advisor are set in Settings. If a page overflows A4, the pharmacist is told.</p></div></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="low">
+<div class="in">
+<h2>3. Low level: module by module</h2>
+
+<h3>backend/navigator/upload.py <span class="tag new">new, 232 lines</span></h3>
+<p>The upload sessions are an in-memory <code>dict[str, Session]</code> behind a <code>threading.Lock</code>. Each session has a UUID4 id and a 32-byte <code>token_urlsafe</code> token, which is checked with <code>secrets.compare_digest</code>. A FastAPI <code>lifespan</code> runs <code>_sweep_forever()</code> every 30 s and clears every session on shutdown.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Route</th><th>Caller</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td data-l="Route"><code>POST /api/upload-sessions</code></td><td data-l="Caller">laptop</td><td data-l="What">Creates a session and returns its id, token, upload URL, the QR code as SVG and the expiry time</td></tr>
+<tr><td data-l="Route"><code>GET /m/{sid}?t=…</code></td><td data-l="Caller">phone</td><td data-l="What">Serves <code>m.html</code>. The token is checked by the API calls, not here</td></tr>
+<tr><td data-l="Route"><code>POST …/{sid}/connect</code></td><td data-l="Caller">phone</td><td data-l="What">Sends the <code>phone_connected</code> event</td></tr>
+<tr><td data-l="Route"><code>POST …/{sid}/images</code></td><td data-l="Caller">phone</td><td data-l="What">Accepts JPEG, PNG, HEIC or HEIF, up to 10 MB and 12 photos. Errors: 415, 413, 409</td></tr>
+<tr><td data-l="Route"><code>GET …/{sid}/events</code></td><td data-l="Caller">laptop</td><td data-l="What">SSE stream: <code>hello</code>, <code>phone_connected</code>, <code>image</code>, <code>done</code>, <code>expired</code>, a keep-alive every 15 s, resumes from <code>Last-Event-ID</code></td></tr>
+<tr><td data-l="Route"><code>GET …/{sid}</code></td><td data-l="Caller">laptop</td><td data-l="What">Polling fallback: connected, count, done</td></tr>
+<tr><td data-l="Route"><code>GET …/{sid}/images/{n}</code></td><td data-l="Caller">laptop</td><td data-l="What">Read once: the photo slot is set to <code>None</code> before the response is sent. A second request gets 410</td></tr>
+<tr><td data-l="Route"><code>POST …/{sid}/done</code>, <code>DELETE …/{sid}</code></td><td data-l="Caller">phone, laptop</td><td data-l="What">Phone finished, then the laptop deletes the session</td></tr>
+</tbody>
+</table>
+</div>
+<p>Measured over the tunnel (from the team's doc):</p>
+<div class="life" role="list">
+<div role="listitem"><b>0.00 s</b>page 1 uploaded</div>
+<div role="listitem" class="x"><b>+0.74 s</b>laptop fetched it; removed from the server</div>
+<div role="listitem"><b>+4.2 s</b>second request for it: 410</div>
+<div role="listitem" class="x"><b>"done"</b>laptop deletes the session</div>
+<div role="listitem"><b>≈ 15 min 30 s</b>worst case for a photo never fetched</div>
+</div>
+
+<h3>booklet/reader.py, schema.py, normalise.py <span class="tag chg">changed</span></h3>
+<table class="stack">
+<thead><tr><th>Item</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td data-l="Item">Model effort</td><td data-l="Before"><code>low</code></td><td data-l="After"><code>high</code></td></tr>
+<tr><td data-l="Item">Client timeout</td><td data-l="Before">60 s</td><td data-l="After">180 s</td></tr>
+<tr><td data-l="Item">Output schema</td><td data-l="Before">no certainty fields</td><td data-l="After">adds <code>date_certain</code> and <code>dose_certain</code> (both required)</td></tr>
+<tr><td data-l="Item"><code>date_candidates</code></td><td data-l="Before">used as candidate dates</td><td data-l="After">shown only as a hint in <code>Dose.date_as_read</code></td></tr>
+<tr><td data-l="Item">Uncertain date</td><td data-l="Before">ambiguity flags</td><td data-l="After"><code>UnknownDate()</code> and <code>date-check-manually</code>, which replaces the other date flags</td></tr>
+<tr><td data-l="Item">Uncertain dose</td><td data-l="Before">number kept</td><td data-l="After"><code>dose_no = None</code> and <code>dose-check-manually</code></td></tr>
+</tbody>
+</table>
+
+<h3>engine/ <span class="tag chg">display only</span></h3>
+<p><code>models.Dose</code> gains <code>date_as_read</code>. In <code>pipeline.py</code> the <code>entry.unknown_decides</code> reason now also carries the possible dates of the first deciding entry, so the screen can name it. No verdict or status logic changed, and the golden tests pass.</p>
+
+<h3>render/text.py and render/explainer.py <span class="tag chg">changed</span></h3>
+<p><code>OPEN_CODES</code> maps each reason that can make a result "don't know" to who can settle it: <code>person</code>, <code>entry</code>, <code>canton</code> or <code>doctor_canton</code>. <code>Renderer.open_items()</code> turns those reasons into labels with sources. A new invariant test runs 150 random cases plus B1 to B5 and checks that every "don't know" result names what decides it in all four languages. The explainer's <code>CITES</code> table links each vaccine and row to citation ids in <code>knowledge/citations.yaml</code>, which gained 78 lines of new BAG quotes.</p>
+
+<h3>render/handout.py and render/pdfdesign.py <span class="tag new">new</span></h3>
+<p><code>handout()</code> maps an <code>Evaluation</code> to the JSON shape of <code>pdf-design/data/sample_meier.json</code>. <code>pdfdesign.py</code> imports <code>pdf-design/render.py</code> by file path, so the template code is not copied. <code>fit_last_page()</code> moves detail blocks to a new page when the booklet record would not fit beside them. All texts come from catalogue keys (<code>handout.*</code>), and no model writes any of them.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Engine result</th><th>Handout status</th></tr></thead>
+<tbody>
+<tr><td>verdict give-here, postpone, doctor</td><td><b>due</b></td></tr>
+<tr><td>verdict pending or dont-know, or status info-missing</td><td><b>clarify</b></td></tr>
+<tr><td>status on-request</td><td><b>optional</b></td></tr>
+<tr><td>status not-recommended or outside-scope</td><td><b>not_recommended</b></td></tr>
+<tr><td>anything else</td><td><b>current</b></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>api.py, envfile.py and deployment files</h3>
+<pre>POST /api/handout        → HTML, header X-Handout-Pages
+POST /api/handout.pdf    → PDF via Playwright, or 501 if it is not installed
+GET  /handout-fonts/*    → Source Sans 3 (OFL)
+GET  /m/{sid}            → phone page
+app = FastAPI(..., lifespan=upload_lifespan); app.include_router(upload_router)</pre>
+<p><code>envfile.load_env_file()</code> reads <code>KEY=value</code> lines without any extra dependency. Variables already set in the environment win over the file, and the file is read as <code>utf-8-sig</code> because PowerShell writes a byte order mark. New dependencies are <code>jinja2</code> and <code>qrcode</code>. <code>Dockerfile</code> builds python:3.11-slim with uvicorn on port 8080 and one worker. <code>wrangler.jsonc</code> sets <code>max_instances: 1</code>, and <code>worker.js</code> always calls the same container name, so every request shares one memory.</p>
+
+<h3>Tests added</h3>
+<p><code>test_upload.py</code> has 8 tests: flow and delete, read once, sweep with no request, shutdown, expiry, token, type and limits, QR, and the phone page. <code>test_handout.py</code> has 3 tests, checking B1 against the reference's pages, sections and order, and French texts. Also new: <code>test_envfile.py</code>, the invariant test above, and new cases in <code>test_booklet.py</code> and <code>test_render.py</code>.</p>
+</div>
+</section>
+
+<section class="band zone" id="watch">
+<div class="in">
+<h2>4. What to check before building on this</h2>
+<div class="two">
+<div>
+<div class="warnbox"><b>Reinstall the backend after pulling.</b> The new dependencies are not in an existing <code>.venv</code>, so 10 tests fail with <code>ModuleNotFoundError: jinja2</code>. Run <code>.venv/bin/python -m pip install -e ./backend</code>. This was done on this Mac, and afterwards 56 of 57 tests pass.</div>
+<div class="warnbox"><b><code>test_bundle_is_current</code> still fails.</b> It already failed on main. The knowledge bundle needs <code>python -m navigator.knowledge.compile</code>, and the commits leave that to the team because it changes the rules data.</div>
+<div class="warnbox"><b>design.md is now out of date.</b> It still describes a stateless backend and a PDF printed by the browser with a print stylesheet. It does not mention upload sessions, the tunnel or the server-rendered handout.</div>
+</div>
+<div>
+<h3 style="margin-top:0">Decisions Claude made alone (from the team's decision log)</h3>
+<table class="stack">
+<thead><tr><th>#</th><th>Decision</th></tr></thead>
+<tbody>
+<tr><td data-l="#">D4</td><td data-l="Decision">Quick tunnel, so the address changes at every start</td></tr>
+<tr><td data-l="#">D5</td><td data-l="Decision">SSE <code>hello</code> event and a 4 s fallback to polling</td></tr>
+<tr><td data-l="#">D7</td><td data-l="Decision">Clear all sessions on shutdown</td></tr>
+<tr><td data-l="#">D9</td><td data-l="Decision">A photo lost in transit is not retried and no warning is shown</td></tr>
+<tr><td data-l="#">D10</td><td data-l="Decision">Knowledge bundle not rebuilt</td></tr>
+<tr><td data-l="#">D11</td><td data-l="Decision"><code>reader_configured()</code> ignores an <code>ant auth login</code> profile. Documented, not fixed</td></tr>
+<tr><td data-l="#">D12</td><td data-l="Decision">Demo with fictional booklets only until Anthropic's data retention question is settled</td></tr>
+</tbody>
+</table>
+<p>Privacy limits to keep in mind: the tunnel address is public and the app has no login. If an older iPhone cannot decode a photo, the phone sends the original with its EXIF data. Full details are in <a href="https://github.com/GiulioDantona/CrepeCS/blob/main/docs/phone-upload-and-tunnel.md">docs/phone-upload-and-tunnel.md</a>.</p>
+</div>
+</div>
+</div>
+</section>
+
+<script>
+{
+const areas=[["pdf-design/ template, fonts, sample",1614,0],["knowledge/ bundle + citations",1028,45],["backend/navigator",909,60],["frontend/",878,109],["message catalogues ×4",824,48],["docs + README",421,3],["tests",296,1],["deploy + config",98,0]];
+const max=Math.max(...areas.map(a=>a[1]));
+document.getElementById("bars").innerHTML=areas.map(([n,a,d])=>`<span>${n}</span><span style="display:flex;gap:2px"><span class="bar" style="width:${a/max*100}%"></span>${d?`<span class="bar d" style="width:${d/max*100}%" title="removed"></span>`:""}</span><span class="n" style="font-variant-numeric:tabular-nums">+${a.toLocaleString("en")}${d?` / −${d}`:""}</span>`).join("");
+const log=[["689063c","Marek Herzog","pdf-design: print template for the handout",0],["cb9217e","marek-herzog","Merge PR #1 pdf-design",1],["4810ae3","Alex210604","Masked birth date field with calendar",0],["d8b5468","Alex210604","QR phone upload, one upload box",0],["0db9bc3","Alex210604","Follow-up questions as one table",0],["e739730","Alex210604","Results: Due? and Here today? columns",0],["f0b03a9","Alex210604","Explainer: four sourced rows",0],["b0a0f59","Alex210604","PDF handout: mapping and endpoint",0],["f365b1a","Alex210604","README: tunnel and Containers",0],["4707438","Alex210604","Reader: .env key, uncertain values by hand",0],["a6338a9","Marek Herzog","Tunnel fix, read once, timed expiry",0],["b3ef14c","marek-herzog","Merge PR #2 tunnel-qr-upload",1],["79d75e8","Alex210604","Merge main into the reader branch",1]];
+document.getElementById("log").innerHTML=log.map(([h,a,t,m])=>`<li class="${m?"m":""}">${t} <code>${h} · ${a}</code></li>`).join("");
+}
+</script>
+</body>
+</html>

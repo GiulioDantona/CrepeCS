@@ -2,9 +2,11 @@
 
 Proposed 05.12.2026; stack decided the same day: **Python backend**. Revised 05.12.2026 with fixes F1–F6 from the [design review](design-review.md) (verdict in two steps, "not yet", partial dates, dose provenance, dT before 16, first dose). Builds on [requirements.md](requirements.md). Explainer pages: [system design](https://claude.ai/artifact/M3tik5HYm17wYxXPdxwCx1) (`docs/system-design.html`) and [one counter visit](https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg) (`docs/counter-visit.html`).
 
+Updated 05.12.2026 to match what was built (pull `774bd2c` → `79d75e8`): QR phone upload through a Cloudflare tunnel, a server-rendered A4 handout from `pdf-design/`, a booklet reader that leaves unsure values empty, and the reworked results, follow-up and explainer screens. Change explainer: `docs/changes-2026-12-05.html`. Upload details and decision log: [docs/phone-upload-and-tunnel.md](docs/phone-upload-and-tunnel.md).
+
 ## In one paragraph
 
-Every decision comes from a **deterministic rules engine** that reads a **versioned knowledge bundle**. The team writes the bundle by hand from the data pack, and every rule carries an exact quote. The engine is a pure Python package behind a **stateless FastAPI backend**: the browser posts the case, gets results and the remaining questions back, and posts again on every follow-up click. Nothing is stored on either side. A language model is used in one place only: reading booklet photos into a verbatim list, which the pharmacist checks. Explanations come from templates in DE, FR, EN and IT, rendered by the backend after the decision, so the decision is the same in every language.
+Every decision comes from a **deterministic rules engine** that reads a **versioned knowledge bundle**. The team writes the bundle by hand from the data pack, and every rule carries an exact quote. The engine is a pure Python package behind a **FastAPI backend that keeps no visit data**: the browser posts the case, gets results and the remaining questions back, and posts again on every follow-up click. Nothing is stored on either side. The one exception is a phone upload: booklet photos taken on a phone wait in the server's memory until the pharmacist's browser has fetched them (seconds, never more than 15 minutes). A language model is used in one place only: reading booklet photos into a verbatim list, which the pharmacist checks. Explanations and the A4 handout come from templates in DE, FR, EN and IT, rendered by the backend after the decision, so the decision is the same in every language.
 
 ## 1. Design principles
 
@@ -12,7 +14,7 @@ Every decision comes from a **deterministic rules engine** that reads a **versio
 2. **Language models stay at the edges.** One reads booklets: verbatim text and dates, marked uncertain where unsure, never statuses. The engine computes every status, date, permission and insurance result.
 3. **Three-valued facts.** Every health fact is `yes`, `no`, `unknown`, or not asked yet. Rules carry `unknown` through instead of guessing. Pharmacist answered "unknown" and the fact decides → "I don't know" or "doctor needed".
 4. **Every output carries its sources.** Each fired rule records its rule id, citation ids and the inputs it used. "Why", "Sources" and "Show calculation" are all built from this trace.
-5. **Stateless.** No database, no patient storage, no request-body logs. The visit lives in browser memory; each request carries the whole case. PDFs and calendar files are made in the browser.
+5. **Stateless, with one exception.** No database, no patient storage, no request-body logs. The visit lives in browser memory; each request carries the whole case. The exception is the phone upload session (§5): photos stay in the server process's memory until the browser has fetched them once, and never longer than 15 minutes, so the server runs **one worker**. The backend renders the A4 handout as HTML and the browser prints it to PDF; calendar files are made in the browser.
 6. **Codes, not sentences.** The engine has no language input. It returns reason codes and parameters; a separate renderer turns them into text afterwards.
 
 ## 2. Architecture
@@ -20,9 +22,11 @@ Every decision comes from a **deterministic rules engine** that reads a **versio
 Data flow (the diagram is in `docs/system-design.html`):
 
 1. **Build time.** The team reads the data pack and writes rules with exact quotes (YAML). A compile step adds the spreadsheet tables, verifies everything and produces `knowledge.bundle.json`, which the backend loads at start.
-2. **Browser.** Screens only. Booklet photos go to the backend as soon as they are attached; the reviewed doses, the first form and the follow-up answers make up the case, which is posted to the backend on submit and again on every follow-up click. The browser makes the PDF (print stylesheet) and the .ics file.
-3. **Backend (Python, stateless).** The rules engine evaluates the case; the renderer turns its codes into text in the interface language; the booklet reader calls the vision model and normalises what comes back. Each request is handled in memory and forgotten.
-4. **Vision model.** Page images are the only data that leave our own system.
+2. **Pharmacist browser.** Screens only. Booklet photos come from a file drop or from the phone (QR code); each goes to the backend for reading as soon as it is there. The reviewed doses, the first form and the follow-up answers make up the case, which is posted to the backend on submit and again on every follow-up click. The browser prints the handout the backend renders, and makes the .ics file.
+3. **Phone.** Optional second device. It opens `/m/{id}` from the QR code, takes one photo per booklet page, scales and re-encodes it (which drops EXIF/GPS) and uploads it at once. It never sees results.
+4. **Backend (Python, one worker).** The rules engine evaluates the case; the renderer turns its codes into text in the interface language; the handout renderer fills the `pdf-design/` template; the booklet reader calls the vision model and normalises what comes back. Each request is handled in memory and forgotten, except phone photos in an upload session (read once, at most 15 minutes).
+5. **Network.** Both devices need the same public HTTPS address, because `localhost` does not exist on the phone. For demos this is a Cloudflare quick tunnel to the laptop running the server (see "Deployment" below).
+6. **Vision model.** Page images are the only data that leave our own system (Cloudflare carries them in transit when the tunnel is used).
 
 | Component | Job | Runs | Built with |
 |---|---|---|---|
@@ -30,21 +34,51 @@ Data flow (the diagram is in `docs/system-design.html`):
 | Rules engine | Case → results + decisive questions + trace | Backend, as a pure package (no web or I/O imports) | Python 3.12, pydantic v2, dateutil |
 | Text renderer | Reason codes → sentences in DE/FR/EN/IT, patient explainer | Backend, after the engine | Python, message catalogs |
 | Booklet reader | One page image → model → normalised, flagged doses | Backend | Anthropic Python SDK + pure-Python normaliser |
-| API | `/api/evaluate`, `/api/read-booklet`, `/api/explainer`, `/api/meta` | Backend | FastAPI, uvicorn |
-| Pharmacist UI | First form, booklet review, follow-ups, results, settings, print, .ics | Browser | React + Vite + TypeScript; types generated from the OpenAPI schema; look and patterns per §6.1 (Swiss design system + NHS service manual) |
+| Upload sessions | QR code, phone photos held until fetched once, 15-minute expiry, 30 s sweep | Backend, in process memory (`upload.py`) | FastAPI router + lifespan task, `qrcode` |
+| Handout renderer | Evaluation + visit → case JSON → A4 HTML (5 statuses, details, timeline, record, sources) | Backend (`render/handout.py`, `render/pdfdesign.py`) | Jinja2 template and `render.py` from `pdf-design/`, unchanged |
+| API | `/api/evaluate`, `/api/read-booklet`, `/api/explainer`, `/api/handout`, `/api/upload-sessions/*`, `/api/meta` | Backend | FastAPI, uvicorn |
+| Pharmacist UI | Visit with QR upload, booklet review, follow-ups, results, settings, explainer, handout print, .ics | Browser | Plain HTML, CSS and JavaScript (`frontend/index.html`, `app.js`), served by the backend; look and patterns per §6.1 (Swiss design system + NHS service manual) |
+| Phone page | Take and send booklet photos | Phone browser | Plain HTML and JavaScript (`frontend/m.html`, `m.js`) |
 
-**Why a stateless Python backend:** rules, citations, renderer and the model's API key live in one place, the engine matches requirements 1.3, and the team can write and test rules in one language. Each request carries the whole case, so no session is kept: a follow-up click is one POST, well under 150 ms. The engine package has no FastAPI imports, so tests and scripts call it directly.
+**Why a Python backend that keeps no visit data:** rules, citations, renderer and the model's API key live in one place, the engine matches requirements 1.3, and the team can write and test rules in one language. Each request carries the whole case, so no visit session is kept: a follow-up click is one POST, well under 150 ms. The engine package has no FastAPI imports, so tests and scripts call it directly. Upload sessions are the only server state; they hold photos, never the case.
 
 ### API
 
 ```
-POST /api/evaluate      { case, ui_lang }                → results (codes + rendered text), questions, knowledge_version
+POST /api/evaluate      { case, lang }                   → results (codes + rendered text), questions, knowledge_version
 POST /api/read-booklet  one page image (multipart)       → raw entries + normalised doses with flags
-POST /api/explainer     { results, patient_lang }        → patient text (sections, no personal data)
+POST /api/explainer     { case, lang }                   → patient text: due vaccines × 4 sourced rows, reminders
+POST /api/handout       { case, lang, pharmacy, advisor } → A4 handout HTML, header X-Handout-Pages
+POST /api/handout.pdf   same                             → PDF, only where Playwright + Chromium are installed (else 501)
 GET  /api/meta                                           → knowledge version and date, cantons, vaccines, question catalog
+GET  /api/demo/{B1…B5}                                   → demo booklet doses (fictional data pack)
+GET  /api/health
+
+POST   /api/upload-sessions                 laptop → id, token, upload URL, QR code (SVG), expiry
+GET    /m/{id}?t=…                          phone page
+POST   /api/upload-sessions/{id}/connect    phone
+POST   /api/upload-sessions/{id}/images     phone: JPEG/PNG/HEIC/HEIF, ≤ 10 MB, ≤ 12 per session
+POST   /api/upload-sessions/{id}/done       phone
+GET    /api/upload-sessions/{id}/events     laptop: Server-Sent Events (hello, phone_connected, image, done, expired)
+GET    /api/upload-sessions/{id}            laptop: polling fallback (connected, count, done)
+GET    /api/upload-sessions/{id}/images/{n} laptop: read once, a second request gets 410
+DELETE /api/upload-sessions/{id}            laptop: session and any unfetched photo removed
 ```
 
-FastAPI serves the built frontend as static files, so the whole app is one container.
+Every upload call checks the session token (32 random bytes, constant-time compare). The laptop listens to the event stream; if the server's `hello` event has not arrived after 4 s (a Cloudflare quick tunnel holds the stream back), it polls every 1.5 s instead.
+
+FastAPI serves the frontend, the handout fonts (`/handout-fonts`) and the phone page as static files, so the whole app is one process.
+
+### Deployment
+
+Run **one** uvicorn worker (`--workers 1`): upload sessions live in one process's memory. Behind a proxy, `--proxy-headers` lets the app build the QR code with `https`; `PUBLIC_BASE_URL` overrides the address. The reader's `ANTHROPIC_API_KEY` comes from the environment or a git-ignored `.env` (project folder or up to five parents; the environment wins).
+
+| Option | Status | Notes |
+|---|---|---|
+| Laptop + Cloudflare quick tunnel (`cloudflared tunnel --url http://localhost:8000`) | Used for demos | Free; random `*.trycloudflare.com` address that changes at every start; anyone with the address can use the app (no login) |
+| Laptop + named tunnel | Documented | Stable address; needs a domain on Cloudflare |
+| Cloudflare Containers (`Dockerfile`, `wrangler.jsonc`, `deploy/cloudflare/worker.js`) | Prepared, not deployed | A Worker forwards every request to one container instance (`max_instances: 1`); Workers Paid plan; API key as Worker secret |
+| Cloudflare Pages or plain Workers | Rejected | Pages cannot run Python; Workers would need a rewrite and would store photos on Cloudflare |
 
 ## 3. Knowledge bundle
 
@@ -116,6 +150,8 @@ class Dose(BaseModel):
                                                         # "lt. Pat." → patient-reported; "recopié" → transcribed
     confirmed: bool
     product_as_read: str | None = None
+    date_as_read: str | None = None                     # shown in the review when the date must be entered by hand
+    flags: list[str] = []                               # why a reading is uncertain, e.g. date-check-manually (display only)
 
 class Case(BaseModel):
     dob: date
@@ -175,28 +211,34 @@ Unknown facts other than the one tested stay unknown during the probe, so a ques
 ### "I don't know" and conflicts
 
 - A decisive fact answered "unknown" → verdict `dont-know` with where to check (document and section, cantonal office, or doctor), or `doctor` where D03 says a medical order is needed (e.g. unknown status without a record).
+- A `dont-know` result always names what decides it. The renderer reads its reasons through `OPEN_CODES` (`render/text.py`), which says who can settle each kind: the person (a gate or recommendation fact), the booklet entry (with its possible dates, which the engine passes for display only), the canton, or a doctor or the canton (sources in conflict). The screen shows "Open: <fact or entry>" instead of a bare "I don't know", and the details start with what to clarify, with whom, and the source. An invariant test checks this for random cases and B1–B5 in all four languages.
 - Precedence is coded: official document > cantonal table; cantonal text > pharmaSuisse. Rows marked "pharmaSuisse only" or "older cantonal text" add a warning.
 - Pre-2027 cantonal reimbursement statements (GE, TI) are warnings only; OKP comes from KLV 2027.
 - Real conflicts that precedence cannot settle are listed in `conflicts.yaml` and always return `dont-know` with both quotes (first case: tetanus after injury, D02 p.4 vs D03 p.4).
 
 ## 5. Booklet reader
 
-1. **Capture.** File input with camera capture, several photos. Each photo is downscaled in the browser (about 2000 px long edge, JPEG) and sent **as soon as it is attached**, so reading runs while the pharmacist fills in questions 4–10.
-2. **Read** (`POST /api/read-booklet`, one request per photo, in parallel). The backend calls `claude-opus-5-5` through the Anthropic Python SDK with structured output (`output_config.format`, JSON schema). The prompt describes the booklet layout (section headers in DE/FR/IT name the vaccine; columns date / product / stamp) and asks for a verbatim transcription: one entry per written row, date text as written, product text as written, lot, dose number, annotations as written (e.g. "lt. Pat.", "recopié", "1/2", "Booster"), sticker or handwriting, legibility `clear | unsure | illegible`, and date candidates where digits are ambiguous. The schema has **no fields for names, addresses or stamps**, so no personal data comes back. Effort is set low and tuned on B1–B5. On timeout or refusal the page falls back to manual entry.
+1. **Capture.** One box on the visit screen holds a QR code and a drop zone; there is no choice to make first. No upload means no booklet; the demo booklets B1–B5 sit behind a link under the box.
+   - **Phone (QR code).** The laptop creates an upload session and shows its QR code. The phone opens `/m/{id}`, takes a photo of each page, scales it to at most 2400 px, re-encodes it as JPEG 0.85 (which drops EXIF and GPS) and sends it at once. The laptop learns of each photo from the event stream or by polling, fetches it once (the server drops it in the same step) and passes it to the same path as a dropped file. When the phone presses "done", the laptop deletes the session. Measured through the tunnel: upload → on the laptop → gone from the server in 0.7–0.9 s.
+   - **File drop.** Several photos at once, from the laptop.
+   - Either way each photo is downscaled in the browser (about 2000 px long edge, JPEG) and sent to the reader **as soon as it is there**, so reading runs while the pharmacist fills in questions 4–10.
+2. **Read** (`POST /api/read-booklet`, one request per photo, in parallel). The backend calls `claude-opus-5-5` through the Anthropic Python SDK with structured output (`output_config.format`, JSON schema) at **high effort** (timeout 180 s, one retry): reading every digit right matters more than speed. The prompt describes the booklet layout (section headers in DE/FR/IT name the vaccine; columns date / product / stamp) and asks for a verbatim transcription: one entry per written row, date text as written, product text as written, lot, dose number, annotations as written (e.g. "lt. Pat.", "recopié", "1/2", "Booster"), sticker or handwriting, legibility `clear | unsure | illegible`. For every row the model also sets `date_certain` and `dose_certain`: true only at about 95 % confidence or more, never guessed and never fitted to the other rows, the sticker or the birth year. Date candidates are listed only for an uncertain date. The schema has **no fields for names, addresses or stamps**, so no personal data comes back. On timeout or refusal the page falls back to manual entry.
 3. **Normalise** (deterministic Python, same request, before the response):
+   - **accuracy rule:** a date that is not certain, illegible or unreadable is never used, not even as candidate dates. The dose gets no date (`UnknownDate`) and the flag `date-check-manually`, which replaces the other date flags; what was read, with any candidate readings, is kept in `date_as_read` as a hint. A dose number that is not certain is left empty with `dose-check-manually`;
    - dates: Swiss day.month.year; two-digit years resolved to the century that falls between the date of birth and the reference date, both possible → candidates; a year alone or a month and year ("1977", "1996") → partial date, never a made-up day;
    - provenance from the annotations: "lt. Pat.", "laut Patient", "selon patient" → patient-reported; "recopié", "nachgetragen", "Abschrift" → transcribed; otherwise documented. Shown and editable in the review list;
    - product → `brands.yaml` (fuzzy match with a threshold), section header as a cross-check; disagreement → uncertain;
    - sanity checks: date before birth or after the reference date, sticker expiry before the vaccination date, duplicate rows, impossible dose order → uncertain, with the reason.
-4. **Review.** Editable list grouped by vaccine, uncertain rows highlighted with their reason, page thumbnail with zoom. Status per vaccine (Part B) comes from `/api/evaluate`, refreshed after each edit. The confirmed list becomes `Case.history`.
+4. **Review.** Editable list grouped by vaccine, uncertain rows marked with their reason (status style, provenance as plain text), page thumbnail with zoom. A row without a usable date reads "Datum eintragen" with what was read and an "Eintragen" button; the list counts the values still to enter. The edit form has the masked date field (§6) and a dose number field. Status per vaccine (Part B) comes from `/api/evaluate`, refreshed after each edit. The confirmed list becomes `Case.history`.
 
 ## 6. Pharmacist and patient screens
 
-1. **Visit**: first form (10 questions) with the booklet upload on the same screen. Settings: interface language, pharmacy canton, reference date (demo override).
-2. **Booklet review**: only when photos were added.
-3. **Follow-ups**: one screen, live.
-4. **Results**: one row per vaccine, read left to right: due or not (or "not yet, from <date>") → vaccine → allowed here or doctor → why. Expanding a row shows sources (exact quote, document, page, version, date), warnings and "Show calculation" (dT, TBE, then shingles and COVID-19).
-5. **Patient explainer**: own language picker; short neutral text from `/api/explainer` (templates, no model); print stylesheet for PDF; .ics for the next dose, made in the browser.
+1. **Visit**: first form (10 questions) with the booklet upload box (QR code + drop zone) on the same screen. The birth date is a text field with a DD.MM.YYYY mask and a calendar popover; it commits on blur, Enter or 8 digits and updates only the age line, so slow typing never resets it. Radios and checkboxes respond on their whole row. Settings: interface language, pharmacy canton, reference date (demo override), and the handout's sender (pharmacy name, address, phone, website; advisor name and role; memory only).
+2. **Booklet review**: only when photos were added (§5 step 4).
+3. **Follow-ups**: one screen, live, as **one compact table**. The question stem is shown once; each fact is a row with a short label, inline yes / no / don't know radios, the vaccines it affects and the official list. The full question stays as the row's accessible description. Entry date questions use the same row layout.
+4. **Results**: one row per vaccine with two separate columns: **Due?** (status and next dose, or "not yet, from <date>") and **Here today?** (the verdict), so a due dose with an open verdict no longer reads as a contradiction. Then vaccine and why. A `dont-know` verdict reads "Open: <deciding fact or entry>" (§4). Expanding a row shows what to clarify first (if open), sources (exact quote, document, page, version, date), warnings and "Show calculation" (dT, TBE, then shingles and COVID-19).
+5. **Patient explainer**: own language picker; text from `/api/explainer` (templates, no model). Only vaccines that are due and recommended are shown (give here, postpone, doctor), each with exactly four rows: **Benefit, Risks, Worth it?** (as the official recommendation states it) and **Process** (with the case's own date). Every row has its own source line (document and page), from a fixed per-vaccine table of citation ids (`CITES` in `render/explainer.py`). Later doses are listed with an .ics file each, made in the browser. Where, cost and what to bring are left to the pharmacist and the handout.
+6. **A4 handout**: "PDF erstellen" posts the case to `/api/handout`, opens the result in a new tab and opens the print dialog once the fonts have loaded ("Save as PDF"); no Chromium is needed on the server. If a page overflows A4, the pharmacist is told. The handout (template in `pdf-design/`, designed once; the backend only fills its data) has: page 1 with a lead sentence and every vaccine sorted by urgency in five statuses (due, to clarify, optional, up to date, not needed, shown by shape and word, never colour alone); question-headed detail blocks (Why for you? How does it work? What can happen? What does it cost?) whose answers keep their citation ids; a timeline; every booklet entry as read, uncertain ones flagged; sources with dates, including the canton; a signature line. The sender is the pharmacy, never a manufacturer or the federal government. Engine → handout status: verdict give-here, postpone or doctor → due; pending, dont-know or info-missing → to clarify; on-request → optional; not-recommended or outside-scope → not needed; otherwise up to date. When the booklet record does not fit beside the last detail block, the closing sections start their own page (B1 on 05.12.2026: 3 pages, as the reference).
 
 ### 6.1 Design guidelines (decided 05.12.2026)
 
@@ -210,9 +252,10 @@ How they map to our screens:
 | Screen part | Rule |
 |---|---|
 | First form and follow-ups | NHS question pages and radios: a fieldset per question, the question as legend, no pre-selected answer; options "Yes", "No", then a divider "or" and "I don't know". Buttons say what happens ("Continue", "Show results"). Swiss form styling. We keep the grouped form from requirements 1.3 rather than one question per page: pharmacists are expert, repeat users and the 30-second target rules out page-by-page; the NHS manual allows grouping in that case, with a statement heading. |
+| Follow-ups (as built) | One compact table instead of a fieldset per question: stem once, one row per fact with a short label and inline Yes / No / I don't know radios; the full question is the row's accessible description. Chosen for speed at the counter. |
 | Booklet review | NHS "check answers": a summary list grouped by vaccine, a "Change" link per row whose hidden text names the entry. Uncertain rows carry the reason beside the value. |
 | Errors | NHS error summary at the top ("There is a problem", "Error:" at the start of the page title), each error linked to its field and repeated beside it. |
-| Results | Swiss table, one row per vaccine; status as a Swiss badge (tag) with text, never colour alone. |
+| Results | Swiss table, one row per vaccine. Status as built: one `.status` style everywhere (bold text with a coloured left rule) instead of badges or pills, never colour alone, no emoji. Requested and live-vaccine notes are plain small text. |
 | "Doctor needed" | NHS non-urgent care card pattern ("Speak to a doctor if:" + reasons), Swiss styling. No diagnosis wording. |
 | Warnings (old cantonal source, uncertain entry, conflicting sources) | NHS warning callout: short heading prefixed with hidden "Important:", at most 2 per page; more warnings go into the row's expanded details. |
 | Sources and Show calculation | Swiss accordion inside the row. |
@@ -226,14 +269,20 @@ Not used, by licence or because it would impersonate an official service:
 - no Swiss federal logo, coat of arms, wordmark or favicon (excluded from the Swiss design system's MIT licence), and no federal name in the header; the app shows its own name and "Prototype, not an official service";
 - no NHS logo, name or NHS blue as branding, no Frutiger (its free licence covers NHS organisations in England only).
 
-Technically: the Swiss design system ships Vue components, Tailwind config and CSS (released on GitHub, no npm package confirmed), and NHS.UK frontend (`nhsuk-frontend`) ships Nunjucks macros and CSS, with no official React components. So the React app uses the Swiss CSS build (or its Tailwind config) and re-creates the few components it needs as small React components with the Swiss HTML structure. The NHS patterns are rebuilt on that markup; `nhsuk-frontend` CSS is not loaded, so the two styles never clash.
+Technically: the Swiss design system ships Vue components, Tailwind config and CSS (released on GitHub, no npm package confirmed), and NHS.UK frontend (`nhsuk-frontend`) ships Nunjucks macros and CSS, with no official React components. The frontend as built is plain HTML, CSS and JavaScript (`frontend/`), which re-creates the few components it needs with the Swiss HTML structure. The NHS patterns are rebuilt on that markup; `nhsuk-frontend` CSS is not loaded, so the two styles never clash.
+
+The A4 handout has its own print design (`pdf-design/README.md`): Swiss grid with a narrow label column, one typeface (Source Sans 3, OFL, served from `/handout-fonts`), one accent (petrol `#0b4f6c`, for "due" and the action only), 10.5 pt body, "Sie" form, no Swiss cross, federal identity, pharma logo or brand names except where transcribed from the booklet. The layout is fixed; if a block overflows, the text in the catalog is shortened, never the type.
 
 ## 7. Privacy
 
 - No database, no accounts, no localStorage of patient data; closing the tab ends the visit.
-- The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration only, never bodies; uvicorn's access log is configured accordingly.
+- The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration only, never bodies (the path holds an upload session id, never its token); uvicorn's access log is configured accordingly. Every response is `Cache-Control: no-store`.
+- Phone photos (team requirement: never usable elsewhere, fully deleted after the consultation): never on disk or in a log; on the server only until the laptop fetched them (read once), and never longer than about 15 min 30 s after the QR code was created (15-minute TTL plus the 30 s sweep, which runs even when no request comes in). Stopping the server drops every session. Each link is single-session with a 256-bit secret. Python frees but does not overwrite released memory: stop the server and the tunnel after a demo.
 - Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system, and only to the vision model. In production: a provider agreement with zero data retention and Swiss/EU processing, or an on-premise model behind the same booklet reader. Backend hosted in Switzerland.
-- Hackathon: fictional data pack only.
+- Where the prototype does **not** meet the requirement yet: Anthropic keeps API inputs for a limited period unless there is a zero-data-retention agreement (not verified against current terms; the refusal fallback may re-run a request on another Claude model); Cloudflare decrypts tunnel traffic at its edge; an older iPhone that cannot decode a photo sends the original with its EXIF data; a photo lost on the way is not retried and no warning is shown.
+- The tunnel address is public and the app has no login: anyone with it can send photos to be read on our API key. Use a separate key with a spending limit for demos and do not post the address.
+- API key: in the environment or a git-ignored `.env` on the computer that runs the server; never in the frontend, git or Cloudflare (except as a Worker secret for Containers).
+- Hackathon: fictional data pack only, until the retention question is settled.
 
 ## 8. Speed budget (to be measured on B1–B5)
 
@@ -243,8 +292,9 @@ Technically: the Swiss design system ships Vue components, Tailwind config and C
 | Evaluate 8 vaccines with probing (server time) | < 50 ms |
 | Follow-up click → updated questions and results (round trip) | < 150 ms |
 | Submission → answer, booklet included | ≤ 30 s, hard limit 60 s |
+| Phone photo uploaded → on the laptop → gone from the server (through the tunnel) | measured 0.7–0.9 s |
 
-If reading is too slow: lower effort, split double pages into halves, or a faster model (team decision, measured first).
+The reader now runs at high effort with a 180 s timeout, chosen for accuracy; that timeout is above the 60 s hard limit, and reading time at high effort has not been measured on B1–B5 yet. If reading is too slow: lower effort, split double pages into halves, or a faster model (team decision, measured first).
 
 ## 9. Testing
 
@@ -252,11 +302,15 @@ All with pytest, run in CI on every push.
 
 - **Unit**: age boundaries (day before the 65th birthday), interval maths (29 February), each rule type.
 - **Golden cases**: B1–B5 with expected results written by the team from the documents, plus about 20 edge cases (under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever). Also one case per review fix: a gate on a vaccine with nothing due (B1 with fever: dT stays "nothing due"); a series in progress (B2: shingles dose 2 from 15.12.2026 → "not yet"); year-only dates (B2 1977, B3 1968, B4 1996); a patient-reported dose (B3 "lt. Pat." → only 2 documented dT doses); last dT dose before 16 (B5); "follow-up doses only" with a first dose (→ doctor) and with a later dose (B5 dT booster in VD → allowed). Starting table: design-review.md §5.1.
-- **Invariants** (property tests): nothing due never gives doctor, postpone or I don't know; under 16 always gives doctor; a T-only dose counts toward dT.
+- **Invariants** (property tests): nothing due never gives doctor, postpone or I don't know; under 16 always gives doctor; a T-only dose counts toward dT; every `dont-know` result names what decides it, in all four languages.
+- **Booklet normaliser**: an uncertain date or dose number is left empty and flagged, never used as candidates.
+- **Upload sessions** (`test_upload.py`): full phone flow and delete; read once (second fetch → 410); the sweep expires a session with no request; shutdown drops all sessions; expiry; wrong token, type and limits; QR code; phone page.
+- **Handout** (`test_handout.py`): B1 on 05.12.2026 has the reference's pages, sections and order; French texts; the API returns the page count.
+- **.env loader** (`test_envfile.py`).
 - **Citations**: every quote found in its PDF; every fired rule has a citation.
 - **Languages**: the engine has no language input; a test renders every reason code in DE and FR.
 - **Booklet reader eval**: hand-labelled B1–B5 entries; measure exact-match rate and "uncertain instead of wrong" rate. A confidently wrong date is the failure that counts.
-- **API contract**: CI regenerates the TypeScript types from the OpenAPI schema; the frontend type check fails if the two drift.
+- **API contract**: `test_api.py` calls the endpoints; the plain-JavaScript frontend has no generated types.
 
 ## 10. Repository layout
 
@@ -268,16 +322,24 @@ backend/
   navigator/
     engine/                   models, age, intervals, rule types, pipeline, probe (no web imports)
     booklet/                  model call, prompt, schema, normaliser
-    render/                   message catalogs → text, patient explainer
+    render/                   message catalogs → text, open items, patient explainer;
+                              handout.py (case → handout data), pdfdesign.py (loads pdf-design/render.py by path)
     knowledge/                compile, verify citations, load bundle
-    api.py                    FastAPI app, serves the built frontend
-  tests/                      unit, golden (B1–B5 + edge cases as YAML), citations, i18n, booklet eval
-frontend/                     React + Vite + TypeScript; src/api/types.ts generated from OpenAPI
+    upload.py                 phone upload sessions (memory only, read once, 15 min, 30 s sweep)
+    envfile.py                reads .env into the environment
+    api.py                    FastAPI app, serves the frontend, phone page and handout fonts
+  tests/                      unit, golden (B1–B5 + edge cases as YAML), citations, i18n, booklet, upload, handout
+frontend/                     plain HTML/CSS/JS: index.html + app.js (pharmacist), m.html + m.js (phone)
+pdf-design/                   A4 handout: templates/impfstatus.html.j2, render.py, fonts (OFL), sample case, reference PDF
+docs/                         explainer pages, phone-upload-and-tunnel.md (details and decision log)
+Dockerfile                    python:3.11-slim, one uvicorn worker on 8080
+wrangler.jsonc, deploy/       Cloudflare Containers: a Worker forwarding to one container (prepared, not deployed)
+.env.example                  ANTHROPIC_API_KEY, optional PUBLIC_BASE_URL
 ```
 
 ## 11. Build order
 
-Four workstreams can start at once: **K** knowledge coding (the biggest manual job), **E** engine (Python), **B** booklet reader (Python), **U** frontend and explainer (React).
+Four workstreams can start at once: **K** knowledge coding (the biggest manual job), **E** engine (Python), **B** booklet reader (Python), **U** frontend and explainer (planned in React; built in plain JavaScript).
 
 0. Skeleton: FastAPI app with `/api/meta`, Vite frontend, generated types, one container. (E, U, first hour)
 1. Vertical slice: dT and TBE end to end (rules + citations + engine + results row + Show calculation) with golden tests. (K, E, U)
@@ -289,7 +351,13 @@ Four workstreams can start at once: **K** knowledge coding (the biggest manual j
 
 ## 12. Open questions added by this design
 
-- Frontend: React + Vite (assumed). Server-rendered pages (Jinja + HTMX) would keep the team in Python only, at the cost of a less fluid follow-up screen. The Swiss design system's own components are Vue (§6.1); a Vue + Vite frontend could use them directly instead of re-creating them in React.
+- Frontend: settled by the build. It is plain HTML, CSS and JavaScript served by FastAPI, not React + Vite as first assumed.
+- Anthropic data retention: a zero-data-retention agreement, or another way to read booklets, before any real booklet is photographed (docs/phone-upload-and-tunnel.md D12).
+- Access protection for the public address (login or Cloudflare Access) for anything beyond a demo; the quick tunnel's address changes at every start.
+- Hosting beyond the demo: on-premise per pharmacy (pharmacy Wi-Fi or a named tunnel) or a central Swiss/EU server; either needs data processing agreements. "Backend hosted in Switzerland" (§7) is not met by the tunnel or Cloudflare Containers.
+- Phone photos: warn when one is lost on the way (needs texts in four languages and a bundle rebuild); decide whether the older-iOS fallback may send EXIF data or should refuse; test on real iOS and Android phones.
+- Reader: measure reading time at high effort on B1–B5 against the 60 s limit; `reader_configured()` reports "not configured" after a plain `ant auth login` although the SDK would find the credentials.
+- Knowledge bundle: `test_bundle_is_current` fails until `python -m navigator.knowledge.compile` is run (it changes the rules data, so the team decides).
 - §6.1 values not yet checked in the Swiss Storybook: breakpoints, spacing scale, status (success/warning/error) colours, and whether it states an accessibility level (eCH-0059). Read them before building the first screen.
 - dT, last dose given before age 16 (B5: at 11): the design proposes the next booster at age 25 (D01 p.14). Confirm.
 - Patient-reported and transcribed doses (B3 "lt. Pat.", B2 "recopié"): do they count toward basic immunisation? Until answered they don't; they are shown, and the basic-immunisation question is asked (D01 p.21: undocumented earlier doses → antibody check or treat as unvaccinated).
