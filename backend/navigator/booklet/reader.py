@@ -86,6 +86,15 @@ def reader_configured() -> bool:
 
 
 def read_page(image: bytes, media_type: str = "image/jpeg") -> RawPage:
+    text = ask_claude(image, media_type, PROMPT, SCHEMA)
+    try:
+        return RawPage.model_validate(json.loads(text))
+    except (ValueError, TypeError) as e:
+        raise ReaderUnavailable("the booklet reader returned an unreadable answer") from e
+
+
+def ask_claude(image: bytes, media_type: str, prompt: str, schema: dict) -> str:
+    """One photo + one prompt -> JSON text that matches the schema (structured output)."""
     try:
         import anthropic
     except ImportError as e:  # pragma: no cover
@@ -99,32 +108,29 @@ def read_page(image: bytes, media_type: str = "image/jpeg") -> RawPage:
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             # High effort: reading every digit right matters more than speed here.
-            output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": "high", "format": {"type": "json_schema", "schema": schema}},
             messages=[{
                 "role": "user",
                 "content": [
                     {"type": "image", "source": {"type": "base64", "media_type": media_type,
                                                  "data": base64.standard_b64encode(image).decode("ascii")}},
-                    {"type": "text", "text": PROMPT},
+                    {"type": "text", "text": prompt},
                 ],
             }],
         )
     except anthropic.AuthenticationError as e:
-        raise ReaderUnavailable("no valid credentials for the booklet reader") from e
+        raise ReaderUnavailable("no valid credentials for the reader") from e
     except anthropic.RateLimitError as e:
-        raise ReaderUnavailable("the booklet reader is busy, try again or enter the doses by hand") from e
+        raise ReaderUnavailable("the reader is busy, try again or enter the answers by hand") from e
     except anthropic.APIStatusError as e:
-        raise ReaderUnavailable(f"the booklet reader returned an error ({e.status_code})") from e
+        raise ReaderUnavailable(f"the reader returned an error ({e.status_code})") from e
     except anthropic.APIConnectionError as e:
-        raise ReaderUnavailable("the booklet reader could not be reached") from e
+        raise ReaderUnavailable("the reader could not be reached") from e
     if response.stop_reason == "refusal":
-        raise ReaderUnavailable("the booklet reader declined this image")
+        raise ReaderUnavailable("the reader declined this image")
     if response.stop_reason == "max_tokens":
-        raise ReaderUnavailable("the page had too many rows to read at once")
+        raise ReaderUnavailable("the page had too much to read at once")
     text = next((b.text for b in response.content if b.type == "text"), None)
     if not text:
-        raise ReaderUnavailable("the booklet reader returned no transcription")
-    try:
-        return RawPage.model_validate(json.loads(text))
-    except (ValueError, TypeError) as e:
-        raise ReaderUnavailable("the booklet reader returned an unreadable answer") from e
+        raise ReaderUnavailable("the reader returned no answer")
+    return text

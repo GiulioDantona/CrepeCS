@@ -24,6 +24,12 @@ const S = {
   evaluation: null,
   evalSeq: 0,
   explainerLang: null,
+  // Follow-up questions of this visit, in the order the server first showed them. The server
+  // returns only unanswered ones; keeping them here lets answered rows stay in place.
+  fu: { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {} },
+  openCalc: new Set(),        // vaccines whose calculation panel is open
+  intakeLang: null,           // language of the paper questionnaire to print
+  intake: null,               // { status: "reading" | "done" | "error", result, error }
 };
 
 // ------------------------------------------------------------------ helpers
@@ -345,6 +351,7 @@ function render() {
   renderErrors();
   const app = document.getElementById("app");
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
+  if (S.step === "assess") lockFollowupWidths();
   if (focusId) {
     const el = document.getElementById(focusId);
     if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]); }
@@ -405,7 +412,8 @@ function renderVisit() {
   const form = h("form", { class: "form", novalidate: true, onsubmit: (e) => { e.preventDefault(); submitVisit(); } });
 
   form.append(h("h1", { class: "h1" }, t("ui.visit_title")),
-    h("p", { class: "lead" }, t("ui.visit_lead")));
+    h("p", { class: "lead" }, t("ui.visit_lead")),
+    intakeBox());
 
   // 1 date of birth: typed text is kept in v.dobText, the ISO date in v.dob
   const dobMsg = dobErrorText();
@@ -462,6 +470,113 @@ function renderVisit() {
   }
   form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary" }, t("ui.continue"))));
   return form;
+}
+
+// The paper questionnaire (intake-form.html): print it in the patient's language, show the QR
+// poster, or read a filled one with Claude. Only values Claude read with certainty are filled
+// in, and only into empty fields; everything else is listed for the pharmacist to check.
+const INTAKE_LANGS = [["de", "Deutsch"], ["fr", "Français"], ["it", "Italiano"], ["en", "English"]];
+
+function intakeHref(lang) {
+  return `/intake-form.html?lang=${lang}&print=1`;
+}
+
+function intakeBox() {
+  const lang = S.intakeLang || (INTAKE_LANGS.some(([l]) => l === S.lang) ? S.lang : "de");
+  const print = h("a", { class: "btn btn--secondary", id: "intake-print", href: intakeHref(lang), target: "_blank", rel: "noopener" },
+    t("ui.intake_print"));
+  const sel = h("select", { id: "intake-lang", class: "select", onchange: (e) => { S.intakeLang = e.target.value; print.href = intakeHref(e.target.value); } },
+    INTAKE_LANGS.map(([l, name]) => h("option", { value: l, lang: l, selected: l === lang }, name)));
+  const file = h("input", { type: "file", id: "intake-file", class: "visually-hidden", accept: "image/*",
+    disabled: !S.meta.reader_available || (S.intake && S.intake.status === "reading"),
+    onchange: (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readIntake(f); } });
+  return h("section", { class: "intake-box", "aria-labelledby": "intake-title" },
+    h("h2", { class: "h3 intake-box__title", id: "intake-title" }, t("ui.intake_title")),
+    h("p", { class: "hint" }, t("ui.intake_hint")),
+    h("div", { class: "intake-box__row" },
+      h("label", { for: "intake-lang", class: "visually-hidden" }, t("ui.intake_lang")),
+      sel, print,
+      h("a", { class: "btn btn--link", href: "/intake-qr.html", target: "_blank", rel: "noopener" }, t("ui.intake_qr"))),
+    h("div", { class: "intake-box__row" },
+      file,
+      h("label", { for: "intake-file", class: "btn btn--secondary intake-box__upload" + (file.disabled ? " is-disabled" : "") },
+        S.intake && S.intake.status === "reading" ? t("ui.intake_reading") : t("ui.intake_upload")),
+      S.meta.reader_available ? h("span", { class: "small muted" }, t("ui.intake_upload_hint")) :
+        h("span", { class: "small muted" }, t("ui.intake_reader_off"))),
+    h("div", { id: "intake-result", "aria-live": "polite" }, renderIntakeResult()));
+}
+
+async function readIntake(file) {
+  S.intake = { status: "reading" };
+  render();
+  const fd = new FormData();
+  fd.append("image", file, file.name || "questionnaire.jpg");
+  fd.append("reference_date", S.ref);
+  try {
+    const res = await api("/api/read-intake", fd);
+    S.intake = { status: "done", result: applyIntake(res) };
+  } catch (e) {
+    S.intake = { status: "error", error: e.data && e.data.detail ? e.data.detail : e.message };
+  }
+  render();
+  const box = document.getElementById("intake-result");
+  if (box) box.scrollIntoView({ block: "nearest" });
+}
+
+// Fill empty fields only. A field the pharmacist already answered differently is not changed
+// and is listed under "check".
+function applyIntake(res) {
+  const v = S.visit;
+  const f = res.fill || {};
+  const filled = [];
+  const check = (res.check || []).map((c) => ({ field: c.field, as_read: c.as_read }));
+  const differs = (field) => check.push({ field, as_read: "", differs: true });
+  if (f.dob) {
+    if (!v.dob) { commitDob(fmtDate(f.dob)); filled.push("dob"); }
+    else if (v.dob !== f.dob) differs("dob");
+  }
+  if (f.canton) {
+    // The visit starts with the pharmacy's canton from Settings; the sheet's staff line wins over that default.
+    if (v.canton === f.canton) { /* nothing to change */ }
+    else if (!v.canton || v.canton === S.pharmacyCanton) { v.canton = f.canton; filled.push("canton"); }
+    else differs("canton");
+  }
+  for (const [fact, val] of Object.entries(f.facts || {})) {
+    if (!v.facts[fact]) { v.facts[fact] = val; filled.push(`facts.${fact}`); S.errors = S.errors.filter((e) => e.field !== `f-${fact}`); }
+    else if (v.facts[fact] !== val) differs(`facts.${fact}`);
+  }
+  for (const vid of f.requested || []) {
+    if (!v.requested.includes(vid)) { v.requested = [...v.requested, vid]; filled.push(`requested.${vid}`); }
+  }
+  if (f.explainer_lang) { S.explainerLang = f.explainer_lang; filled.push("explainer_lang"); }
+  return { filled, check, blank: res.blank || [], booklet: f.booklet || null, other: f.other_text || "", checkAll: !!f.check_all };
+}
+
+function intakeFieldName(field) {
+  const [kind, id] = field.split(".");
+  if (kind === "facts") return t(`fact.${id}`);
+  if (kind === "requested") return t("ui.intake_f_requested", { name: t(`vaccine.${id}`) });
+  return t(`ui.intake_f_${kind}`);
+}
+
+function renderIntakeResult() {
+  const st = S.intake;
+  if (!st || st.status === "reading") return null;
+  if (st.status === "error") return h("p", { class: "callout callout--warning" }, t("ui.intake_error", { detail: st.error || "" }));
+  const r = st.result;
+  const items = [];
+  items.push(h("p", {}, h("strong", {}, t("ui.intake_filled", { n: r.filled.length })), " ",
+    r.filled.map(intakeFieldName).join(", ") || "–"));
+  if (r.check.length) {
+    items.push(h("p", { class: "flag-text" }, h("strong", {}, t("ui.intake_check")), " "),
+      h("ul", { class: "warn-list" }, r.check.map((c) => h("li", {}, intakeFieldName(c.field),
+        c.differs ? ` – ${t("ui.intake_differs")}` : c.as_read ? ` – ${t("ui.intake_as_read", { value: c.as_read })}` : ""))));
+  }
+  if (r.blank.length) items.push(h("p", { class: "small" }, h("strong", {}, t("ui.intake_blank")), " ", r.blank.map(intakeFieldName).join(", ")));
+  if (r.booklet) items.push(h("p", { class: "small" }, t(`ui.intake_booklet_${r.booklet}`)));
+  if (r.checkAll) items.push(h("p", { class: "small" }, t("ui.intake_check_all")));
+  if (r.other) items.push(h("p", { class: "small" }, t("ui.intake_other", { text: r.other })));
+  return h("div", { class: "callout " + (r.check.length ? "callout--warning" : "callout--info") }, items);
 }
 
 function dobErrorText() {
@@ -806,13 +921,17 @@ function renderReview() {
   return wrap;
 }
 
-// One status style everywhere: bold text with a coloured left rule (the text always carries the meaning).
+// One status style everywhere: bold text with a left rule, in the palette only. Red marks what
+// needs action today; dark marks what needs a person to decide; grey is the rest. The text always
+// carries the meaning, the colour only helps scanning.
 const STATUS_TONE = {
-  "up-to-date": "ok", due: "open", "booster-due": "open", "catch-up": "open", "info-missing": "open",
-  "series-in-progress": "info", "on-request": "info", "not-recommended": "neutral", "outside-scope": "neutral",
+  due: "red", "booster-due": "red", "catch-up": "red", "info-missing": "red",
+  "up-to-date": "neutral", "series-in-progress": "neutral", "on-request": "neutral",
+  "not-recommended": "neutral", "outside-scope": "neutral",
 };
 const VERDICT_TONE = {
-  "give-here": "ok", doctor: "info", postpone: "postpone", pending: "open", "dont-know": "open",
+  "give-here": "red",
+  doctor: "dark", postpone: "dark", "dont-know": "dark", pending: "dark",
   "not-yet": "neutral", "nothing-due": "neutral",
 };
 
@@ -920,6 +1039,7 @@ function evaluateNow() {
       if (seq !== S.evalSeq) return;
       S.evaluation = ev;
       S.evalError = null;
+      trackQuestions(ev);
     } catch (e) {
       S.evalError = e.message;
     }
@@ -941,16 +1061,9 @@ function renderAssess() {
 
   for (const w of ev.general_warnings.slice(0, 2)) wrap.append(warningCallout(w.text));
 
-  // follow-up questions
-  if (ev.questions.length) {
-    const qs = h("section", { class: "followups", "aria-labelledby": "fu-title" },
-      h("h2", { class: "h2", id: "fu-title" }, t("ui.followups_title")),
-      h("p", { class: "hint" }, t("ui.followups_hint")));
-    const facts = ev.questions.filter((q) => q.kind !== "entry");
-    const entries = ev.questions.filter((q) => q.kind === "entry");
-    if (facts.length) qs.append(questionTable(t("ui.fu_stem"), facts.map(renderFactQuestion)));
-    if (entries.length) qs.append(questionTable(t("ui.fu_entry_stem"), entries.map(renderEntryQuestion)));
-    wrap.append(qs);
+  // follow-up questions: every question shown in this visit stays in its row
+  if (S.fu.seen.length) {
+    wrap.append(renderFollowups(ev));
   } else {
     wrap.append(h("p", { class: "callout callout--info" }, t("ui.no_followups")));
   }
@@ -988,15 +1101,113 @@ function warningCallout(text) {
   return h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), text);
 }
 
+// Remember every question the server has shown in this visit. New ones go to the bottom,
+// so answering never moves a row above the mouse. When the last one is answered, the
+// section folds into its bar.
+function trackQuestions(ev) {
+  const seen = S.fu.seen;
+  for (const q of ev.questions) {
+    const i = seen.findIndex((x) => x.id === q.id);
+    if (i >= 0) seen[i] = q; else seen.push(q);
+  }
+  const open = new Set(ev.questions.map((q) => q.id));
+  const allDone = seen.length > 0 && seen.every((q) => !open.has(q.id));
+  if (allDone && !S.fu.wasAllDone) { S.fu.collapsed = true; S.fu.hidden = seen.map((q) => q.id); }
+  if (!allDone && S.fu.wasAllDone) { S.fu.collapsed = false; S.fu.hidden = []; }
+  S.fu.wasAllDone = allDone;
+}
+
+// open: the server still asks it; answered: the pharmacist answered it; moot: no longer
+// needed because of another answer (kept in place, greyed, so nothing below moves).
+function questionState(q, open) {
+  if (open.has(q.id)) return "open";
+  if (q.kind === "entry") {
+    const d = S.doses.find((x) => x.id === q.dose_id);
+    const chosen = d && d.date.kind === "exact" && q.options.includes(d.date.date);
+    return chosen || S.visit.facts[q.id] === "unknown" ? "answered" : "moot";
+  }
+  return S.visit.facts[q.id] ? "answered" : "moot";
+}
+
+function renderFollowups(ev) {
+  const open = new Set(ev.questions.map((q) => q.id));
+  const state = new Map(S.fu.seen.map((q) => [q.id, questionState(q, open)]));
+  const done = S.fu.seen.filter((q) => state.get(q.id) !== "open").length;
+  const allDone = done === S.fu.seen.length;
+  const folded = S.fu.collapsed;
+  // The bar is there from the start (disabled until something is answered), so its
+  // appearance never pushes the rows down.
+  const bar = h("button", { type: "button", class: "fu-bar", "aria-expanded": String(!folded), "aria-controls": "fu-body",
+    disabled: !done,
+    onclick: () => {
+      S.fu.collapsed = !S.fu.collapsed;
+      // Folding hides the rows answered so far; rows answered later stay until the next fold.
+      S.fu.hidden = S.fu.collapsed ? S.fu.seen.filter((q) => state.get(q.id) !== "open").map((q) => q.id) : [];
+      render();
+    } },
+  h("span", { class: "fu-bar__arrow", "aria-hidden": "true" }, folded ? "▸" : "▾"),
+  " ", t(allDone ? "ui.fu_all_answered" : "ui.fu_answered", { n: done }));
+  const rowFor = (q) => {
+    const row = q.kind === "entry" ? renderEntryQuestion(q) : renderFactQuestion(q);
+    const st = state.get(q.id);
+    if (st !== "open") row.classList.add("fu-row--done");
+    if (st === "moot") {
+      row.classList.add("fu-row--moot");
+      row.querySelector(".fu-table__affects").textContent = t("ui.fu_not_needed");
+    }
+    if (folded && S.fu.hidden.includes(q.id)) row.hidden = true;
+    return row;
+  };
+  // Questions in the order they were first shown; a change of kind starts a new table, so a
+  // new question always lands at the very bottom.
+  const tables = [];
+  for (const q of S.fu.seen) {
+    const kind = q.kind === "entry" ? "entries" : "facts";
+    if (!tables.length || tables[tables.length - 1].kind !== kind) tables.push({ kind, rows: [] });
+    tables[tables.length - 1].rows.push(rowFor(q));
+  }
+  const body = h("div", { id: "fu-body", hidden: folded && allDone },
+    h("p", { class: "hint" }, t("ui.followups_hint")),
+    tables.map((x) => questionTable(x.kind, t(x.kind === "entries" ? "ui.fu_entry_stem" : "ui.fu_stem"), x.rows)));
+  return h("section", { class: "followups", "aria-labelledby": "fu-title" },
+    h("h2", { class: "h2", id: "fu-title" }, t("ui.followups_title")), bar, body);
+}
+
+// Column widths are measured once on the first render (so they fit the screen), then locked
+// with table-layout: fixed, so answering never re-flows the table. A resize measures again.
+function lockFollowupWidths() {
+  for (const table of document.querySelectorAll(".fu-table:not(.is-locked)")) {
+    const row = [...table.tBodies[0].rows].find((r) => !r.hidden);
+    if (!row) continue;
+    const widths = [...row.cells].map((c) => c.getBoundingClientRect().width);
+    if (widths.some((w) => w <= 0)) continue;
+    S.fu.widths[table.dataset.kind] = widths;
+    applyWidths(table, widths);
+  }
+}
+
+function applyWidths(table, widths) {
+  table.insertBefore(h("colgroup", {}, widths.map((w) => h("col", { style: `width:${Math.round(w)}px` }))), table.tHead);
+  table.classList.add("is-locked");
+}
+
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { S.fu.widths = {}; if (S.step === "assess") render(); }, 200);
+});
+
 // Follow-ups as one compact table: the question stem once, then one row per fact with a
 // short label. The full question stays the accessible description of each row.
-function questionTable(stem, rows) {
-  return h("div", { class: "table-wrap" }, h("table", { class: "fu-table" },
+function questionTable(kind, stem, rows) {
+  const table = h("table", { class: "fu-table", "data-kind": kind },
     h("caption", { class: "fu-table__stem" }, stem),
     h("thead", { class: "visually-hidden" }, h("tr", {},
       h("th", { scope: "col" }, t("ui.fu_col_question")), h("th", { scope: "col" }, t("ui.fu_col_answer")),
       h("th", { scope: "col" }, t("ui.fu_col_affects")), h("th", { scope: "col" }, t("ui.fu_col_list")))),
-    h("tbody", {}, rows)));
+    h("tbody", {}, rows));
+  if (S.fu.widths[kind]) applyWidths(table, S.fu.widths[kind]);
+  return h("div", { class: "table-wrap" }, table);
 }
 
 function questionRow(id, label, fullText, hint, radios, affects, list) {
@@ -1006,7 +1217,7 @@ function questionRow(id, label, fullText, hint, radios, affects, list) {
       h("span", { class: "visually-hidden", id: `${id}-desc` }, fullText),
       hint ? h("span", { class: "small muted fu-table__hint" }, hint) : null),
     h("td", {}, h("div", { class: "radios radios--inline", role: "radiogroup", "aria-labelledby": `${id}-label`, "aria-describedby": `${id}-desc` }, radios)),
-    h("td", { class: "small muted" }, affects),
+    h("td", { class: "small muted fu-table__affects" }, affects),
     h("td", {}, list || ""));
 }
 
@@ -1029,6 +1240,7 @@ function renderEntryQuestion(q) {
   const d = S.doses.find((x) => x.id === q.dose_id);
   const name = `entry-${q.dose_id}`;
   const opts = q.options.map((iso, i) => choice("radio", { id: `${name}-${i}`, name,
+    checked: !!d && d.date.kind === "exact" && d.date.date === iso,
     onchange: () => { d.date = { kind: "exact", date: iso }; d.flags = []; evaluateNow(); } }, fmtDate(iso)));
   opts.push(choice("radio", { id: `${name}-u`, name, checked: S.visit.facts[q.id] === "unknown", onchange: () => setFact(q.id, "unknown") }, t("tri.unknown")));
   const asRead = t("ui.entry_as_read", { product: d ? d.product_as_read || "" : "", date: d ? doseDateText(d.date) : "" });
@@ -1048,7 +1260,7 @@ function renderResultRows(r) {
     onclick: (e) => { const det = document.getElementById(`${id}-details`); det.hidden = !det.hidden; e.currentTarget.setAttribute("aria-expanded", String(!det.hidden)); } },
     t("ui.details"), h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`));
   const main = h("tr", { class: `results__row verdict-${r.verdict}` + (r.requested ? " is-requested" : "") },
-    h("td", {}, h("div", {}, r.text.status), h("div", { class: "small muted" }, r.text.next_dose)),
+    h("td", {}, h("div", {}, r.text.status), dueCell(r)),
     h("td", {}, statusMark(VERDICT_TONE[r.verdict] || "neutral", r.text.verdict)),
     h("th", { scope: "row" }, r.text.vaccine,
       r.text.dose_kind && r.verdict !== "nothing-due" ? h("div", { class: "small muted" }, r.text.dose_kind) : null,
@@ -1057,7 +1269,58 @@ function renderResultRows(r) {
     h("td", {}, r.text.insurance),
     h("td", {}, h("div", {}, why), r.warnings.length ? h("div", { class: "small warn-text" }, t("ui.n_warnings", { n: r.warnings.length })) : null, toggle));
   const det = h("tr", { id: `${id}-details`, class: "results__details", hidden: true }, h("td", { colspan: "6" }, renderDetails(r)));
-  return [main, det];
+  const calc = hasWhy(r) ? h("tr", { id: `${id}-calc`, class: "results__calc", hidden: !S.openCalc.has(r.vaccine) },
+    h("td", { colspan: "6" }, renderCalculation(r))) : null;
+  return [main, calc, det].filter(Boolean);
+}
+
+// "Why is it due on this date?" comes from the engine only: its calculation steps, or else its
+// reason sentences, each with the exact quotes it cites. Nothing is computed here.
+function hasWhy(r) {
+  return !!r.calculation || r.reasons.length > 0;
+}
+
+function dueCell(r) {
+  if (!hasWhy(r)) return h("div", { class: "small muted" }, r.text.next_dose);
+  const open = S.openCalc.has(r.vaccine);
+  return h("button", { type: "button", class: "calc-toggle", "aria-expanded": String(open), "aria-controls": `res-${r.vaccine}-calc`,
+    onclick: (e) => {
+      const row = document.getElementById(`res-${r.vaccine}-calc`);
+      row.hidden = !row.hidden;
+      if (row.hidden) S.openCalc.delete(r.vaccine); else S.openCalc.add(r.vaccine);
+      e.currentTarget.setAttribute("aria-expanded", String(!row.hidden));
+    } },
+  h("span", { class: "calc-toggle__date" }, r.text.next_dose),
+  h("span", { class: "calc-toggle__hint" }, t(r.calculation ? "ui.calc_hint" : "ui.why_hint"),
+    h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`)));
+}
+
+function sourcesFor(r, ids) {
+  const set = new Set(ids);
+  return r.sources.filter((c) => set.has(c.id));
+}
+
+function renderCalculation(r) {
+  const box = h("div", { class: "calc-panel" });
+  const c = r.calculation;
+  if (c) {
+    const label = S.meta.messages[`calc_rule.${c.rule}`] ? t(`calc_rule.${c.rule}`) : t("ui.calc_title");
+    const cites = new Set(c.cite);
+    const why = r.reasons.filter((x) => x.cite.some((id) => cites.has(id)));
+    // Element.append(null) would print "null": drop the empty parts first.
+    box.append(...[h("h3", { class: "h4" }, label),
+      why.length ? h("p", { class: "calc-panel__why" }, why.map((x) => x.text).join(" ")) : null,
+      h("ol", { class: "calc" }, c.text.map((s) => h("li", {}, s))),
+      c.result ? h("p", { class: "calc-panel__result" }, t("ui.calc_result", { date: fmtDate(c.result) })) : null].filter(Boolean));
+    const src = sourcesFor(r, c.cite);
+    if (src.length) box.append(h("h4", { class: "calc-panel__src" }, t("ui.calc_sources")), h("ul", { class: "sources" }, src.map(renderSource)));
+    return box;
+  }
+  box.append(h("h3", { class: "h4" }, t("ui.why_title")));
+  box.append(h("ul", { class: "calc-panel__reasons" }, r.reasons.map((x) => h("li", {},
+    h("p", { class: "calc-panel__why" }, x.text),
+    sourcesFor(r, x.cite).length ? h("ul", { class: "sources" }, sourcesFor(r, x.cite).map(renderSource)) : null))));
+  return box;
 }
 
 function sourceRef(c) {
@@ -1079,11 +1342,6 @@ function renderDetails(r) {
   if (r.reasons.length) box.append(h("h3", { class: "h4" }, t("ui.why")), h("ul", {}, r.reasons.map((x) => h("li", {}, x.text))));
   if (r.warnings.length) box.append(h("h3", { class: "h4" }, t("ui.warnings")), h("ul", { class: "warn-list" }, r.warnings.map((x) => h("li", {}, x.text))));
   box.append(h("p", { class: "small muted" }, t("ui.canton_row", { canton: S.visit.canton, value: r.text.canton_permission })));
-  if (r.calculation) {
-    box.append(h("details", { class: "details" }, h("summary", {}, t("ui.show_calculation")),
-      h("ol", { class: "calc" }, r.calculation.text.map((s) => h("li", {}, s))),
-      h("p", { class: "small muted" }, t("ui.calc_rule", { rule: r.calculation.rule }))));
-  }
   if (r.sources.length) {
     box.append(h("details", { class: "details" }, h("summary", {}, t("ui.sources", { n: r.sources.length })),
       h("ul", { class: "sources" }, r.sources.map(renderSource))));
@@ -1102,9 +1360,12 @@ function renderSource(c) {
 
 function newVisit() {
   S.visit = { dob: "", canton: S.pharmacyCanton, booklet: "", demoId: "B1", requested: [], facts: {} };
+  S.intake = null;
   closeUpload(true);   // deletes any open phone session; a fresh QR code is made for the new visit
   S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
+  S.fu = { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {} };
+  S.openCalc = new Set();
   closeExplainer();
   render();
   window.scrollTo(0, 0);

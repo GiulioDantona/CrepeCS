@@ -138,6 +138,8 @@ class Renderer:
                 cites += x.cite
         for f in r.fired:
             cites += f.cite
+        if r.calculation:   # the quotes behind the calculation are shown with it (display only)
+            cites += r.calculation.cite
         out["sources"] = [self.citation(c) for c in dict.fromkeys(cites) if c in self.kb.citations]
         return out
 
