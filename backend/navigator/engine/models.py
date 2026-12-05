@@ -145,6 +145,19 @@ class Question(BaseModel):
     cite: list[str] = []
 
 
+class PlannedDose(BaseModel):
+    """One dose of the plan: the same rules replayed with the earlier planned doses given."""
+    vaccine: VaccineId
+    date: dt.date                         # the reference date for doses due today
+    latest: dt.date | None = None         # end of the window the source allows (TBE dose 3)
+    where: Literal["here", "doctor"]      # verdict on that date: give-here/postpone -> here
+    step: Literal["series", "booster", "season", "single"]
+    dose_no: int | None = None            # series: dose number ...
+    of: int | None = None                 # ... of this many
+    trigger: Literal["schedule", "age"] = "schedule"   # age: starts with a birthday (RSV at 75)
+    cite: list[str] = []
+
+
 class BonusEntry(BaseModel):
     vaccine: str
     date: DoseDate
@@ -162,3 +175,4 @@ class Evaluation(BaseModel):
     questions: list[Question]
     bonus: list[BonusEntry] = []
     general_warnings: list[Reason] = []
+    plan: list[PlannedDose] = []          # today's doses and the ones after, by date (engine/plan.py)

@@ -27,5 +27,9 @@
   "closing.sources": "Grundlagen",
   "closing.advisor": "Beraten durch",
   "closing.note": "Diese Übersicht unterstützt die Beratung und ersetzt keine ärztliche Abklärung. Bringen Sie Ihren Impfausweis zur nächsten Impfung mit.",
-  "qr": "Digitale Version"
+  "qr": "Digitale Version",
+  "tl.dose": "Dosis {n}/{of}",
+  "tl.booster": "Auffrischung",
+  "tl.until": "bis {date}",
+  "tl.yearly": "{names}: danach jedes Jahr ab {date}"
 }

@@ -27,5 +27,9 @@
   "closing.sources": "Sources",
   "closing.advisor": "Conseil donné par",
   "closing.note": "Ce document accompagne le conseil et ne remplace pas un avis médical. Apportez votre carnet de vaccination lors de votre prochaine vaccination.",
-  "qr": "Version numérique"
+  "qr": "Version numérique",
+  "tl.dose": "dose {n}/{of}",
+  "tl.booster": "rappel",
+  "tl.until": "jusqu'à {date}",
+  "tl.yearly": "{names} : ensuite chaque année dès le {date}"
 }

@@ -528,6 +528,11 @@
   quote: "Per 2026 und bis auf weiteres nicht vergütet sind die RSV-Impfungen für nicht-schwangere Personen."
 
 # ---------------- added for gates and coverage ----------------
+- id: D01-p43-same-day
+  doc: D01
+  page: 43
+  section: "5. a) Zeitlicher Abstand zwischen den Impfungen"
+  quote: "Die gleichzeitige Verabreichung verschiedener Impfstoffe in einem bestimmten Alter ist aus immunologischer Sicht ohne signifikante Erhöhung der Nebenwirkungsrate möglich."
 - id: D01-p43-acute-illness
   doc: D01
   page: 43

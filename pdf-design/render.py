@@ -34,6 +34,7 @@ STATUS_ORDER = ["due", "clarify", "optional", "current", "not_recommended"]
 BLOCK_WEIGHT = {"full": 3, "compact": 1}
 PAGE_CAPACITY = 5
 LAST_PAGE_RESERVE = 1  # timeline + closing need room on the last page
+TIMELINE_MAX_COLS = 5  # more stops wrap into a second timeline row (one more block weight)
 
 
 def load_labels(lang):
@@ -96,6 +97,13 @@ def qr_svg(url):
     return svg.replace('fill="#000000"', 'fill="#15191d"')
 
 
+def timeline_cols(timeline):
+    """Stops per timeline row: at most TIMELINE_MAX_COLS, rows balanced (8 stops -> 4 + 4)."""
+    n = max(len(timeline), 1)
+    rows = -(-n // TIMELINE_MAX_COLS)
+    return -(-n // rows)
+
+
 def build_context(case):
     labels = load_labels(case["document"]["lang"])
     items = sorted(case["items"], key=lambda it: STATUS_ORDER.index(it["status"]))
@@ -117,6 +125,8 @@ def build_context(case):
         status_labels={s: labels[f"status.{s}"] for s in STATUS_ORDER},
         summary_sentences=summary_sentences(items, labels),
         detail_pages=detail_pages,
+        timeline_cols=timeline_cols(case.get("timeline", [])),
+        timeline_has_doctor=any(s.get("doctor") for s in case.get("timeline", [])),
         page_count=1 + len(detail_pages),
         qr_svg=qr_svg(case.get("qr_url", "")),
         font_dir="../fonts",

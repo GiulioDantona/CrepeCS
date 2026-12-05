@@ -343,10 +343,14 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation:
         general_warnings.append(R("national.no_booklet_general", ["D03-p3-unknown-status"]))
     if age < 16:
         general_warnings.append(R("national.under_16_general", ["D03-p3-min-age"], age=age))
+    from .plan import build_plan   # plan.py replays evaluate_vaccine
+    resolved = [] if case.history == "no-booklet" else \
+        [_rdose(d, date_options(d, case.dob, ref)[0], False) for d in case.history]
+    plan = build_plan(case, kb, results, resolved, case.history == "no-booklet" or age < 16, evaluate_vaccine)
     return Evaluation(
         knowledge_version=kb.version, reference_date=ref, age=age, canton=case.canton, under_16=age < 16,
         results=sorted(results.values(), key=sort_key), questions=ordered_q, bonus=bonus,
-        general_warnings=general_warnings,
+        general_warnings=general_warnings, plan=plan,
     )
 
 

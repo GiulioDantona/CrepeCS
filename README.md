@@ -134,7 +134,7 @@ The Worker's `*.workers.dev` address is HTTPS, so the QR flow works there withou
 
 ### PDF handout
 
-"PDF erstellen" in the patient explainer opens the A4 handout (`pdf-design/` template) in a new tab
+"Print or save as PDF" ("Drucken oder als PDF speichern") in the patient explainer opens the A4 handout (`pdf-design/` template) in a new tab
 and opens the print dialog: choose "Save as PDF". No Chromium is needed on the server. The sender
 (pharmacy name, address, phone, website, advisor) is set in Settings. With `pip install playwright`
 and `playwright install chromium`, `POST /api/handout.pdf` returns the PDF directly; `CHROME_PATH`

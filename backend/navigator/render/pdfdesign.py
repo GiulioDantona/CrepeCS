@@ -28,7 +28,8 @@ def qr_svg(url: str) -> str:
 
 
 # The last page also carries the timeline, the booklet record and the closing. render.py
-# reserves room for the first two only; a long record needs more, counted in block weights.
+# reserves room for the first two only; a long record, or a timeline that wraps into a
+# second row, needs more, counted in block weights.
 RECORD_ROWS_PER_WEIGHT = 6
 
 
@@ -40,7 +41,9 @@ def fit_last_page(ctx: dict, mod: ModuleType) -> None:
     """
     pages = ctx["detail_pages"]
     rows = len(ctx["record"]) + sum(bool(r.get("note")) for r in ctx["record"])
-    extra = mod.LAST_PAGE_RESERVE + -(-rows // RECORD_ROWS_PER_WEIGHT)
+    timeline = ctx.get("timeline") or []
+    tl_rows = -(-len(timeline) // ctx["timeline_cols"]) if timeline else 1
+    extra = mod.LAST_PAGE_RESERVE + (tl_rows - 1) + -(-rows // RECORD_ROWS_PER_WEIGHT)
 
     def need(chunk: list) -> int:
         return sum(mod.BLOCK_WEIGHT.get(d.get("size", "full"), 3) for d in chunk) + extra

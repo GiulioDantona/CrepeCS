@@ -238,11 +238,12 @@ footer{color:var(--mute);font-size:14px}
 <li><b>Gates</b>Under 16 → doctor for every vaccine. Pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor; fever → postpone, for vaccines with a dose due now.<small>D03 p.3–4, National_2027, Cantons</small></li>
 <li><b>Recommendation</b>Age, risk-condition list, exposure, TBE area.<small>D01, D05</small></li>
 <li><b>Status</b>Up to date, booster due, catch-up, series in progress, information missing. Up to date skips the recommendation questions. Only documented doses count toward basic immunisation for now.<small>D01 schedules</small></li>
-<li><b>Next dose</b>Coded interval from the last dose, with a calculation trace; a year-only date gives a range. Also: is the due dose the person's first or a follow-up dose?<small>D01 p.14–15, 22, 30</small></li>
+<li><b>Next dose</b>Coded interval from the last dose, with a calculation trace; a year-only date gives a range, and so does a source window (TBE dose 3: 6 to 12 months). Also: is the due dose the person's first or a follow-up dose?<small>D01 p.14–15, 22, 30</small></li>
 <li><b>Canton</b>Allowed, follow-up doses only (a first dose → doctor), or not listed; minimum age; general conditions; old-source warnings.<small>Cantonal table</small></li>
 <li><b>OKP 2027</b>Covered, medical order needed, not reimbursed, or unknown.<small>D02, D03, D05</small></li>
 <li><b>Verdict</b>Nothing due or not yet when no dose is due now; otherwise give here, postpone, I don't know or doctor needed, from gates, status and canton. With reason codes and every citation that fired.<small>All of the above</small></li>
 </ol>
+<p style="margin-top:24px"><b>Dose plan.</b> The verdict looks one dose ahead. For the handout timeline and the reminders, the engine replays itself: it treats each due dose as given on its date, evaluates the vaccine again on that date, and takes the next date it returns, for 10 years. A vaccine not recommended today is checked again on each coming birthday (RSV from 75). Each planned dose says where it is given on that date: here, or at the doctor's. So a TBE series shows doses 1, 2 and 3 and the booster, and the plan can never disagree with today's verdict.</p>
 <div class="two" style="margin-top:32px">
 <div>
 <h3>How the engine picks follow-up questions</h3>
@@ -335,7 +336,14 @@ class VaccineResult(BaseModel):
     calculation: Calculation | None = None
     warnings: list[Reason] = []
 
-def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, knowledge_version
+class PlannedDose(BaseModel):                  # today's doses and the ones after (engine/plan.py)
+    vaccine: VaccineId
+    date: date
+    latest: date | None = None                 # end of the source's window
+    where: Literal["here", "doctor"]
+    step: Literal["series", "booster", "season", "single"]
+
+def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, plan, knowledge_version
 
 # API
 # POST /api/evaluate      {case, lang}             -> results with text, questions

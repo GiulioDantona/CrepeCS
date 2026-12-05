@@ -155,19 +155,26 @@ dl.qa dd { margin: 0; }
 }
 .proposal b { color: var(--accent); font-weight: 600; }
 
-/* timeline: evenly spaced stops, it is a sequence not a scale */
+/* timeline: evenly spaced stops, it is a sequence not a scale.
+   Rows of at most 5 stops; lanes: here at the pharmacy, at the doctor's (only if any). */
 .timeline { margin-top: 1mm; }
-.tl-track { position: relative; height: 5mm; }
-.tl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 2.5mm; border-top: 0.9pt solid var(--ink); }
-.tl-stops { display: grid; grid-template-columns: repeat({{ timeline|length }}, 1fr); position: relative; }
-.tl-stop { position: relative; padding-right: 3mm; font-size: var(--fs-small); }
-.tl-dot { position: absolute; top: -4.1mm; left: 0; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #fff; border: 0.9pt solid var(--ink); }
+.tl-row { display: grid; grid-template-columns: repeat({{ timeline_cols }}, 1fr); position: relative; margin-bottom: 4mm; }
+.tl-row.lanes { grid-template-columns: 24mm repeat({{ timeline_cols }}, 1fr); }
+.tl-stop { position: relative; padding: 4.6mm 3mm 0 0; font-size: var(--fs-small); }
+.tl-stop::before { content: ""; position: absolute; left: 0; right: 0; top: 1.6mm; border-top: 0.9pt solid var(--ink); }
+.tl-stop.end::before { right: auto; width: 3.2mm; }
+.tl-dot { position: absolute; top: 0; left: 0; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #fff; border: 0.9pt solid var(--ink); }
 .tl-stop.first .tl-dot { background: var(--accent); border-color: var(--accent); }
 .tl-when { font-weight: 600; font-size: 10pt; color: var(--ink); }
 .tl-stop.first .tl-when { color: var(--accent); }
-.tl-age { color: var(--ink-3); }
-.tl-label { color: var(--ink-2); margin-top: .6mm; line-height: 1.3; }
-.tl-note { margin-top: 3mm; font-size: var(--fs-small); color: var(--ink-2); }
+.tl-age { color: var(--ink-3); font-weight: 400; display: block; font-size: var(--fs-small); }
+.tl-lane { font-size: var(--fs-micro); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; line-height: 1.25; padding: 1mm 3mm 0 0; border-top: 0.4pt solid #e3e6e9; margin-top: 1.2mm; }
+.tl-lane.head { border-top: 0; margin-top: 0; }
+.tl-cell { font-size: var(--fs-small); color: var(--ink-2); padding: 1mm 3mm 0 0; line-height: 1.3; }
+.tl-row.lanes .tl-cell { border-top: 0.4pt solid #e3e6e9; margin-top: 1.2mm; }
+.tl-cell span { display: block; }
+.tl-cell.doctor span::before { content: "\25C6\00A0"; font-size: 6.5pt; color: var(--ink-3); vertical-align: 1pt; }
+.tl-note { margin-top: 1mm; font-size: var(--fs-small); color: var(--ink-2); }
 
 /* record of what was read: the audit trail the pharmacist checks */
 table.record { width: 100%; border-collapse: collapse; font-size: var(--fs-small); line-height: 1.25; }
@@ -322,17 +329,31 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
     <div class="row section">
       <div class="label">{{ t("section.next") }}</div>
       <div class="timeline">
-        <div class="tl-track"></div>
-        <div class="tl-stops">
-          {% for t in timeline %}
-          <div class="tl-stop{% if loop.first %} first{% endif %}">
+        {% macro dose(e) %}<span>{{ e.name }}{% if e.of %} {{ t("tl.dose", n=e.dose, of=e.of) }}{% elif e.booster %} {{ t("tl.booster") }}{% endif %}{% if e.until %} ({{ t("tl.until", date=e.until) }}){% endif %}</span>{% endmacro %}
+        {% for chunk in timeline|batch(timeline_cols) %}
+        {% set outer = loop %}
+        {% set lanes = timeline_has_doctor %}
+        <div class="tl-row{% if lanes %} lanes{% endif %}">
+          {% if lanes %}<div class="tl-lane head"></div>{% endif %}
+          {% for s in chunk %}
+          <div class="tl-stop{% if outer.first and loop.first %} first{% endif %}{% if outer.last and loop.last %} end{% endif %}">
             <span class="tl-dot"></span>
-            <div class="tl-when">{{ t.when }} <span class="tl-age">· {{ t.age }}</span></div>
-            <div class="tl-label">{{ t.label }}</div>
+            <div class="tl-when">{{ s.when }} <span class="tl-age">{{ s.age }}</span></div>
+            {% if not lanes %}<div class="tl-cell">{% for e in s.here %}{{ dose(e) }}{% endfor %}</div>{% endif %}
           </div>
           {% endfor %}
+          {% for _ in range(timeline_cols - chunk|length) %}<div></div>{% endfor %}
+          {% if lanes %}
+          {% for lane in ("here", "doctor") %}
+          <div class="tl-lane">{{ timeline_lanes[lane] }}</div>
+          {% for s in chunk %}<div class="tl-cell {{ lane }}">{% for e in s[lane] %}{{ dose(e) }}{% endfor %}</div>{% endfor %}
+          {% for _ in range(timeline_cols - chunk|length) %}<div></div>{% endfor %}
+          {% endfor %}
+          {% endif %}
         </div>
-        {% if timeline_note %}<p class="tl-note">{{ timeline_note }}</p>{% endif %}
+        {% endfor %}
+        {% if timeline_yearly %}<p class="tl-note">{{ t("tl.yearly", names=timeline_yearly.names, date=timeline_yearly.date) }}</p>{% endif %}
+        {% if timeline_note %}<p class="tl-note">{{ timeline_note }}{% if timeline_note_source %} <span translate="no">({{ timeline_note_source }})</span>{% endif %}</p>{% endif %}
       </div>
     </div>
 

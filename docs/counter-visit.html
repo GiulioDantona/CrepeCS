@@ -310,7 +310,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 </section>
 
 <section class="step stage" id="patient" data-t="30 s" data-tl="explainer and handout on request">
-<div class="win"><div class="wbar"><b>Patient explainer</b><span>Patient language: Français</span><span>PDF erstellen (A4 handout)</span><span>Calendar (.ics)</span></div>
+<div class="win"><div class="wbar"><b>Patient explainer</b><span>Patient language: Français</span><span>Drucken oder als PDF speichern (A4 handout)</span><span>PDF per E-Mail (mock-up)</span></div>
 <div class="wbody letter">
 <h3>Vos vaccinations</h3>
 <p class="note">Ce que font les vaccins recommandés pour vous, selon les recommandations officielles. État au 05.12.2026.</p>
@@ -336,7 +336,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <li>Only vaccines that are due and recommended get a block (give here, postpone, doctor), each with exactly four rows: Benefit, Risks, Worth it?, Process. Every row cites its own document and page.</li>
 <li>The backend's text renderer writes it from fixed French catalogue texts (/api/explainer). No model writes it, so it cannot drift from the decision. Later dates are listed with a calendar file each.</li>
 <li>No brand, no diagnosis, no name unless the pharmacist adds one.</li>
-<li>"PDF erstellen" posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, timeline, every booklet entry as read, sources with dates). The browser prints it to PDF. The calendar file is built in the browser. Nothing is kept on the backend or after the tab closes.</li>
+<li>"Drucken oder als PDF speichern", the one print button, posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, a timeline from the engine's dose plan in two lanes, here at the pharmacy and at the doctor's, with every dose of a series and the booster after it, every booklet entry as read, sources with dates). The browser prints it to PDF; the on-screen explainer itself is never printed. The calendar file is built in the browser. "Send by e-mail" is a mock-up: the address never leaves the page. Nothing is kept on the backend or after the tab closes.</li>
 </ul>
 <pre>BEGIN:VEVENT
 DTSTART;VALUE=DATE:20270514

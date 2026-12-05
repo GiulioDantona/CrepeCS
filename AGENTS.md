@@ -32,6 +32,7 @@ macOS paths shown; on Windows use `.venv\Scripts\python.exe`.
 ## Working rules
 
 - Teammates and other agent sessions commit to `main` at the same time. Before committing, run `git status` and `git log --oneline -3`, and write the message from `git diff --cached --stat`, not from what you remember editing.
+- Every bug fix or small UI change gets an entry in `docs/bugfixes.md` in the same commit: problem, cause, fix (files and functions), who asked, how it was checked (Marek, 05.12.2026).
 - Don't read `TODO.txt` or act on it. Exclude it from searches (`grep --exclude=TODO.txt`, `rg -g '!TODO.txt'`).
 
 ## Memory

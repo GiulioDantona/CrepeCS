@@ -2,7 +2,8 @@
 
 The layout lives in pdf-design/templates/impfstatus.html.j2 and is not touched here; this
 module only fills its data model (see pdf-design/data/sample_meier.json):
-document, pharmacy, advisor, person, items[], details[], timeline[], timeline_note,
+document, pharmacy, advisor, person, items[], details[], timeline[] (stops with here[] and
+doctor[] doses, from the engine's dose plan), timeline_lanes, timeline_yearly, timeline_note,
 sources[], qr_url, record[].
 
 All texts are fixed catalog entries (handout.*, explainer.v.*), each detail answer keeps
@@ -18,7 +19,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from ..engine.models import Case, Dose, Evaluation, VaccineResult
+from ..engine.models import Case, Dose, Evaluation, PlannedDose, VaccineResult
 from .explainer import CITES, when_sentence
 from .text import Renderer, fmt_date
 
@@ -156,24 +157,75 @@ def detail(rd: Renderer, r: VaccineResult, status: str) -> dict:
 
 # ---------------------------------------------------------------- timeline, record, sources
 
-def timeline(rd: Renderer, ev: Evaluation, dob: dt.date, rows: list[tuple[VaccineResult, str]]) -> list[dict]:
+SAME_DAY_CITE = "D01-p43-same-day"
+STOP_MONTHS_DAYS = 366       # stops within a year are months, later ones years
+
+
+def plan_entry(rd: Renderer, p: PlannedDose) -> dict:
+    """One dose on the timeline; the template words (dose n/m, booster, until) come from labels."""
+    e: dict[str, Any] = {"name": rd.t(f"handout.short.{p.vaccine}")}
+    if p.step == "series" and p.of and p.of > 1:
+        e.update(dose=p.dose_no, of=p.of)
+    elif p.step == "booster":
+        e["booster"] = True
+    if p.latest:
+        e["until"] = f"{p.latest.month:02d}.{p.latest.year}"
+    return e
+
+
+def timeline(rd: Renderer, ev: Evaluation, dob: dt.date) -> tuple[list[dict], dict | None]:
+    """The dose plan as stops in two lanes: here at the pharmacy, at the doctor's.
+
+    - Now: every dose due today, the doctor's apart from the pharmacy's.
+    - Within a year one stop per month, later one stop per year.
+    - Later than a year, each vaccine shows only its next dose (the booster after a series).
+    - Yearly vaccines (flu, COVID-19) show their next season; the ones after are one note.
+    """
+    ref = ev.reference_date
     stops: dict[tuple, dict] = {}
-    for r, status in rows:
-        if status == "due":
-            key, when, age = (0, ev.reference_date.isoformat()), rd.t("handout.now"), ev.age
-        elif status == "current" and r.next_dose.kind in ("date", "range") and r.next_dose.date \
-                and r.next_dose.date > ev.reference_date:
-            d = r.next_dose.date
-            soon = (d - ev.reference_date).days < 366
-            key = (1, d.isoformat() if soon else str(d.year))
-            when = f"{d.month:02d}.{d.year}" if soon else str(d.year)
-            age = age_on(dob, d)
+    shown_later: set[str] = set()
+    seasons: dict[str, int] = {}
+    yearly: list[str] = []
+    yearly_from = ""
+    for p in ev.plan:
+        if p.date > ref and p.step == "season":
+            seasons[p.vaccine] = seasons.get(p.vaccine, 0) + 1
+            if seasons[p.vaccine] > 1:
+                name = rd.t(f"handout.short.{p.vaccine}")
+                if name not in yearly:
+                    yearly.append(name)
+                    yearly_from = yearly_from or f"{p.date.day:02d}.{p.date.month:02d}."
+                continue
+        if p.date == ref:
+            key, when = (0, ""), rd.t("handout.now")
+        elif (p.date - ref).days < STOP_MONTHS_DAYS:
+            key, when = (1, f"{p.date.year}-{p.date.month:02d}"), f"{p.date.month:02d}.{p.date.year}"
         else:
-            continue
-        stop = stops.setdefault(key, {"when": when, "age": rd.t("handout.age_short", age=str(age)), "labels": []})
-        stop["labels"].append(rd.t(f"handout.short.{r.vaccine}"))
-    return [{"when": s["when"], "age": s["age"], "label": ", ".join(s["labels"])}
-            for _, s in sorted(stops.items(), key=lambda kv: kv[0])]
+            if p.vaccine in shown_later:
+                continue
+            shown_later.add(p.vaccine)
+            key, when = (2, str(p.date.year)), str(p.date.year)
+        age = ev.age if p.date == ref else age_on(dob, p.date)
+        stop = stops.setdefault(key, {"when": when, "age": rd.t("handout.age_short", age=str(age)),
+                                      "here": [], "doctor": []})
+        stop[p.where].append(plan_entry(rd, p))
+    out = [s for _, s in sorted(stops.items(), key=lambda kv: kv[0])]
+    note = {"names": ", ".join(yearly), "date": yearly_from} if yearly else None
+    return out, note
+
+
+def same_day(rd: Renderer, ev: Evaluation) -> tuple[str, str]:
+    """Several shots due here today: the source says they may be given at one visit.
+
+    Returns the sentence and its source; the template keeps the official title untranslated.
+    """
+    here_now = [p for p in ev.plan if p.date == ev.reference_date and p.where == "here"]
+    c = rd.kb.citations.get(SAME_DAY_CITE)
+    if len(here_now) < 2 or not c:
+        return "", ""
+    doc = rd.kb.data["sources"].get(c["doc"], {})
+    source = f"{c.get('source') or doc.get('title') or c['doc']}, {rd.t('explainer.page')} {c.get('page')}"
+    return rd.t("handout.same_day"), source
 
 
 def disease(rd: Renderer, d: Dose) -> str:
@@ -269,9 +321,15 @@ def handout(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = No
     for d in details:
         for a in d["qa"]:
             cites += a["cite"]
+    for p in ev.plan:
+        cites += p.cite
+    note, note_source = same_day(rd, ev)
+    if note:
+        cites.append(SAME_DAY_CITE)
     cites.append(f"T01-{ev.canton}-general")   # the canton's pharmacy rules apply to every case
     cites = list(dict.fromkeys(cites))
 
+    stops, yearly = timeline(rd, ev, case.dob)
     canton = rd.kb.canton_general.get(ev.canton, {}).get("name", ev.canton)
     ref = ev.reference_date
     return {
@@ -287,8 +345,11 @@ def handout(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = No
                    "canton": canton},
         "items": items,
         "details": details,
-        "timeline": timeline(rd, ev, case.dob, rows),
-        "timeline_note": "",
+        "timeline": stops,
+        "timeline_lanes": {"here": rd.t("handout.next.here"), "doctor": rd.t("handout.next.doctor")},
+        "timeline_yearly": yearly,
+        "timeline_note": note,
+        "timeline_note_source": note_source,
         "sources": sources(rd, cites),
         "qr_url": qr_url or QR_PLACEHOLDER,
         "record": record(rd, ev, case),

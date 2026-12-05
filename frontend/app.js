@@ -959,6 +959,7 @@ function evaluateNow() {
       S.evalError = e.message;
     }
     render();
+    if (S.fu.justFolded) { S.fu.justFolded = false; bringFollowupsIntoView(); }
     if (!document.getElementById("explainer").hidden) openExplainer(S.explainerLang);
   }, 60);
 }
@@ -1027,7 +1028,7 @@ function trackQuestions(ev) {
   }
   const open = new Set(ev.questions.map((q) => q.id));
   const allDone = seen.length > 0 && seen.every((q) => !open.has(q.id));
-  if (allDone && !S.fu.wasAllDone) { S.fu.collapsed = true; S.fu.hidden = seen.map((q) => q.id); }
+  if (allDone && !S.fu.wasAllDone) { S.fu.collapsed = true; S.fu.hidden = seen.map((q) => q.id); S.fu.justFolded = true; }
   if (!allDone && S.fu.wasAllDone) { S.fu.collapsed = false; S.fu.hidden = []; }
   S.fu.wasAllDone = allDone;
 }
@@ -1059,6 +1060,7 @@ function renderFollowups(ev) {
       // Folding hides the rows answered so far; rows answered later stay until the next fold.
       S.fu.hidden = S.fu.collapsed ? S.fu.seen.filter((q) => state.get(q.id) !== "open").map((q) => q.id) : [];
       render();
+      if (S.fu.collapsed) bringFollowupsIntoView();
     } },
   h("span", { class: "fu-bar__arrow", "aria-hidden": "true" }, folded ? "▸" : "▾"),
   " ", t(allDone ? "ui.fu_all_answered" : "ui.fu_answered", { n: done }));
@@ -1088,6 +1090,14 @@ function renderFollowups(ev) {
     tables.map((x) => questionTable(x.kind, t(x.kind === "entries" ? "ui.fu_entry_stem" : "ui.fu_stem"), x.rows)));
   return h("section", { class: "followups", "aria-labelledby": "fu-title" },
     h("h2", { class: "h2", id: "fu-title" }, t("ui.followups_title")), bar, body);
+}
+
+// Folding removes the answered rows, so the page shrinks and the pharmacist is left far
+// below the section. Bring the folded bar back to the top of the screen; only when it is
+// above the viewport, so a fold that is already in view never jumps.
+function bringFollowupsIntoView() {
+  const sec = document.querySelector(".followups");
+  if (sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Column widths are measured once on the first render (so they fit the screen), then locked
@@ -1319,10 +1329,10 @@ async function openExplainer(lang) {
   panel.replaceChildren(h("div", { class: "explainer__inner container" },
     h("div", { class: "explainer__tools no-print" },
       h("label", { for: "ex-lang" }, t("ui.patient_language")), " ", langSel,
+      // One print button: it prints the A4 handout, never this on-screen page.
       h("button", { type: "button", class: "btn btn--primary", onclick: () => openHandout() }, t("ui.handout")),
-      h("button", { type: "button", class: "btn btn--secondary", onclick: () => window.print() }, t("ui.print")),
-      allIcs.length ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => downloadIcs(allIcs) }, t("ui.ics_all")) : null,
       h("button", { type: "button", class: "btn btn--link", onclick: closeExplainer }, t("ui.close"))),
+    emailForm(),
     h("article", { class: "explainer__page", lang: ex.lang },
       h("h2", { class: "h1", id: "explainer-title" }, ex.title),
       h("p", { class: "lead" }, ex.intro),
@@ -1376,6 +1386,22 @@ function showHandoutNote(text) {
   if (!text) { if (note) note.remove(); return; }
   if (!note) { note = h("p", { id: "handout-note", class: "callout callout--warning", role: "status" }); tools.after(note); }
   note.textContent = text;
+}
+
+// "Send by e-mail" is a mock-up (Marek, 05.12.2026): the address never leaves this page and
+// nothing is sent; the note says so. Real sending would need a mail service and storage.
+function emailForm() {
+  const input = h("input", { type: "email", id: "ex-email", class: "input", required: true, autocomplete: "off",
+    placeholder: t("ui.email_placeholder") });
+  const note = h("p", { class: "small muted", role: "status" });
+  const form = h("form", { class: "explainer__email no-print", novalidate: true,
+    onsubmit: (e) => {
+      e.preventDefault();
+      note.textContent = input.checkValidity() ? t("ui.email_mock", { email: input.value.trim() }) : t("ui.email_invalid");
+    } },
+  h("label", { for: "ex-email" }, t("ui.email_label")), " ", input, " ",
+  h("button", { type: "submit", class: "btn btn--secondary" }, t("ui.email_send")), note);
+  return form;
 }
 
 function closeExplainer() {

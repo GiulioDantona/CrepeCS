@@ -27,5 +27,9 @@
   "closing.sources": "Sources",
   "closing.advisor": "Advised by",
   "closing.note": "This overview supports the consultation and does not replace a medical assessment. Bring your vaccination booklet to your next vaccination.",
-  "qr": "Digital version"
+  "qr": "Digital version",
+  "tl.dose": "dose {n}/{of}",
+  "tl.booster": "booster",
+  "tl.until": "by {date}",
+  "tl.yearly": "{names}: then every year from {date}"
 }

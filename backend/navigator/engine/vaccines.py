@@ -166,7 +166,10 @@ def tbe(ctx: Ctx) -> Assessment:
         calc = _calc("tbe.primary-series", cite, doses[-1].date,
                      [("first_dose", {"date": first}), ("plus_months", {"months": 1 if n == 1 else 6, "date": nxt})], nxt)
         due = due_at(nxt, ctx.ref)
-        if due.kind == "date":
+        if due.kind == "date" and n == 2:
+            # Dose 3: "0, 1 und 6 – 12 Monate" (D01 p.22): from 6 months, at the latest 12.
+            due = NextDose(kind="range", date=nxt, latest=add_months(first, 12))
+        if due.kind in ("date", "range"):
             return Assessment(status="series-in-progress", next_dose=due, dose_kind="follow-up", calculation=calc,
                               indication="series", insurance="covered",
                               reasons=[R("tbe.series_next", cite, dose=n + 1, date=nxt)])

@@ -91,16 +91,27 @@ def vaccine_block(rd: Renderer, r: VaccineResult) -> dict:
     return {"vaccine": r.vaccine, "name": rd.t(f"vaccine.{r.vaccine}"), "verdict": r.verdict, "rows": rows}
 
 
+REMIND_DAYS = 366     # every planned dose within a year, then the next one of each vaccine
+
+
 def reminders(rd: Renderer, ev: Evaluation) -> list[dict]:
-    """Future dates for the calendar file (.ics): doses that are not due yet."""
-    out = []
-    for r in ev.results:
-        nd = r.next_dose
-        if nd.kind == "date" and nd.date and r.verdict in ("not-yet", "nothing-due") and r.status != "not-recommended":
-            name = rd.t(f"vaccine.{r.vaccine}")
-            out.append({"vaccine": r.vaccine, "name": name, "date": fmt_date(nd.date),
-                        "ics": {"date": nd.date.isoformat(), "title": rd.t("explainer.ics_title", vaccine=name),
-                                "description": rd.t("explainer.ics_description", vaccine=name)}})
+    """Future dates for the calendar file (.ics), from the engine's dose plan.
+
+    Every planned dose within the next year; after that only the next dose of each
+    vaccine (the yearly flu shot is not repeated ten times).
+    """
+    out, later = [], set()
+    for p in ev.plan:
+        if p.date <= ev.reference_date:
+            continue
+        if (p.date - ev.reference_date).days >= REMIND_DAYS:
+            if p.vaccine in later or any(x["vaccine"] == p.vaccine for x in out):
+                continue
+            later.add(p.vaccine)
+        name = rd.t(f"vaccine.{p.vaccine}")
+        out.append({"vaccine": p.vaccine, "name": name, "date": fmt_date(p.date),
+                    "ics": {"date": p.date.isoformat(), "title": rd.t("explainer.ics_title", vaccine=name),
+                            "description": rd.t("explainer.ics_description", vaccine=name)}})
     return out
 
 

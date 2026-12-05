@@ -27,5 +27,9 @@
   "closing.sources": "Fonti",
   "closing.advisor": "Consulenza di",
   "closing.note": "Questo riepilogo supporta la consulenza e non sostituisce una valutazione medica. Porti il suo libretto delle vaccinazioni alla prossima vaccinazione.",
-  "qr": "Versione digitale"
+  "qr": "Versione digitale",
+  "tl.dose": "dose {n}/{of}",
+  "tl.booster": "richiamo",
+  "tl.until": "entro {date}",
+  "tl.yearly": "{names}: poi ogni anno dal {date}"
 }

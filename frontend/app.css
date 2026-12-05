@@ -224,6 +224,10 @@ a:hover { color: var(--primary-700); }
 /* patient explainer */
 .explainer { border-top: 4px solid var(--primary); background: var(--bg); padding-bottom: 32px; }
 .explainer__tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.explainer__email { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 12px 0 16px; border-bottom: 1px solid var(--border); }
+.explainer__email .input { width: min(22em, 100%); }
+.explainer__email [role=status] { flex-basis: 100%; margin: 0; }
+.explainer__email [role=status]:empty { display: none; }
 .explainer__page { max-width: 760px; }
 .ex-list { padding-left: 20px; }
 .ex-list li { margin-bottom: 8px; }

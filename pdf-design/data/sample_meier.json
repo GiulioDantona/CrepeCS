@@ -180,27 +180,65 @@
     {
       "when": "Jan. 2027",
       "age": "34 J.",
-      "label": "FSME"
+      "here": [
+        {
+          "name": "FSME",
+          "dose": 2,
+          "of": 3
+        }
+      ],
+      "doctor": []
     },
     {
       "when": "2036",
       "age": "44 J.",
-      "label": "FSME"
+      "here": [
+        {
+          "name": "FSME",
+          "booster": true
+        }
+      ],
+      "doctor": []
     },
     {
       "when": "2037",
       "age": "45 J.",
-      "label": "Diphtherie, Starrkrampf"
+      "here": [
+        {
+          "name": "Diphtherie, Starrkrampf",
+          "booster": true
+        }
+      ],
+      "doctor": []
     },
     {
       "when": "2057",
       "age": "65 J.",
-      "label": "Diphtherie, Starrkrampf, Gürtelrose, Pneumokokken"
+      "here": [
+        {
+          "name": "Diphtherie, Starrkrampf",
+          "booster": true
+        },
+        {
+          "name": "Gürtelrose",
+          "dose": 1,
+          "of": 2
+        },
+        {
+          "name": "Pneumokokken"
+        }
+      ],
+      "doctor": []
     },
     {
       "when": "2067",
       "age": "75 J.",
-      "label": "RSV"
+      "here": [
+        {
+          "name": "RSV"
+        }
+      ],
+      "doctor": []
     }
   ],
   "timeline_note": "Grippe auf Wunsch jedes Jahr im Herbst.",
