@@ -11,6 +11,10 @@
   Nothing is stored: the sheet is handed back after the visit (requirements §4.10).
   Same look as the patient handout (pdf-design/templates/impfstatus.html.j2).
   Print: open /intake-form.html?lang=de (fr, it, en) and use the Print button.
+  Without ?lang (the QR poster at the counter links here), the page first asks the patient to
+  pick a language, then shows the questionnaire; on a phone it reflows to the screen width.
+  Answers: fill the whole box in black (easier to read reliably than a tick, also for the
+  questionnaire reader in backend/navigator/intake.py).
 -->
 <style>
 @font-face { font-family: "Source Sans 3"; src: url("/handout-fonts/SourceSans3.ttf") format("truetype"), url("../pdf-design/fonts/SourceSans3.ttf") format("truetype"); font-weight: 200 900; font-style: normal; }
@@ -72,9 +76,6 @@ h1, h2 { margin: 0; font-weight: 600; }
 }
 .masthead h1 { font-size: 21pt; line-height: 1.1; letter-spacing: -0.01em; }
 .masthead .kicker { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; margin-bottom: 1mm; }
-.ticket { text-align: center; flex: none; }
-.ticket .lbl { font-size: 8pt; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
-.ticket .field { width: 26mm; height: 13mm; border: 0.9pt solid var(--ink); border-radius: 2mm; margin-top: 1mm; }
 
 .intro {
   display: flex; gap: 5mm; align-items: stretch; margin: 3mm 0 3.5mm;
@@ -112,10 +113,14 @@ h1, h2 { margin: 0; font-weight: 600; }
 .dob .dot { font-size: 14pt; line-height: 1; padding: 0 .5mm 1mm; color: var(--ink-2); }
 .dob-hint { display: flex; gap: 1mm; font-size: 7.5pt; color: var(--ink-3); margin-top: .8mm; }
 .dob-hint span { text-align: center; }
-.langs { display: grid; grid-template-columns: auto auto; gap: 1.5mm 6mm; justify-content: start; }
+.canton-field { width: 40mm; height: 9mm; border: 0.9pt solid var(--ink); border-radius: 1mm; background: #fff; }
+.canton-hint { font-size: 7.5pt; color: var(--ink-3); margin-top: .8mm; }
+.box.is-filled { background: var(--ink); }
 
-/* booklet */
-.choices { display: flex; flex-wrap: wrap; gap: 2.2mm 7mm; padding-left: 9.5mm; }
+/* additional information: lines to write on */
+.notes { padding-left: 9.5mm; }
+.notes .prompt { font-size: 9.5pt; color: var(--ink-2); margin-bottom: 1mm; }
+.notes .wline { border-bottom: 0.7pt solid var(--ink-3); height: 6.5mm; }
 
 /* vaccines grid */
 .vaccines { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.8mm 6mm; padding-left: 9.5mm; }
@@ -137,26 +142,55 @@ h1, h2 { margin: 0; font-weight: 600; }
 .health .qn { color: var(--accent); flex: none; width: 4mm; }
 .health .ex { font-size: 8.75pt; color: var(--ink-2); margin-top: .4mm; padding-left: 6.5mm; }
 
-/* staff box + footer */
+/* footer */
 .spacer { flex: 1; }
-.staff {
-  border: 0.7pt dashed var(--ink-3); border-radius: 2mm; padding: 2.2mm 3.5mm;
-  display: flex; align-items: center; gap: 6mm; font-size: 8.75pt; color: var(--ink-2);
-}
-.staff strong { color: var(--ink); font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; }
-.staff .line { display: inline-block; width: 22mm; border-bottom: 0.7pt solid var(--ink-3); height: 4mm; vertical-align: bottom; margin-left: 1mm; }
-.staff .box { --box: 4mm; }
 .footer {
   margin-top: 3mm; padding-top: 2mm; border-top: 0.5pt solid var(--rule);
   display: flex; justify-content: space-between; gap: 6mm; font-size: 8pt; color: var(--ink-2);
 }
 .footer .privacy { display: flex; gap: 2mm; align-items: flex-start; max-width: 140mm; }
 .footer svg { flex: none; margin-top: .3mm; }
+
+/* language choice first (opened from the QR code, no ?lang) */
+.chooser { max-width: 520px; margin: 8vh auto; padding: 24px; text-align: center; background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 24px rgba(0,0,0,.08); }
+.chooser h1 { font-size: 22px; line-height: 1.3; margin-bottom: 6px; }
+.chooser p { color: var(--ink-2); font-size: 15px; line-height: 1.5; margin-bottom: 20px; }
+.chooser .langs-big { display: grid; gap: 12px; }
+.chooser button { font: inherit; font-size: 20px; font-weight: 600; padding: 16px; border-radius: 8px; cursor: pointer;
+  border: 2px solid var(--accent); background: #fff; color: var(--accent); }
+.chooser button:hover, .chooser button:focus-visible { background: var(--accent); color: #fff; outline: none; }
+[hidden] { display: none !important; }
+
+/* phone screens: the A4 sheet reflows to the width (printing stays A4) */
+@media screen and (max-width: 820px) {
+  body { background: #fff; }
+  .page { width: auto; height: auto; min-height: 0; margin: 0; padding: 16px; box-shadow: none; overflow: visible; }
+  .masthead h1 { font-size: 24px; }
+  .intro { flex-direction: column; }
+  .intro .how { width: auto; }
+  .about, .vaccines { grid-template-columns: 1fr; padding-left: 0; }
+  .vaccines .wide { flex-direction: column; gap: 2mm; }
+  .notes { padding-left: 0; }
+  .health th { width: 15mm; }
+  .footer { flex-direction: column; gap: 2mm; }
+}
 </style>
 </head>
 <body>
 
-<div class="toolbar" role="toolbar" aria-label="Language and print">
+<section class="chooser" id="chooser" hidden aria-labelledby="chooser-title">
+  <h1 id="chooser-title"><span lang="de">Sprache wählen</span> · <span lang="fr">Choisir la langue</span><br><span lang="it">Scegliere la lingua</span> · <span lang="en">Choose your language</span></h1>
+  <p><span lang="de">Impf-Fragebogen</span> · <span lang="fr">Questionnaire de vaccination</span> · <span lang="it">Questionario sulle vaccinazioni</span> · <span lang="en">Vaccine questionnaire</span></p>
+  <div class="langs-big">
+    <button type="button" data-choose="de" lang="de">Deutsch</button>
+    <button type="button" data-choose="fr" lang="fr">Français</button>
+    <button type="button" data-choose="it" lang="it">Italiano</button>
+    <button type="button" data-choose="en" lang="en">English</button>
+  </div>
+</section>
+
+<div class="toolbar" id="toolbar" role="toolbar" aria-label="Language and print">
   <button type="button" data-lang="de">Deutsch</button>
   <button type="button" data-lang="fr">Français</button>
   <button type="button" data-lang="it">Italiano</button>
@@ -165,27 +199,23 @@ h1, h2 { margin: 0; font-weight: 600; }
   <button type="button" class="print" onclick="window.print()" data-t="print"></button>
 </div>
 
-<main class="page">
+<main class="page" id="sheet">
   <header class="masthead">
     <div>
       <p class="kicker" data-t="kicker"></p>
       <h1 data-t="title"></h1>
-    </div>
-    <div class="ticket">
-      <p class="lbl" data-t="ticket"></p>
-      <div class="field"></div>
     </div>
   </header>
 
   <div class="intro">
     <p class="lead" data-t="lead"></p>
     <div class="how">
-      <div class="row"><span class="box" style="--box:4mm;position:relative"><svg width="100%" height="100%" viewBox="0 0 10 10" style="position:absolute;inset:0"><path d="M2 5.2 4.2 7.4 8.2 2.6" fill="none" stroke="#15191d" stroke-width="1.4"/></svg></span><span data-t="how_tick"></span></div>
+      <div class="row"><span class="box is-filled" style="--box:4mm"></span><span data-t="how_tick"></span></div>
       <div class="row"><span data-t="how_unsure"></span></div>
     </div>
   </div>
 
-  <!-- 1 About you: date of birth (Q1), language for the patient explainer (Part A) -->
+  <!-- 1 About you: date of birth (Q1) and the canton the patient lives in -->
   <section class="section">
     <div class="section-head"><span class="num">1</span><h2 data-t="s1"></h2></div>
     <div class="about">
@@ -199,52 +229,38 @@ h1, h2 { margin: 0; font-weight: 600; }
         <div class="dob-hint"><span style="width:15mm" data-t="dd"></span><span style="width:3.5mm"></span><span style="width:15mm" data-t="mm"></span><span style="width:3.5mm"></span><span style="width:31mm" data-t="yyyy"></span></div>
       </div>
       <div>
-        <p class="label" data-t="lang"></p>
-        <div class="langs">
-          <span class="opt"><span class="box"></span>Deutsch</span>
-          <span class="opt"><span class="box"></span>Français</span>
-          <span class="opt"><span class="box"></span>Italiano</span>
-          <span class="opt"><span class="box"></span>English</span>
-        </div>
+        <p class="label" data-t="canton"></p>
+        <div class="canton-field" aria-hidden="true"></div>
+        <p class="canton-hint" data-t="canton_hint"></p>
       </div>
     </div>
   </section>
 
-  <!-- 2 Booklet (Q3) -->
+  <!-- 2 Requested vaccines (Q4, optional) -->
   <section class="section">
-    <div class="section-head"><span class="num">2</span><h2 data-t="s2"></h2></div>
-    <div class="choices">
-      <span class="opt"><span class="box"></span><span data-t="b_with"></span></span>
-      <span class="opt"><span class="box"></span><span data-t="b_phone"></span></span>
-      <span class="opt"><span class="box"></span><span data-t="b_home"></span></span>
-      <span class="opt"><span class="box"></span><span data-t="b_none"></span></span>
-    </div>
-  </section>
-
-  <!-- 3 Requested vaccines (Q4, optional) -->
-  <section class="section">
-    <div class="section-head"><span class="num">3</span><h2 data-t="s3"></h2><span class="sub" data-t="s3_sub"></span></div>
+    <div class="section-head"><span class="num">2</span><h2 data-t="s3"></h2><span class="sub" data-t="s3_sub"></span></div>
     <div class="vaccines" id="vaccines"></div>
   </section>
 
-  <!-- 4 Health today (Q5–Q10): yes / no / don't know -->
+  <!-- 3 Health today (Q5–Q10): yes / no / don't know -->
   <section class="section">
-    <div class="section-head"><span class="num">4</span><h2 data-t="s4"></h2><span class="sub" data-t="s4_sub"></span></div>
+    <div class="section-head"><span class="num">3</span><h2 data-t="s4"></h2><span class="sub" data-t="s4_sub"></span></div>
     <table class="health">
       <thead><tr><th></th><th data-t="yes"></th><th data-t="no"></th><th data-t="dk"></th></tr></thead>
       <tbody id="health"></tbody>
     </table>
   </section>
 
-  <div class="spacer"></div>
+  <!-- 4 Anything else, in the patient's words -->
+  <section class="section">
+    <div class="section-head"><span class="num">4</span><h2 data-t="s5"></h2><span class="sub" data-t="s5_sub"></span></div>
+    <div class="notes">
+      <p class="prompt" data-t="notes"></p>
+      <div class="wline"></div><div class="wline"></div><div class="wline"></div>
+    </div>
+  </section>
 
-  <!-- For the pharmacy: canton (Q2) is the pharmacy's canton, filled in by staff -->
-  <div class="staff">
-    <strong data-t="staff"></strong>
-    <span><span data-t="canton"></span><span class="line"></span></span>
-    <span class="opt"><span class="box"></span><span data-t="scanned"></span></span>
-    <span><span data-t="checked"></span><span class="line"></span></span>
-  </div>
+  <div class="spacer"></div>
 
   <footer class="footer">
     <p class="privacy">
@@ -261,19 +277,13 @@ const T = {
     print: "Drucken",
     kicker: "Impfberatung in der Apotheke",
     title: "Fragebogen vor dem Gespräch",
-    ticket: "Ihre Nummer",
     lead: "Bitte füllen Sie dieses Blatt aus, während Sie warten. Es dauert etwa 2 Minuten. Wir besprechen jede Antwort danach mit Ihnen.",
-    how_tick: "Zutreffendes ankreuzen",
-    how_unsure: "Unsicher? Kreuzen Sie «Weiss nicht» an. Das ist in Ordnung.",
+    how_tick: "Antwort: Kästchen ganz schwarz ausmalen",
+    how_unsure: "Unsicher? Malen Sie «Weiss nicht» aus. Das ist in Ordnung.",
     s1: "Über Sie",
     dob: "Geburtsdatum",
+    canton: "Wohnkanton", canton_hint: "z. B. ZH, BE, TI",
     dd: "Tag", mm: "Monat", yyyy: "Jahr",
-    lang: "In welcher Sprache möchten Sie die Erklärung erhalten?",
-    s2: "Ihr Impfausweis",
-    b_with: "Ich habe ihn dabei",
-    b_phone: "Als Foto auf dem Handy",
-    b_home: "Er ist zu Hause",
-    b_none: "Ich habe keinen / weiss es nicht",
     s3: "Wofür sind Sie heute hier?",
     s3_sub: "Freiwillig, mehrere Antworten möglich",
     vaccines: [
@@ -292,17 +302,15 @@ const T = {
     s4_sub: "Bitte jede Frage beantworten",
     yes: "Ja", no: "Nein", dk: "Weiss nicht",
     health: [
-      ["Sind Sie schwanger oder könnten Sie schwanger sein?", "Männer kreuzen bitte «Nein» an."],
+      ["Sind Sie schwanger oder könnten Sie schwanger sein?", "Männer malen bitte «Nein» aus."],
       ["Ist Ihr Immunsystem geschwächt, oder nehmen Sie Medikamente, die es schwächen?", "z. B. Chemotherapie, Kortison in hoher Dosis, nach einer Organtransplantation"],
       ["Haben Sie eine Autoimmunkrankheit?", "z. B. rheumatoide Arthritis, Lupus, Schuppenflechte, Morbus Crohn"],
       ["Hatten Sie je eine starke Impfreaktion, oder wurde Ihnen von einer Impfung abgeraten?", "z. B. Allergie, Atemnot, starke Schwellung"],
       ["Sind Sie wegen einer Verletzung oder eines Kontakts mit einer Krankheit hier?", "z. B. eine Wunde, ein Tierbiss, Kontakt mit einer erkrankten Person"],
       ["Haben Sie heute Fieber oder fühlen Sie sich akut krank?", ""],
     ],
-    staff: "Für die Apotheke",
-    canton: "Kanton",
-    scanned: "Impfausweis erfasst",
-    checked: "Geprüft (Kürzel)",
+    s5: "Weitere Angaben", s5_sub: "Freiwillig",
+    notes: "Bitte geben Sie hier weitere Informationen an, die für uns wichtig sein könnten (z. B. Allergien, Medikamente, Fragen).",
     privacy: "Wir speichern dieses Blatt nicht. Sie erhalten es nach dem Gespräch zurück.",
     ver: "Fragebogen DE · 12/2026",
   },
@@ -310,19 +318,13 @@ const T = {
     print: "Imprimer",
     kicker: "Conseil en vaccination à la pharmacie",
     title: "Questionnaire avant l’entretien",
-    ticket: "Votre numéro",
     lead: "Merci de remplir cette feuille pendant votre attente. Cela prend environ 2 minutes. Nous discuterons ensuite de chaque réponse avec vous.",
-    how_tick: "Cochez ce qui s’applique",
-    how_unsure: "Pas sûr·e ? Cochez « Je ne sais pas ». C’est tout à fait possible.",
+    how_tick: "Réponse : noircissez entièrement la case",
+    how_unsure: "Pas sûr·e ? Noircissez « Je ne sais pas ». C’est tout à fait possible.",
     s1: "Vous",
     dob: "Date de naissance",
+    canton: "Canton de domicile", canton_hint: "p. ex. VD, GE, FR",
     dd: "Jour", mm: "Mois", yyyy: "Année",
-    lang: "Dans quelle langue souhaitez-vous recevoir l’explication ?",
-    s2: "Votre carnet de vaccination",
-    b_with: "Je l’ai avec moi",
-    b_phone: "En photo sur mon téléphone",
-    b_home: "Il est à la maison",
-    b_none: "Je n’en ai pas / je ne sais pas",
     s3: "Pour quel vaccin venez-vous aujourd’hui ?",
     s3_sub: "Facultatif, plusieurs réponses possibles",
     vaccines: [
@@ -341,17 +343,15 @@ const T = {
     s4_sub: "Merci de répondre à chaque question",
     yes: "Oui", no: "Non", dk: "Je ne sais pas",
     health: [
-      ["Êtes-vous enceinte ou pourriez-vous l’être ?", "Hommes : merci de cocher « Non »."],
+      ["Êtes-vous enceinte ou pourriez-vous l’être ?", "Hommes : merci de noircir « Non »."],
       ["Votre système immunitaire est-il affaibli, ou prenez-vous des médicaments qui l’affaiblissent ?", "p. ex. chimiothérapie, cortisone à forte dose, après une greffe d’organe"],
       ["Avez-vous une maladie auto-immune ?", "p. ex. polyarthrite rhumatoïde, lupus, psoriasis, maladie de Crohn"],
       ["Avez-vous déjà eu une forte réaction à un vaccin, ou vous a-t-on déconseillé un vaccin ?", "p. ex. allergie, difficultés à respirer, fort gonflement"],
       ["Venez-vous à cause d’une blessure ou d’un contact avec une maladie ?", "p. ex. une plaie, une morsure d’animal, un contact avec une personne malade"],
       ["Avez-vous de la fièvre aujourd’hui ou vous sentez-vous malade ?", ""],
     ],
-    staff: "Pour la pharmacie",
-    canton: "Canton",
-    scanned: "Carnet saisi",
-    checked: "Vérifié (initiales)",
+    s5: "Informations complémentaires", s5_sub: "Facultatif",
+    notes: "Merci d’indiquer ici toute autre information utile (p. ex. allergies, médicaments, questions).",
     privacy: "Nous ne conservons pas cette feuille. Elle vous est rendue après l’entretien.",
     ver: "Questionnaire FR · 12/2026",
   },
@@ -359,19 +359,13 @@ const T = {
     print: "Stampa",
     kicker: "Consulenza vaccinale in farmacia",
     title: "Questionario prima del colloquio",
-    ticket: "Il suo numero",
     lead: "La preghiamo di compilare questo foglio mentre attende. Ci vogliono circa 2 minuti. Poi discuteremo ogni risposta con lei.",
-    how_tick: "Segni con una crocetta",
-    how_unsure: "Non è sicuro/a? Segni «Non so». Va benissimo.",
+    how_tick: "Risposta: annerisca completamente la casella",
+    how_unsure: "Non è sicuro/a? Annerisca «Non so». Va benissimo.",
     s1: "Su di lei",
     dob: "Data di nascita",
+    canton: "Cantone di domicilio", canton_hint: "p. es. TI, GR, ZH",
     dd: "Giorno", mm: "Mese", yyyy: "Anno",
-    lang: "In quale lingua desidera ricevere la spiegazione?",
-    s2: "Il suo libretto delle vaccinazioni",
-    b_with: "Ce l’ho con me",
-    b_phone: "In foto sul telefono",
-    b_home: "È a casa",
-    b_none: "Non ce l’ho / non so",
     s3: "Per quale vaccinazione è qui oggi?",
     s3_sub: "Facoltativo, più risposte possibili",
     vaccines: [
@@ -390,17 +384,15 @@ const T = {
     s4_sub: "Risponda a ogni domanda, per favore",
     yes: "Sì", no: "No", dk: "Non so",
     health: [
-      ["È incinta o potrebbe esserlo?", "Gli uomini segnano «No»."],
+      ["È incinta o potrebbe esserlo?", "Gli uomini anneriscono «No»."],
       ["Il suo sistema immunitario è indebolito, o prende medicamenti che lo indeboliscono?", "p. es. chemioterapia, cortisone ad alte dosi, dopo un trapianto d’organo"],
       ["Ha una malattia autoimmune?", "p. es. artrite reumatoide, lupus, psoriasi, morbo di Crohn"],
       ["Ha mai avuto una forte reazione a un vaccino, o le è stato sconsigliato un vaccino?", "p. es. allergia, difficoltà a respirare, forte gonfiore"],
       ["È qui per una ferita o per un contatto con una malattia?", "p. es. una ferita, un morso di animale, un contatto con una persona malata"],
       ["Oggi ha la febbre o si sente malato/a?", ""],
     ],
-    staff: "Per la farmacia",
-    canton: "Cantone",
-    scanned: "Libretto registrato",
-    checked: "Controllato (sigla)",
+    s5: "Altre informazioni", s5_sub: "Facoltativo",
+    notes: "Indichi qui ogni altra informazione che potrebbe esserci utile (p. es. allergie, medicamenti, domande).",
     privacy: "Non conserviamo questo foglio. Le viene restituito dopo il colloquio.",
     ver: "Questionario IT · 12/2026",
   },
@@ -408,19 +400,13 @@ const T = {
     print: "Print",
     kicker: "Vaccination advice at the pharmacy",
     title: "Questions before your consultation",
-    ticket: "Your number",
     lead: "Please fill in this sheet while you wait. It takes about 2 minutes. We will go through every answer with you afterwards.",
-    how_tick: "Tick what applies",
-    how_unsure: "Not sure? Tick “Don’t know”. That is fine.",
+    how_tick: "To answer, fill in the whole box in black",
+    how_unsure: "Not sure? Fill in “Don’t know”. That is fine.",
     s1: "About you",
     dob: "Date of birth",
+    canton: "Canton you live in", canton_hint: "e.g. ZH, VD, TI",
     dd: "Day", mm: "Month", yyyy: "Year",
-    lang: "In which language would you like the explanation?",
-    s2: "Your vaccination booklet",
-    b_with: "I have it with me",
-    b_phone: "As a photo on my phone",
-    b_home: "It is at home",
-    b_none: "I don’t have one / don’t know",
     s3: "Which vaccination are you here for?",
     s3_sub: "Optional, tick as many as you like",
     vaccines: [
@@ -439,17 +425,15 @@ const T = {
     s4_sub: "Please answer every question",
     yes: "Yes", no: "No", dk: "Don’t know",
     health: [
-      ["Are you pregnant, or could you be?", "Men: please tick “No”."],
+      ["Are you pregnant, or could you be?", "Men: please fill in “No”."],
       ["Is your immune system weakened, or do you take medicines that weaken it?", "e.g. chemotherapy, high-dose cortisone, after an organ transplant"],
       ["Do you have an autoimmune disease?", "e.g. rheumatoid arthritis, lupus, psoriasis, Crohn’s disease"],
       ["Have you ever had a strong reaction to a vaccine, or been advised against a vaccine?", "e.g. allergy, difficulty breathing, strong swelling"],
       ["Are you here because of an injury or contact with an illness?", "e.g. a wound, an animal bite, contact with someone who is ill"],
       ["Do you have a fever today, or do you feel acutely ill?", ""],
     ],
-    staff: "For the pharmacy",
-    canton: "Canton",
-    scanned: "Booklet recorded",
-    checked: "Checked (initials)",
+    s5: "Additional information", s5_sub: "Optional",
+    notes: "Please provide any additional information that may be useful for us (e.g. allergies, medicines, questions).",
     privacy: "We do not keep this sheet. It is handed back to you after the consultation.",
     ver: "Questionnaire EN · 12/2026",
   },
@@ -507,9 +491,25 @@ function render(lang) {
   history.replaceState(null, "", url);
 }
 
+// With a language in the URL (pharmacist's print link) the sheet shows at once; without one
+// (the QR poster) the patient picks the language first.
+function show(lang) {
+  document.getElementById("chooser").hidden = true;
+  document.getElementById("toolbar").hidden = false;
+  document.getElementById("sheet").hidden = false;
+  render(lang);
+}
+
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => render(b.dataset.lang)));
+document.querySelectorAll("[data-choose]").forEach((b) => b.addEventListener("click", () => { show(b.dataset.choose); window.scrollTo(0, 0); }));
 const params = new URLSearchParams(location.search);
-render(T[params.get("lang")] ? params.get("lang") : "de");
+if (T[params.get("lang")]) show(params.get("lang"));
+else {
+  document.getElementById("toolbar").hidden = true;
+  document.getElementById("sheet").hidden = true;
+  document.getElementById("chooser").hidden = false;
+  document.title = "Fragebogen · Questionnaire · Questionario · Questionnaire";
+}
 // Opened from the pharmacist's page with ?print=1: open the print dialog once, after the fonts.
 if (params.get("print") === "1") {
   window.addEventListener("load", () => document.fonts.ready.then(() => setTimeout(() => window.print(), 200)));

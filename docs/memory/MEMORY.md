@@ -13,5 +13,5 @@ Committed project memories for coding agents (Claude Code, Codex), shared by the
 - [Front-end refinement decisions](frontend-refinement-decisions.md) — palette only, red/dark/grey, follow-ups stay in place, WHY panel, questionnaire reader
 - [Element.append(null)](element-append-null.md) — mistake: DOM append prints "null"; filter optional parts
 - [Locked columns squeeze expanders](locked-columns-squeeze-expanders.md) — mistake: open long content in a full-width row, not a narrow cell
-- [Paper intake form](paper-intake-form.md) — why the one-page pen questionnaire looks and asks the way it does; print, QR poster, Claude reading
+- [Paper intake form](paper-intake-form.md) — why the one-page questionnaire looks and asks the way it does (Sabrina Baloul feedback applied); print, single QR + language chooser, Claude reading
 - [No auto-translate on multilingual pages](multilingual-pages-notranslate.md) — mistake: browser translation overrode the form's language switch; use translate="no" + meta google

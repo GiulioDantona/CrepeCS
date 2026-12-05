@@ -188,22 +188,12 @@ async def api_read_intake(image: UploadFile = File(...), reference_date: dt.date
     return normalise_intake(raw, reference_date or dt.date.today(), set(kb.canton_general))
 
 
-INTAKE_LANGS = ("de", "fr", "it", "en")
-
-
 @app.get("/api/intake-qr")
 def api_intake_qr(request: Request):
-    """One QR code per questionnaire language, for a printed poster at the counter."""
-    base = _base_url(request)
-    kb = load_bundle()
-    codes = []
-    for lang in INTAKE_LANGS:
-        url = f"{base}/intake-form.html?lang={lang}"
-        msgs = {**kb.messages.get("en", {}), **kb.messages.get(lang, {})}
-        codes.append({"lang": lang, "url": url, "svg": pdfdesign.qr_svg(url),
-                      "label": msgs.get("intake.qr_label", lang.upper()), "hint": msgs.get("intake.qr_hint", "")})
+    """One QR code for the counter poster: it opens the questionnaire's language choice."""
+    url = f"{_base_url(request)}/intake-form.html"
     # A QR code to localhost only works on this computer: the page says so.
-    return {"codes": codes, "local_only": urlparse(base).hostname in ("localhost", "127.0.0.1", "::1")}
+    return {"url": url, "svg": pdfdesign.qr_svg(url), "local_only": urlparse(url).hostname in ("localhost", "127.0.0.1", "::1")}
 
 
 @app.get("/api/demo/{cid}")

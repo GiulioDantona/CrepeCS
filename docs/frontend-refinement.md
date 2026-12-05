@@ -61,16 +61,17 @@ Check: `grep` over `app.css` finds only the 8 palette values.
 ## 4. Paper questionnaire: print, QR poster, read a filled one
 
 The questionnaire itself (`frontend/intake-form.html`, one A4 page per language) came from the
-"Backend interaction plan" session; this branch only adds `?print=1`.
+"Backend interaction plan" session; this branch only adds `?print=1`. Rows marked *(changed in §7)*
+were replaced by the customer feedback.
 
 | Decision | Where | Tag |
 |---|---|---|
 | Home page box "Paper questionnaire": language select (Deutsch, Français, Italiano, English, each in its own language) + "Print questionnaire", which opens `/intake-form.html?lang=xx&print=1` in a new tab; that page opens the print dialog once, after its fonts. | `intakeBox`, `intake-form.html` | [TEAM]; a link in a new tab rather than a pop-up: [CLAUDE] |
-| "QR codes to put up": `/intake-qr.html`, one A4 poster with 4 QR codes (`/api/intake-qr`), each labelled in its own language. Codes are built from `PUBLIC_BASE_URL` or the address the page was opened from; on localhost the page warns that phones cannot reach it. Marked `notranslate`. | `intake-qr.html`, `api.py` | poster: [TEAM]; localhost warning: [CLAUDE] |
-| "Read a filled questionnaire": a photo goes to `POST /api/read-intake`; Claude Opus (same call as the booklet reader, high effort, structured output) transcribes the ticks, the birth date and the staff-line canton, each with a "certain" mark. | `intake.py`, `booklet/reader.py ask_claude` | [TEAM] |
+| *(changed in §7)* "QR codes to put up": `/intake-qr.html`, one A4 poster with 4 QR codes (`/api/intake-qr`), each labelled in its own language. Codes are built from `PUBLIC_BASE_URL` or the address the page was opened from; on localhost the page warns that phones cannot reach it. Marked `notranslate`. | `intake-qr.html`, `api.py` | poster: [TEAM]; localhost warning: [CLAUDE] |
+| "Read a filled questionnaire": a photo goes to `POST /api/read-intake`; Claude Opus (same call as the booklet reader, high effort, structured output) transcribes the ticks, the birth date and the staff-line canton *(changed in §7)*, each with a "certain" mark. | `intake.py`, `booklet/reader.py ask_claude` | [TEAM] |
 | Accuracy rule as for the booklet: only certain **and valid** values are filled in (an impossible or future birth date, an unknown canton code is not). Everything doubtful is listed "Check on the sheet and enter by hand" with what was read; empty answers are listed as blank. | `normalise_intake` | [TEAM] rule; "valid" check: [CLAUDE] |
 | Only empty fields are filled. A field the pharmacist already answered differently is not changed and is listed ("already entered differently"). The canton from the sheet replaces only the pharmacy default from Settings. | `applyIntake` | [CLAUDE] |
-| The booklet answer ("at home", …), "please check everything" and the "Other:" text are shown as notes, not mapped to fields. | `renderIntakeResult` | [CLAUDE] |
+| *(changed in §7)* The booklet answer ("at home", …), "please check everything" and the "Other:" text are shown as notes, not mapped to fields. | `renderIntakeResult` | [CLAUDE] |
 | No name is read: the sheet has no name field, the schema has none (tested), and the prompt says not to transcribe names, initials or ticket numbers. Nothing is stored. | `intake.py` | [CLAUDE] |
 
 ## 5. Found, reported, not fixed (engine, out of scope)
@@ -104,3 +105,18 @@ Both confirmed by Alex210604; left for a rules change [TEAM]:
     COVID-19 list open, answering all 8 questions top to bottom moved no button.
 - **Not verified**: reading a real photo of a filled questionnaire (the preview server had no API
   key); the print dialog from `?print=1` (the pane does not show print dialogs); screen readers.
+
+## 7. Customer feedback (branch `customer-feedback`, 2026-12-05)
+
+Feedback written by Sabrina Baloul (Notes.md); Alex210604 asked to implement all of it [TEAM].
+
+| Decision | Where | Tag |
+|---|---|---|
+| Under 11 the visit cannot continue: the date-of-birth field shows an error callout ("refer to a doctor"), "Continue" is disabled, and `validateVisit` refuses it, so no results and no PDF are ever produced. Age 11–15 keeps the existing under-16 warning. | `app.js` `MIN_AGE`, `isUnderMinAge`, `dobExtras` | block: [TEAM]; threshold checked on the reference date, block at the visit step: [CLAUDE] |
+| "Check the booklet entries": a doubtful row gets a small "Confirm" button next to "Change". It clears the reading flags, shows "Checked against the booklet and confirmed." and re-evaluates. Not shown when there is something to choose or type (several date candidates, unknown product, missing entry): those still need "Change". The `confirmed` mark stays in the page and is not sent to the engine. | `canConfirm`, `confirmDose`, `buildCase` | button: [TEAM]; which rows qualify: [CLAUDE] |
+| Questionnaire: no number box, no language question (the sheet's language becomes the explainer language), no booklet section, no staff box; fill the whole box in black; "Additional information" lines at the end; the canton the patient lives in under "About you". | `intake-form.html`, `intake.py` | [TEAM] |
+| The canton on the sheet is the **canton of residence**, shown to the pharmacist as a note ("Lives in canton: …"). It never replaces the visit canton, because requirements §1.3 Q2 is the pharmacy's canton (cantonal rules). | `normalise_intake`, `renderIntakeResult` | [CLAUDE] review: ask the team if it should set the visit canton instead |
+| One QR code on the poster, to `/intake-form.html` without a language, with a "scan now" appeal in DE/FR/IT/EN. The page then shows a 4-button language chooser and the questionnaire in a phone layout. | `intake-qr.html`, `/api/intake-qr`, `#chooser` | one code + chooser: [TEAM]; wording "prepare your answers" (the phone view sends nothing, nothing is stored): [CLAUDE] |
+| New UI texts in DE/FR/IT/EN; bundle rebuilt for `messages` only (diff checked: messages + `knowledge_version`). | `knowledge/messages/*.json` | [CLAUDE], needed for the new texts |
+
+Verified in the browser pane (2026-12-05): DOB 01.06.2017 (age 9) → error, Continue disabled, a forced submit stays on the visit page; age 13 → under-16 warning, Continue enabled. Demo B1: one "Confirm" (TBE 03.04.2015); clicking it cleared the flags, showed the confirmed text, the "need a check" count dropped to 1, and the case sent to the server has no `confirmed` field. Questionnaire fits A4 in all 4 languages (spare DE 0.7 mm). `/intake-form.html` without `lang` shows the chooser; FR on a 375 px phone has no sideways overflow. Poster shows one code. **Not verified**: a real photo of the new sheet read by Claude (no API key in the preview server).

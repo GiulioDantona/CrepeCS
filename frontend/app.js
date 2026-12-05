@@ -468,7 +468,8 @@ function renderVisit() {
     form.append(triFieldset(f, t(`q.${f}`), v.facts[f], (val) => { v.facts[f] = val; S.errors = S.errors.filter((e) => e.field !== `f-${f}`); renderErrors(); },
       { hint: S.meta.messages[`q.${f}.hint`] ? t(`q.${f}.hint`) : null }));
   }
-  form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary" }, t("ui.continue"))));
+  form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary", id: "visit-continue",
+    disabled: isUnderMinAge() }, t("ui.continue"))));
   return form;
 }
 
@@ -535,12 +536,6 @@ function applyIntake(res) {
     if (!v.dob) { commitDob(fmtDate(f.dob)); filled.push("dob"); }
     else if (v.dob !== f.dob) differs("dob");
   }
-  if (f.canton) {
-    // The visit starts with the pharmacy's canton from Settings; the sheet's staff line wins over that default.
-    if (v.canton === f.canton) { /* nothing to change */ }
-    else if (!v.canton || v.canton === S.pharmacyCanton) { v.canton = f.canton; filled.push("canton"); }
-    else differs("canton");
-  }
   for (const [fact, val] of Object.entries(f.facts || {})) {
     if (!v.facts[fact]) { v.facts[fact] = val; filled.push(`facts.${fact}`); S.errors = S.errors.filter((e) => e.field !== `f-${fact}`); }
     else if (v.facts[fact] !== val) differs(`facts.${fact}`);
@@ -549,7 +544,8 @@ function applyIntake(res) {
     if (!v.requested.includes(vid)) { v.requested = [...v.requested, vid]; filled.push(`requested.${vid}`); }
   }
   if (f.explainer_lang) { S.explainerLang = f.explainer_lang; filled.push("explainer_lang"); }
-  return { filled, check, blank: res.blank || [], booklet: f.booklet || null, other: f.other_text || "", checkAll: !!f.check_all };
+  return { filled, check, blank: res.blank || [], residence: f.residence_canton || "", other: f.other_text || "",
+    additional: f.additional_text || "", checkAll: !!f.check_all };
 }
 
 function intakeFieldName(field) {
@@ -573,9 +569,11 @@ function renderIntakeResult() {
         c.differs ? ` – ${t("ui.intake_differs")}` : c.as_read ? ` – ${t("ui.intake_as_read", { value: c.as_read })}` : ""))));
   }
   if (r.blank.length) items.push(h("p", { class: "small" }, h("strong", {}, t("ui.intake_blank")), " ", r.blank.map(intakeFieldName).join(", ")));
-  if (r.booklet) items.push(h("p", { class: "small" }, t(`ui.intake_booklet_${r.booklet}`)));
+  // Canton of residence: a note only. The visit keeps the pharmacy's canton (requirements §1.3).
+  if (r.residence) items.push(h("p", { class: "small" }, t("ui.intake_residence", { canton: r.residence })));
   if (r.checkAll) items.push(h("p", { class: "small" }, t("ui.intake_check_all")));
   if (r.other) items.push(h("p", { class: "small" }, t("ui.intake_other", { text: r.other })));
+  if (r.additional) items.push(h("p", { class: "small" }, h("strong", {}, t("ui.intake_additional")), " ", r.additional));
   return h("div", { class: "callout " + (r.check.length ? "callout--warning" : "callout--info") }, items);
 }
 
@@ -585,12 +583,22 @@ function dobErrorText() {
   return e ? e.text : "";
 }
 
+// Under 11 the visit stops here (team feedback, Notes.md): no results, no explainer, no PDF.
+// 11 to 15 continue as before, and the engine sends every vaccine to the doctor.
+const MIN_AGE = 11;
+
+function isUnderMinAge() {
+  const age = ageOn(S.visit.dob, S.ref);
+  return age !== null && age >= 0 && age < MIN_AGE;
+}
+
 function dobExtras() {
   const age = ageOn(S.visit.dob, S.ref);
   if (age === null || age < 0) return [];
-  return [h("p", { class: "muted" }, t("ui.age_on", { age, date: fmtDate(S.ref) })),
-    age < 16 ? h("div", { class: "callout callout--warning" }, h("strong", {}, t("ui.under_16_title")), " ", t("ui.under_16_text")) : null]
-    .filter(Boolean);
+  const callout = age < MIN_AGE
+    ? h("div", { class: "callout callout--error", role: "alert" }, h("strong", {}, t("ui.under_11_title")), " ", t("ui.under_11_text"))
+    : age < 16 ? h("div", { class: "callout callout--warning" }, h("strong", {}, t("ui.under_16_title")), " ", t("ui.under_16_text")) : null;
+  return [h("p", { class: "muted" }, t("ui.age_on", { age, date: fmtDate(S.ref) })), callout].filter(Boolean);
 }
 
 // Commit the typed birth date: validate, then update only the age line, the
@@ -621,6 +629,8 @@ function updateDobField() {
   err.hidden = !msg;
   err.replaceChildren(h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), msg);
   document.getElementById("dob-extra").replaceChildren(...dobExtras());
+  const next = document.getElementById("visit-continue");
+  if (next) next.disabled = isUnderMinAge();
 }
 
 function renderPageStatus() {
@@ -635,6 +645,7 @@ function validateVisit() {
   const errs = [];
   if (!v.dob) errs.push({ field: "dob", text: v.dobError || t("ui.err_dob") });
   else if (v.dob > S.ref) errs.push({ field: "dob", text: t("ui.err_dob_future") });
+  else if (isUnderMinAge()) errs.push({ field: "dob", text: t("ui.err_under_11") });
   for (const f of FIRST) if (!v.facts[f]) errs.push({ field: `f-${f}`, text: t("ui.err_question", { question: t(`q.${f}`) }) });
   return errs;
 }
@@ -962,10 +973,28 @@ function renderDoseRow(d) {
       d.dose_no ? h("span", { class: "muted" }, ` · ${t("ui.dose_no", { n: d.dose_no })}`) : null,
       d.provenance !== "documented" ? h("span", { class: "small muted" }, ` · ${t(`provenance_short.${d.provenance}`)}`) : null,
       flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null,
-      dateMissing && d.date_as_read ? h("p", { class: "small muted" }, t("ui.read_unsure", { text: d.date_as_read })) : null),
+      dateMissing && d.date_as_read ? h("p", { class: "small muted" }, t("ui.read_unsure", { text: d.date_as_read })) : null,
+      d.confirmed ? h("p", { class: "small confirmed-text" }, t("ui.confirmed")) : null),
     h("dd", { class: "summary-list__actions" },
+      canConfirm(d) ? h("button", { type: "button", class: "btn btn--secondary btn--small", onclick: () => confirmDose(d) },
+        t("ui.confirm_entry"), h("span", { class: "visually-hidden" }, ` ${d.product_as_read || ""} ${doseDateText(d.date)}`)) : null,
       h("button", { type: "button", class: "btn btn--link", onclick: () => { S.editing = d.id; render(); } },
         t(needsEntry(d) ? "ui.enter" : "ui.change"), h("span", { class: "visually-hidden" }, ` ${d.product_as_read || ""} ${doseDateText(d.date)}`))));
+}
+
+// "Confirm" = the pharmacist compared the row with the booklet and it was read right: same as
+// opening "Change" and saving without changes (flags cleared), in one click. Not offered when
+// something is missing (a date or dose to enter, several possible dates, an unknown product):
+// that needs "Change" / "Enter".
+function canConfirm(d) {
+  return isUncertain(d) && !needsEntry(d) && d.vaccine !== "unknown" && !["candidates", "unknown"].includes(d.date.kind);
+}
+
+function confirmDose(d) {
+  d.flags = [];
+  d.confirmed = true;
+  render();
+  evaluateNow();
 }
 
 function renderDoseEdit(d) {
@@ -1025,7 +1054,7 @@ function addManual() {
 function buildCase() {
   const v = S.visit;
   const facts = { ...v.facts };
-  const history = v.booklet === "none" ? "no-booklet" : S.doses.map(({ manual, ...d }) => d);
+  const history = v.booklet === "none" ? "no-booklet" : S.doses.map(({ manual, confirmed, ...d }) => d);
   return { dob: v.dob, canton: v.canton, reference_date: S.ref, history, facts, requested: v.requested };
 }
 

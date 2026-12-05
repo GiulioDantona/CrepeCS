@@ -99,6 +99,10 @@ a:hover { color: var(--primary-700); }
 .btn--primary:hover { background: var(--primary-700); }
 .btn--secondary { background: var(--bg); color: var(--primary); border-color: var(--primary); }
 .btn--secondary:hover { background: var(--primary-50); }
+.btn:disabled, .btn:disabled:hover { background: var(--bg-2); color: var(--text-2); border-color: var(--border); cursor: not-allowed; }
+.summary-list__actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.confirmed-text { margin: 4px 0 0; color: var(--text-2); }
+.btn--small { padding: 4px 12px; min-height: 36px; font-size: .9rem; }
 .btn--link { background: none; color: var(--primary); text-decoration: underline; padding: 4px 6px; min-height: 0; }
 
 /* callouts */
