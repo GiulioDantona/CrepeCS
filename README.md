@@ -36,15 +36,39 @@ says "Datum eintragen" with what was read, and the pharmacist checks the booklet
 
 ## Phone upload and deployment
 
-Run **one** worker. The QR phone upload keeps its photos in the server's memory for at most
-15 minutes (and deletes them after the hand-over), so every request must reach the same process.
+Run **one** worker. The QR phone upload keeps its photos in the server's memory only, so every
+request must reach the same process. Each photo is dropped as soon as the desktop has fetched it
+(read once); a session and anything not fetched yet is deleted after the hand-over or after
+15 minutes, checked every 30 seconds even when no request comes in. Stopping the server drops all.
 
 The phone needs a public HTTPS address: `localhost` only exists on the computer. The QR code is
 built from the address the desktop used to open the app, or from `PUBLIC_BASE_URL` if set.
 
+Details, measured numbers, privacy limits and a decision log (who decided what):
+[`docs/phone-upload-and-tunnel.md`](docs/phone-upload-and-tunnel.md).
+
 ### Cloudflare Tunnel (demo, free)
 
-Install once: `winget install --id Cloudflare.cloudflared`. Then, in two terminals:
+The address works for anyone who has it (other laptops, phones, mobile data), as long as the
+computer running the server and `cloudflared` stays on. The app has no login: do not post the
+address publicly. Through the quick tunnel, Cloudflare holds back the live update stream; the
+page notices this after 4 seconds and checks for phone photos every 1.5 seconds instead.
+
+The booklet reader's API key stays on the computer that runs the server, not in Cloudflare: in a
+git-ignored `.env` file in the project folder, or as `ANTHROPIC_API_KEY` in the terminal that
+starts uvicorn (see "Run it").
+
+macOS: `brew install cloudflared`, then in two terminals (from the repository root):
+
+```bash
+.venv/bin/python -m uvicorn navigator.api:app --app-dir backend --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips="*" --no-access-log
+```
+
+```bash
+cloudflared tunnel --url http://localhost:8000
+```
+
+Windows: install once with `winget install --id Cloudflare.cloudflared`. Then, in two terminals:
 
 ```powershell
 .venv\Scripts\python.exe -m uvicorn navigator.api:app --app-dir backend --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips="*" --no-access-log

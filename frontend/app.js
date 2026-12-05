@@ -605,7 +605,7 @@ function updateQr() {
   } else if (u.state === "loading") parts.push(h("p", { class: "muted" }, t("ui.qr_loading")));
   else if (u.state === "error") parts.push(h("p", { class: "muted" }, t("ui.qr_unavailable")));
   if (u.connected && u.state !== "finished") parts.push(h("p", { class: "small", role: "status" }, h("strong", {}, t("ui.phone_connected"))));
-  if (u.state === "finished") parts.push(h("p", { class: "small", role: "status" }, t("ui.phone_finished", { n: u.fetched.size })));
+  if (u.state === "finished") parts.push(h("p", { class: "small", role: "status" }, t("ui.phone_finished", { n: u.fetched.size - (u.lost || 0) })));
   if (u.state === "expired" || u.state === "finished" || u.state === "error") {
     parts.push(h("button", { type: "button", class: "btn btn--link", onclick: () => newUploadSession() }, t("ui.qr_new")));
   }
@@ -655,7 +655,12 @@ function listenUpload(u) {
   es.addEventListener("done", () => finishUpload());
   es.addEventListener("expired", () => uploadExpired(u));
   // Proxies that block Server-Sent Events: fall back to polling the status every 1.5 s.
-  es.onerror = () => { if (S.upload === u && !u.poll) { es.close(); u.es = null; pollUpload(u); } };
+  const fallback = () => { if (S.upload === u && u.es === es && !u.poll) { es.close(); u.es = null; pollUpload(u); } };
+  es.onerror = fallback;
+  // Proxies that hold the stream back without an error (e.g. a Cloudflare quick tunnel):
+  // the server sends "hello" first; if it has not arrived after 4 s, poll instead.
+  es.addEventListener("hello", () => { u.sseOk = true; });
+  setTimeout(() => { if (!u.sseOk) fallback(); }, 4000);
 }
 
 function pollUpload(u) {
@@ -680,6 +685,8 @@ function fetchUploadImage(u, n) {
   const p = (async () => {
     try {
       const res = await fetch(uploadPath(u, `/images/${n}`));
+      // 410: the server already handed this photo over (read once) and dropped it; a retry cannot help.
+      if (res.status === 410) { u.lost = (u.lost || 0) + 1; return; }
       if (!res.ok) { u.fetched.delete(n); return; }
       const blob = await res.blob();
       const type = blob.type || "image/jpeg";

@@ -1,7 +1,7 @@
 """FastAPI app. Each request is handled in memory and forgotten: no database, and the
 access log holds method, path, status and duration only (design §7). The one exception is
-the phone upload session (upload.py): photos stay in this process's memory for at most
-15 minutes, so run ONE worker.
+the phone upload session (upload.py): photos stay in this process's memory until the
+desktop has fetched them, and never longer than 15 minutes, so run ONE worker.
 
     uvicorn navigator.api:app --workers 1        (from backend/)
 """
@@ -29,6 +29,7 @@ from .render.explainer import explainer
 from .render.handout import handout
 from .render.text import LANGS, Renderer
 from .upload import _base_url
+from .upload import lifespan as upload_lifespan
 from .upload import router as upload_router
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,7 +46,8 @@ ENV_FILE = load_env_file(ROOT)
 log.info("booklet reader: %s%s", "Claude configured" if reader_configured() else "no credentials, manual entry only",
          f" (.env: {ENV_FILE})" if ENV_FILE else "")
 
-app = FastAPI(title="Vaccine Navigator", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app = FastAPI(title="Vaccine Navigator", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
+              lifespan=upload_lifespan)
 app.include_router(upload_router)
 
 
