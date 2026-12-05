@@ -10,6 +10,7 @@ ordering, page split) are deterministic rules in this file, never an LLM.
 import argparse
 import io
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -118,7 +119,8 @@ def render_pdf(out_html, out_pdf, out_png_prefix):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+        # CHROME_PATH: a system Chrome/Chromium; unset = Playwright's bundled Chromium.
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
         page = browser.new_page(viewport={"width": 900, "height": 1200}, device_scale_factor=2)
         page.goto(out_html.resolve().as_uri())
         page.wait_for_load_state("networkidle")

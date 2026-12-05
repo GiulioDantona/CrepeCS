@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -23,13 +23,17 @@ from .booklet.reader import ReaderUnavailable, read_page, reader_configured
 from .engine.models import FIRST_FORM_FACTS, VACCINES, Case
 from .engine.pipeline import evaluate
 from .knowledge.loader import load_bundle
+from .render import pdfdesign
 from .render.explainer import explainer
+from .render.handout import handout
 from .render.text import LANGS, Renderer
+from .upload import _base_url
 from .upload import router as upload_router
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
 BOOKLETS = ROOT / "Data" / "Vaccination_booklets"
+HANDOUT_FONTS = ROOT / "pdf-design" / "fonts"
 MAX_IMAGE = 15 * 1024 * 1024
 
 log = logging.getLogger("navigator")
@@ -99,6 +103,45 @@ def api_explainer(req: EvaluateRequest):
     return explainer(ev, Renderer(kb, _lang(req.lang)))
 
 
+class HandoutRequest(EvaluateRequest):
+    pharmacy: dict[str, str] = {}      # name, address, phone, web (Settings panel)
+    advisor: dict[str, str] = {}       # name, role
+
+
+def _handout(req: HandoutRequest, request: Request) -> tuple[str, int]:
+    kb = load_bundle()
+    ev = evaluate(req.case, kb)
+    data = handout(ev, Renderer(kb, _lang(req.lang)), req.case, req.pharmacy, req.advisor)
+    return pdfdesign.render(data, f"{_base_url(request)}/handout-fonts")
+
+
+@app.post("/api/handout", response_class=HTMLResponse)
+def api_handout(req: HandoutRequest, request: Request):
+    """A4 handout (pdf-design/ template) as HTML; the browser prints it to PDF."""
+    html, pages = _handout(req, request)
+    return HTMLResponse(html, headers={"X-Handout-Pages": str(pages)})
+
+
+@app.post("/api/handout.pdf")
+def api_handout_pdf(req: HandoutRequest, request: Request):
+    """Direct PDF download, only where Playwright and Chromium are installed (optional)."""
+    import importlib.util
+    import tempfile
+
+    if importlib.util.find_spec("playwright") is None:
+        return JSONResponse(status_code=501, content={"error": "playwright-not-installed"})
+    html, _ = _handout(req, request)
+    with tempfile.TemporaryDirectory() as tmp:
+        src, pdf = Path(tmp) / "handout.html", Path(tmp) / "handout.pdf"
+        src.write_text(html, encoding="utf-8")
+        overflow = pdfdesign.module().render_pdf(src, pdf, str(Path(tmp) / "page"))
+        data = pdf.read_bytes()
+    headers = {"Content-Disposition": 'attachment; filename="Impfstatus.pdf"'}
+    if overflow:
+        headers["X-Handout-Overflow"] = ",".join(str(o["page"]) for o in overflow)
+    return Response(data, media_type="application/pdf", headers=headers)
+
+
 @app.post("/api/read-booklet")
 async def api_read_booklet(
     image: UploadFile = File(...),
@@ -138,6 +181,9 @@ def api_demo(cid: str, reference_date: dt.date | None = None):
 def health():
     return {"ok": True}
 
+
+if HANDOUT_FONTS.exists():
+    app.mount("/handout-fonts", StaticFiles(directory=HANDOUT_FONTS), name="handout-fonts")
 
 if BOOKLETS.exists():
     app.mount("/booklets", StaticFiles(directory=BOOKLETS), name="booklets")

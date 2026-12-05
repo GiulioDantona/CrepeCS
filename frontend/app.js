@@ -10,6 +10,11 @@ const S = {
   lang: "en",
   ref: "",
   pharmacyCanton: "ZH",
+  // Sender of the A4 handout (Settings panel); kept in memory only, defaults as in pdf-design/.
+  handout: {
+    pharmacy: { name: "Musterapotheke Zürich", address: "Musterstrasse 1, 8000 Zürich", phone: "044 000 00 00", web: "musterapotheke.ch" },
+    advisor: { name: "M. Keller", role: "eidg. dipl. Apothekerin" },
+  },
   step: "visit",              // visit | review | assess
   visit: { dob: "", canton: "", booklet: "", demoId: "B1", requested: [], facts: {} },
   pages: [],                  // {name, url, status: queued|reading|done|error, error, doses}
@@ -301,6 +306,11 @@ async function boot() {
   const refInput = document.getElementById("ref-date");
   refInput.value = S.ref;
   refInput.addEventListener("change", () => { if (refInput.value) { S.ref = refInput.value; render(); if (S.step !== "visit") evaluateNow(); } });
+  for (const input of document.querySelectorAll("[data-handout]")) {
+    const [group, field] = input.dataset.handout.split(".");
+    input.value = S.handout[group][field];
+    input.addEventListener("input", () => { S.handout[group][field] = input.value.trim(); });
+  }
   const toggle = document.getElementById("settings-toggle");
   toggle.addEventListener("click", () => {
     const panel = document.getElementById("settings");
@@ -1090,7 +1100,8 @@ async function openExplainer(lang) {
   panel.replaceChildren(h("div", { class: "explainer__inner container" },
     h("div", { class: "explainer__tools no-print" },
       h("label", { for: "ex-lang" }, t("ui.patient_language")), " ", langSel,
-      h("button", { type: "button", class: "btn btn--primary", onclick: () => printExplainer() }, t("ui.print")),
+      h("button", { type: "button", class: "btn btn--primary", onclick: () => openHandout() }, t("ui.handout")),
+      h("button", { type: "button", class: "btn btn--secondary", onclick: () => window.print() }, t("ui.print")),
       allIcs.length ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => downloadIcs(allIcs) }, t("ui.ics_all")) : null,
       h("button", { type: "button", class: "btn btn--link", onclick: closeExplainer }, t("ui.close"))),
     h("article", { class: "explainer__page", lang: ex.lang },
@@ -1112,10 +1123,40 @@ async function openExplainer(lang) {
   panel.scrollIntoView({ behavior: "smooth" });
 }
 
-// The print button opens the A4 handout (section "handout" below); until that exists, print the page.
-function printExplainer() {
-  if (typeof openHandout === "function") openHandout();
-  else window.print();
+// ------------------------------------------------------------------ A4 handout (pdf-design/ template)
+// The server fills the fixed template; the new tab prints it, so "Save as PDF" gives the A4 file.
+// The tab is opened synchronously on the click, otherwise pop-up blockers stop it.
+async function openHandout() {
+  const win = window.open("", "_blank");
+  if (!win) { showHandoutNote(t("ui.handout_popup")); return; }
+  let html;
+  try {
+    const res = await fetch("/api/handout", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case: buildCase(), lang: S.explainerLang || S.lang, pharmacy: S.handout.pharmacy, advisor: S.handout.advisor }) });
+    if (!res.ok) throw new Error(res.statusText);
+    html = await res.text();
+  } catch (e) { win.close(); showHandoutNote(e.message); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  await win.document.fonts.ready;
+  // Same check as render_pdf() in pdf-design/render.py: a page taller than A4 is a layout bug.
+  const over = [...win.document.querySelectorAll(".page")].map((p, i) => {
+    const body = p.querySelector(".page-body");
+    return body && body.scrollHeight - body.clientHeight > 1 ? i + 1 : 0;
+  }).filter(Boolean);
+  showHandoutNote(over.length ? t("ui.handout_overflow", { pages: over.join(", ") }) : "");
+  win.focus();
+  win.print();
+}
+
+function showHandoutNote(text) {
+  const tools = document.querySelector(".explainer__tools");
+  if (!tools) return;
+  let note = document.getElementById("handout-note");
+  if (!text) { if (note) note.remove(); return; }
+  if (!note) { note = h("p", { id: "handout-note", class: "callout callout--warning", role: "status" }); tools.after(note); }
+  note.textContent = text;
 }
 
 function closeExplainer() {
