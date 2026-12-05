@@ -267,7 +267,9 @@ def evaluate_case(case: Case, kb: Bundle) -> tuple[dict[str, VaccineResult], dic
         decisive = decisive or varied
         if any(d in unknown_entries for d in decisive):
             base = base.model_copy(update={"verdict": "dont-know"})
-            base.reasons.append(R("entry.unknown_decides", [], entries=[d.id for d in decisive]))
+            # dates: the readings of the first deciding entry, so the open item can name it (display only)
+            base.reasons.append(R("entry.unknown_decides", [], entries=[d.id for d in decisive],
+                                  dates=[x.isoformat() for x in opts[decisive[0].id]]))
         else:
             base = base.model_copy(update={"verdict": "pending", "pending_on": [f"entry:{d.id}" for d in decisive]})
             for d in decisive:

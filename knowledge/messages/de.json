@@ -32,7 +32,7 @@
 
  "verdict.give-here": "Hier impfen",
  "verdict.doctor": "Arzt nötig",
- "verdict.dont-know": "Ich weiss es nicht",
+ "verdict.dont-know": "Offen",
  "verdict.pending": "Fragen beantworten",
  "verdict.postpone": "Verschieben",
  "verdict.not-yet": "Noch nicht",
@@ -378,7 +378,6 @@
  "ui.entry_as_read": "Gelesen: „{product}“, {date}",
  "ui.results_title": "Resultate",
  "ui.results_caption": "Resultat pro Impfung",
- "ui.col_due": "Fällig",
  "ui.col_vaccine": "Impfung",
  "ui.col_where": "Hier oder Arzt",
  "ui.col_insurance": "Vergütung",
@@ -475,5 +474,18 @@
  "q.contact_infants.short": "Kontakt mit Säuglingen < 6 Mt.",
  "q.contact_work_risk.short": "Gesundheitswesen, Kinderbetreuung",
  "q.dt_basic_complete.short": "Grundimmunisierung dT (≥ 3 Dosen)",
- "q.mening_exposure.short": "Meningokokken-Exposition"
+ "q.mening_exposure.short": "Meningokokken-Exposition",
+
+ "ui.col_due_q": "Fällig?",
+ "ui.col_today": "Heute hier?",
+ "verdict.dont-know_on": "Offen: {what}",
+ "open.entry": "Eintrag {dates}",
+ "open.canton_rule": "Kantonsregel {canton}",
+ "open.sources_conflict": "Quellen widersprüchlich",
+ "open.recommendation": "Empfehlung",
+ "open.who.person": "Mit der Person klären; wenn sie es nicht weiss, mit ihrer Ärztin oder ihrem Arzt.",
+ "open.who.entry": "Mit der Person klären, zum Beispiel mit einem anderen Impfdokument oder bei der Hausarztpraxis.",
+ "open.who.canton": "Beim Kanton (Kantonsapotheke) klären, ob die Apotheke impfen darf.",
+ "open.who.doctor_canton": "Mit der Ärztin oder dem Arzt oder beim Kanton klären.",
+ "ui.clarify_item": "Zu klären: {what}."
 }

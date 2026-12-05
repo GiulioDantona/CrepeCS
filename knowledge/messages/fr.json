@@ -32,7 +32,7 @@
 
  "verdict.give-here": "Vacciner ici",
  "verdict.doctor": "Médecin nécessaire",
- "verdict.dont-know": "Je ne sais pas",
+ "verdict.dont-know": "Ouvert",
  "verdict.pending": "Répondre aux questions",
  "verdict.postpone": "Reporter",
  "verdict.not-yet": "Pas encore",
@@ -378,7 +378,6 @@
  "ui.entry_as_read": "Lu : « {product} », {date}",
  "ui.results_title": "Résultats",
  "ui.results_caption": "Résultat par vaccin",
- "ui.col_due": "À faire",
  "ui.col_vaccine": "Vaccin",
  "ui.col_where": "Ici ou médecin",
  "ui.col_insurance": "Remboursement",
@@ -475,5 +474,18 @@
  "q.contact_infants.short": "Contact nourrissons < 6 mois",
  "q.contact_work_risk.short": "Santé, garde d’enfants",
  "q.dt_basic_complete.short": "Primovaccination dT (≥ 3 doses)",
- "q.mening_exposure.short": "Exposition aux méningocoques"
+ "q.mening_exposure.short": "Exposition aux méningocoques",
+
+ "ui.col_due_q": "À faire ?",
+ "ui.col_today": "Ici aujourd’hui ?",
+ "verdict.dont-know_on": "Ouvert : {what}",
+ "open.entry": "Inscription {dates}",
+ "open.canton_rule": "Règle cantonale {canton}",
+ "open.sources_conflict": "Sources contradictoires",
+ "open.recommendation": "Recommandation",
+ "open.who.person": "À clarifier avec la personne ; si elle ne le sait pas, avec son médecin.",
+ "open.who.entry": "À clarifier avec la personne, par exemple avec un autre document de vaccination ou auprès du cabinet médical.",
+ "open.who.canton": "Vérifier auprès du canton (pharmacien cantonal) si la pharmacie peut vacciner.",
+ "open.who.doctor_canton": "À clarifier avec le médecin ou auprès du canton.",
+ "ui.clarify_item": "À clarifier : {what}."
 }

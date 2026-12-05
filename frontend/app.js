@@ -924,17 +924,21 @@ function renderAssess() {
   const table = h("table", { class: "table results" },
     h("caption", { class: "visually-hidden" }, t("ui.results_caption")),
     h("thead", {}, h("tr", {},
-      h("th", { scope: "col" }, t("ui.col_due")), h("th", { scope: "col" }, t("ui.col_vaccine")),
+      h("th", { scope: "col" }, t("ui.col_due_q")), h("th", { scope: "col" }, t("ui.col_today")), h("th", { scope: "col" }, t("ui.col_vaccine")),
       h("th", { scope: "col" }, t("ui.col_where")), h("th", { scope: "col" }, t("ui.col_insurance")),
       h("th", { scope: "col" }, t("ui.col_why")))));
   const body = h("tbody", {});
-  for (const r of ev.results) renderResultRows(r).forEach((row) => body.append(row));
+  for (const r of ev.results) {
+    // Dev check: an open ("dont-know") result must always name what decides it.
+    console.assert(r.verdict !== "dont-know" || (r.open && r.open.length > 0), `dont-know without a deciding fact: ${r.vaccine}`);
+    renderResultRows(r).forEach((row) => body.append(row));
+  }
   table.append(body);
   wrap.append(h("h2", { class: "h2" }, t("ui.results_title")), h("div", { class: "table-wrap" }, table));
 
   if (ev.bonus.length) {
     wrap.append(h("section", { class: "bonus" }, h("h2", { class: "h3" }, t("ui.bonus_title")), h("p", { class: "hint" }, t("ui.bonus_hint")),
-      h("ul", {}, ev.bonus.map((b) => h("li", {}, `${b.name}: ${doseDateText(b.date)}`, b.live ? h("span", { class: "badge badge--neutral" }, t("ui.live_vaccine")) : null)))));
+      h("ul", {}, ev.bonus.map((b) => h("li", {}, `${b.name}: ${doseDateText(b.date)}`, b.live ? h("span", { class: "small muted" }, ` · ${t("ui.live_vaccine")}`) : null)))));
   }
   wrap.append(h("div", { class: "actions" },
     h("button", { type: "button", class: "btn btn--primary", onclick: () => openExplainer(S.explainerLang || S.lang) }, t("ui.open_explainer")),
@@ -997,28 +1001,42 @@ function renderEntryQuestion(q) {
     opts, t("ui.affects", { vaccines: q.vaccine_names.join(", ") }), null);
 }
 
+// Two separate answers per vaccine: "Is a dose due?" (status + next dose) and
+// "May we give it here today?" (verdict). A due dose with an open verdict is not a contradiction.
 function renderResultRows(r) {
   const id = `res-${r.vaccine}`;
-  const nextLine = r.verdict === "not-yet" || r.verdict === "nothing-due" ? r.text.next_dose : r.text.next_dose;
   const why = r.verdict === "doctor" && r.doctor_reasons.length ? r.doctor_reasons[0].text :
     r.verdict === "pending" ? t("ui.waiting_for", { questions: r.text.pending_on.join(", ") }) :
-      (r.reasons[0] ? r.reasons[0].text : "");
+      r.verdict === "dont-know" && r.open.length ? `${r.open[0].label}: ${r.open[0].clarify}` :
+        (r.reasons[0] ? r.reasons[0].text : "");
   const toggle = h("button", { type: "button", class: "btn btn--link row-toggle", "aria-expanded": "false", "aria-controls": `${id}-details`,
     onclick: (e) => { const det = document.getElementById(`${id}-details`); det.hidden = !det.hidden; e.currentTarget.setAttribute("aria-expanded", String(!det.hidden)); } },
     t("ui.details"), h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`));
   const main = h("tr", { class: `results__row verdict-${r.verdict}` + (r.requested ? " is-requested" : "") },
-    h("td", {}, h("span", { class: `badge badge--v-${r.verdict}` }, r.text.verdict), h("div", { class: "small" }, nextLine)),
-    h("th", { scope: "row" }, r.text.vaccine, r.requested ? h("span", { class: "badge badge--neutral" }, t("ui.requested")) : null,
-      h("div", { class: "small muted" }, r.text.status, r.text.dose_kind && r.verdict !== "nothing-due" ? ` · ${r.text.dose_kind}` : "")),
+    h("td", {}, h("div", {}, r.text.status), h("div", { class: "small muted" }, r.text.next_dose)),
+    h("td", {}, statusMark(VERDICT_TONE[r.verdict] || "neutral", r.text.verdict)),
+    h("th", { scope: "row" }, r.text.vaccine,
+      r.text.dose_kind && r.verdict !== "nothing-due" ? h("div", { class: "small muted" }, r.text.dose_kind) : null,
+      r.requested ? h("div", { class: "small muted" }, t("ui.requested")) : null),
     h("td", {}, r.status === "not-recommended" ? h("span", { class: "muted" }, "–") : r.text.permission),
     h("td", {}, r.text.insurance),
-    h("td", {}, h("div", {}, why), r.warnings.length ? h("div", { class: "small warn-text" }, "⚠ ", t("ui.n_warnings", { n: r.warnings.length })) : null, toggle));
-  const det = h("tr", { id: `${id}-details`, class: "results__details", hidden: true }, h("td", { colspan: "5" }, renderDetails(r)));
+    h("td", {}, h("div", {}, why), r.warnings.length ? h("div", { class: "small warn-text" }, t("ui.n_warnings", { n: r.warnings.length })) : null, toggle));
+  const det = h("tr", { id: `${id}-details`, class: "results__details", hidden: true }, h("td", { colspan: "6" }, renderDetails(r)));
   return [main, det];
+}
+
+function sourceRef(c) {
+  return `${c.doc}${c.page ? `, ${t("ui.page")} ${c.page}` : ""}`;
 }
 
 function renderDetails(r) {
   const box = h("div", { class: "details-box" });
+  if (r.verdict === "dont-know") {
+    // First line: what to clarify, with whom, and where the rule comes from.
+    box.append(h("ul", { class: "open-list" }, r.open.map((o) => h("li", {},
+      h("strong", {}, t("ui.clarify_item", { what: o.label })), " ", o.clarify,
+      o.sources.length ? h("span", { class: "small muted" }, ` (${o.sources.map(sourceRef).join("; ")})`) : null))));
+  }
   if (r.verdict === "doctor" && r.doctor_reasons.length) {
     box.append(h("div", { class: "care-card" }, h("h3", { class: "care-card__title" }, t("ui.doctor_card")),
       h("ul", {}, r.doctor_reasons.map((x) => h("li", {}, x.text)))));

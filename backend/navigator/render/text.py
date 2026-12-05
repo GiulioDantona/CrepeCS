@@ -16,6 +16,14 @@ LANGS = ("de", "fr", "en", "it")
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
+# Reasons that make a result "dont-know", and who can settle each kind.
+# A dont-know result always carries at least one of them (see test_invariants).
+OPEN_CODES = {
+    "gate.unknown": "person", "rec.unknown": "person", "covid19.recent_unknown": "person",
+    "dtp.contact_unknown": "person", "entry.unknown_decides": "entry",
+    "canton.healthy_only": "canton", "conflict.tetanus_injury": "doctor_canton",
+}
+
 
 def fmt_date(v: Any) -> str:
     if isinstance(v, dt.date):
@@ -70,12 +78,47 @@ class Renderer:
             return self.t("next.after-event", months=nd.months)
         return self.t("next.none")
 
+    def fact_short(self, fact: str) -> str:
+        return self.t(f"q.{fact}.short") if self.has(f"q.{fact}.short") else self.t(f"fact.{fact}")
+
+    def open_items(self, r: VaccineResult) -> list[dict]:
+        """What is still open in a dont-know result: a short label, who settles it, and the source."""
+        items = []
+        for x in r.reasons:
+            who = OPEN_CODES.get(x.code)
+            if who is None:
+                continue
+            p = x.params
+            if x.code == "gate.unknown":
+                labels = [self.fact_short(p["fact"])]
+            elif x.code == "rec.unknown":
+                labels = [self.fact_short(f) for f in p.get("facts") or []] or [self.t("open.recommendation")]
+            elif x.code == "covid19.recent_unknown":
+                labels = [self.fact_short("covid_recent")]
+            elif x.code == "dtp.contact_unknown":
+                labels = [self.fact_short("contact_infants")]
+            elif x.code == "entry.unknown_decides":
+                labels = [self.t("open.entry", dates=p.get("dates") or [])]
+            elif x.code == "canton.healthy_only":
+                labels = [self.t("open.canton_rule", canton=p.get("canton"))]
+            else:
+                labels = [self.t("open.sources_conflict")]
+            for label in labels:
+                items.append({"code": x.code, "label": label, "clarify": self.t(f"open.who.{who}"),
+                              "sources": [self.citation(c) for c in x.cite if c in self.kb.citations]})
+        return items
+
     def result(self, r: VaccineResult) -> dict:
         out = r.model_dump(mode="json")
+        open_items = self.open_items(r) if r.verdict == "dont-know" else []
+        verdict_text = self.t(f"verdict.{r.verdict}")
+        if open_items:
+            verdict_text = self.t("verdict.dont-know_on", what=", ".join(dict.fromkeys(i["label"] for i in open_items)))
+        out["open"] = open_items
         out["text"] = {
             "vaccine": self.t(f"vaccine.{r.vaccine}"),
             "status": self.t(f"status.{r.status}"),
-            "verdict": self.t(f"verdict.{r.verdict}"),
+            "verdict": verdict_text,
             "permission": self.t(f"permission.{r.permission}"),
             "canton_permission": self.t(f"canton_permission.{r.canton_permission}"),
             "insurance": self.t(f"insurance.{r.insurance}"),

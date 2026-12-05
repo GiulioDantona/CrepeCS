@@ -32,7 +32,7 @@
 
  "verdict.give-here": "Give here",
  "verdict.doctor": "Doctor needed",
- "verdict.dont-know": "I don't know",
+ "verdict.dont-know": "Open",
  "verdict.pending": "Answer the questions",
  "verdict.postpone": "Postpone",
  "verdict.not-yet": "Not yet",
@@ -378,7 +378,6 @@
  "ui.entry_as_read": "As read: “{product}”, {date}",
  "ui.results_title": "Results",
  "ui.results_caption": "Result per vaccine",
- "ui.col_due": "Due",
  "ui.col_vaccine": "Vaccine",
  "ui.col_where": "Here or doctor",
  "ui.col_insurance": "Insurance",
@@ -475,5 +474,18 @@
  "q.contact_infants.short": "Contact with infants < 6 months",
  "q.contact_work_risk.short": "Health care, child care",
  "q.dt_basic_complete.short": "dT primary series (≥ 3 doses)",
- "q.mening_exposure.short": "Meningococcal exposure"
+ "q.mening_exposure.short": "Meningococcal exposure",
+
+ "ui.col_due_q": "Due?",
+ "ui.col_today": "Here today?",
+ "verdict.dont-know_on": "Open: {what}",
+ "open.entry": "Entry {dates}",
+ "open.canton_rule": "Canton rule {canton}",
+ "open.sources_conflict": "Sources disagree",
+ "open.recommendation": "Recommendation",
+ "open.who.person": "Clarify with the person; if they do not know, with their doctor.",
+ "open.who.entry": "Clarify with the person, for example from another vaccination record or the family doctor's practice.",
+ "open.who.canton": "Check with the canton (cantonal pharmacist) whether the pharmacy may vaccinate.",
+ "open.who.doctor_canton": "Clarify with the doctor or the canton.",
+ "ui.clarify_item": "To clarify: {what}."
 }

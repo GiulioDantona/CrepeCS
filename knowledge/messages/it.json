@@ -32,7 +32,7 @@
 
  "verdict.give-here": "Vaccinare qui",
  "verdict.doctor": "Serve il medico",
- "verdict.dont-know": "Non lo so",
+ "verdict.dont-know": "Aperto",
  "verdict.pending": "Rispondere alle domande",
  "verdict.postpone": "Rimandare",
  "verdict.not-yet": "Non ancora",
@@ -378,7 +378,6 @@
  "ui.entry_as_read": "Letto: «{product}», {date}",
  "ui.results_title": "Risultati",
  "ui.results_caption": "Risultato per vaccino",
- "ui.col_due": "Da fare",
  "ui.col_vaccine": "Vaccino",
  "ui.col_where": "Qui o medico",
  "ui.col_insurance": "Rimborso",
@@ -475,5 +474,18 @@
  "q.contact_infants.short": "Contatto con lattanti < 6 mesi",
  "q.contact_work_risk.short": "Sanità, custodia di bambini",
  "q.dt_basic_complete.short": "Vaccinazione di base dT (≥ 3 dosi)",
- "q.mening_exposure.short": "Esposizione ai meningococchi"
+ "q.mening_exposure.short": "Esposizione ai meningococchi",
+
+ "ui.col_due_q": "Dovuta?",
+ "ui.col_today": "Qui oggi?",
+ "verdict.dont-know_on": "Aperto: {what}",
+ "open.entry": "Voce {dates}",
+ "open.canton_rule": "Regola cantonale {canton}",
+ "open.sources_conflict": "Fonti contraddittorie",
+ "open.recommendation": "Raccomandazione",
+ "open.who.person": "Da chiarire con la persona; se non lo sa, con il suo medico.",
+ "open.who.entry": "Da chiarire con la persona, per esempio con un altro documento vaccinale o presso lo studio medico.",
+ "open.who.canton": "Verificare presso il cantone (farmacista cantonale) se la farmacia può vaccinare.",
+ "open.who.doctor_canton": "Da chiarire con il medico o presso il cantone.",
+ "ui.clarify_item": "Da chiarire: {what}."
 }
