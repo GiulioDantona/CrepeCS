@@ -317,12 +317,18 @@ async function boot() {
     input.value = S.handout[group][field];
     input.addEventListener("input", () => { S.handout[group][field] = input.value.trim(); });
   }
-  const toggle = document.getElementById("settings-toggle");
-  toggle.addEventListener("click", () => {
-    const panel = document.getElementById("settings");
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
-  });
+  // Header panels (paper questionnaire, settings): one open at a time.
+  const panels = [["intake-toggle", "intake-panel"], ["settings-toggle", "settings"]];
+  for (const [toggleId, panelId] of panels) {
+    document.getElementById(toggleId).addEventListener("click", () => {
+      const open = document.getElementById(panelId).hidden;
+      for (const [tid, pid] of panels) {
+        const show = open && pid === panelId;
+        document.getElementById(pid).hidden = !show;
+        document.getElementById(tid).setAttribute("aria-expanded", String(show));
+      }
+    });
+  }
   render();
 }
 
@@ -340,6 +346,7 @@ function render() {
   closeDatePop(false);
   applyStaticText();
   renderErrors();
+  document.getElementById("intake-panel-body").replaceChildren(intakeBox());
   const app = document.getElementById("app");
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
   if (S.step === "assess") lockFollowupWidths();
@@ -430,8 +437,6 @@ function renderVisit() {
   form.append(bookletBox);
   ensureUploadSession();
 
-  form.append(intakeBox());
-
   // 2 date of birth: typed text is kept in v.dobText, the ISO date in v.dob
   const dobMsg = dobErrorText();
   form.append(h("div", { class: "field" + (dobMsg ? " has-error" : ""), id: "dob-field" },
@@ -482,20 +487,21 @@ function intakeBox() {
   const file = h("input", { type: "file", id: "intake-file", class: "visually-hidden", accept: "image/*",
     disabled: !S.meta.reader_available || (S.intake && S.intake.status === "reading"),
     onchange: (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readIntake(f); } });
-  return h("section", { class: "intake-box", "aria-labelledby": "intake-title" },
-    h("h2", { class: "h3 intake-box__title", id: "intake-title" }, t("ui.intake_title")),
+  // Lives in the header panel next to Settings: printed in batches, not used at every visit.
+  // Reading a filled sheet fills the first form, so it is offered only on that step.
+  return h("section", { class: "intake-box", "aria-label": t("ui.intake_title") },
     h("p", { class: "hint" }, t("ui.intake_hint")),
     h("div", { class: "intake-box__row" },
       h("label", { for: "intake-lang", class: "visually-hidden" }, t("ui.intake_lang")),
       sel, print,
       h("a", { class: "btn btn--link", href: "/intake-qr.html", target: "_blank", rel: "noopener" }, t("ui.intake_qr"))),
-    h("div", { class: "intake-box__row" },
+    S.step !== "visit" ? null : h("div", { class: "intake-box__row" },
       file,
       h("label", { for: "intake-file", class: "btn btn--secondary intake-box__upload" + (file.disabled ? " is-disabled" : "") },
         S.intake && S.intake.status === "reading" ? t("ui.intake_reading") : t("ui.intake_upload")),
       S.meta.reader_available ? h("span", { class: "small muted" }, t("ui.intake_upload_hint")) :
         h("span", { class: "small muted" }, t("ui.intake_reader_off"))),
-    h("div", { id: "intake-result", "aria-live": "polite" }, renderIntakeResult()));
+    S.step !== "visit" ? null : h("div", { id: "intake-result", "aria-live": "polite" }, renderIntakeResult()));
 }
 
 async function readIntake(file) {

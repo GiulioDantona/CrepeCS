@@ -23,6 +23,7 @@
           <option value="de">DE</option><option value="fr">FR</option>
           <option value="en">EN</option><option value="it">IT</option>
         </select>
+        <button type="button" class="btn btn--link" id="intake-toggle" aria-expanded="false" aria-controls="intake-panel" data-t="ui.intake_title">Paper questionnaire</button>
         <button type="button" class="btn btn--link" id="settings-toggle" aria-expanded="false" aria-controls="settings" data-t="ui.settings">Settings</button>
       </div>
     </div>
@@ -62,6 +63,9 @@
           <input type="text" id="adv-role" class="input" data-handout="advisor.role">
         </div>
       </div>
+    </div>
+    <div id="intake-panel" class="settings" hidden>
+      <div class="container" id="intake-panel-body"></div>
     </div>
   </header>
 
