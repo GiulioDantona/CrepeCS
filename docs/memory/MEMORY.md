@@ -10,3 +10,6 @@ Committed project memories for Claude, shared by the team. One fact per file; on
 - [Reinstall after pull](reinstall-after-pull.md) — new backend deps need pip install -e ./backend; test_bundle_is_current fails on main anyway
 - [tr deletes bytes](tr-deletes-bytes.md) — mistake: never strip Unicode chars with tr; use Python
 - [Check main before commit](check-main-before-commit.md) — mistake: other sessions commit in parallel; write commit messages from git diff --cached, not memory
+- [Front-end refinement decisions](frontend-refinement-decisions.md) — palette only, red/dark/grey, follow-ups stay in place, WHY panel, questionnaire reader
+- [Element.append(null)](element-append-null.md) — mistake: DOM append prints "null"; filter optional parts
+- [Locked columns squeeze expanders](locked-columns-squeeze-expanders.md) — mistake: open long content in a full-width row, not a narrow cell
