@@ -29,6 +29,7 @@ every new UI text in DE/FR/IT/EN.
 | When everything is answered, the whole section folds into the bar; a new question unfolds it. | `trackQuestions` | [TEAM] |
 | Column widths are measured once after the first render, then locked (`table-layout: fixed` + `<colgroup>`); a window resize measures again (debounced 200 ms). | `lockFollowupWidths` | [TEAM]; 200 ms: [CLAUDE] |
 | Entry-date questions use the same rows; the chosen date now shows as checked. | `renderEntryQuestion` | [TEAM] |
+| "Show the official list" opens the list in its own full-width row under the question (button with `aria-expanded`, stays open while answering), not inside the last column. Fix for a bug Alex210604 reported: once the widths were locked, the list was squeezed into the ~107 px last column, cut off, and the row grew very tall. On a phone the list sticks to the left edge and fits the table box (container query). | `renderFactQuestion`, `.fu-list` | report: [TEAM]; full-width row: [CLAUDE] |
 
 ## 2. Colours
 
@@ -98,5 +99,8 @@ Both confirmed by Alex210604; left for a rules change [TEAM]:
     19.01.2016 / + 10 years → 19.01.2026", "Result: 19.01.2026", quotes D01 p. 22 and D02 p. 14.
   - Status tones on the booklet page and verdict tones on the results matched §2 for all five cases.
   - QR page: 4 codes with the right URLs, localhost warning shown.
+  - Official list (fix, B1, 1440 px and phone width): list as wide as the table (2 columns on
+    desktop), inside the table box on the phone; opening it does not move its own row; with the
+    COVID-19 list open, answering all 8 questions top to bottom moved no button.
 - **Not verified**: reading a real photo of a filled questionnaire (the preview server had no API
   key); the print dialog from `?print=1` (the pane does not show print dialogs); screen readers.

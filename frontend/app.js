@@ -26,7 +26,7 @@ const S = {
   explainerLang: null,
   // Follow-up questions of this visit, in the order the server first showed them. The server
   // returns only unanswered ones; keeping them here lets answered rows stay in place.
-  fu: { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {} },
+  fu: { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {}, openLists: new Set() },
   openCalc: new Set(),        // vaccines whose calculation panel is open
   intakeLang: null,           // language of the paper questionnaire to print
   intake: null,               // { status: "reading" | "done" | "error", result, error }
@@ -1156,7 +1156,9 @@ function renderFollowups(ev) {
       row.querySelector(".fu-table__affects").textContent = t("ui.fu_not_needed");
     }
     if (folded && S.fu.hidden.includes(q.id)) row.hidden = true;
-    return row;
+    const listRow = row.listRow;   // the official list, in a full-width row under the question
+    if (listRow && row.hidden) listRow.hidden = true;
+    return listRow ? [row, listRow] : [row];
   };
   // Questions in the order they were first shown; a change of kind starts a new table, so a
   // new question always lands at the very bottom.
@@ -1164,7 +1166,7 @@ function renderFollowups(ev) {
   for (const q of S.fu.seen) {
     const kind = q.kind === "entry" ? "entries" : "facts";
     if (!tables.length || tables[tables.length - 1].kind !== kind) tables.push({ kind, rows: [] });
-    tables[tables.length - 1].rows.push(rowFor(q));
+    tables[tables.length - 1].rows.push(...rowFor(q));
   }
   const body = h("div", { id: "fu-body", hidden: folded && allDone },
     h("p", { class: "hint" }, t("ui.followups_hint")),
@@ -1177,7 +1179,7 @@ function renderFollowups(ev) {
 // with table-layout: fixed, so answering never re-flows the table. A resize measures again.
 function lockFollowupWidths() {
   for (const table of document.querySelectorAll(".fu-table:not(.is-locked)")) {
-    const row = [...table.tBodies[0].rows].find((r) => !r.hidden);
+    const row = [...table.tBodies[0].rows].find((r) => !r.hidden && r.cells.length === 4);
     if (!row) continue;
     const widths = [...row.cells].map((c) => c.getBoundingClientRect().width);
     if (widths.some((w) => w <= 0)) continue;
@@ -1226,14 +1228,28 @@ function renderFactQuestion(q) {
   const name = `tri-${id}`;
   const value = S.visit.facts[q.id];
   const opt = (v, label) => choice("radio", { id: v === "yes" ? `f-${id}` : `f-${id}-${v}`, name, value: v, checked: value === v, onchange: () => setFact(q.id, v) }, label);
-  const list = q.list ? h("details", { class: "details" },
-    h("summary", {}, t("ui.show_list")),
-    h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
-    h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))) : null;
+  // The official list opens in its own full-width row under the question: the last column is
+  // narrow once the widths are locked, and a long list there would be cut off.
+  const listId = `${id}-list`;
+  const listOpen = S.fu.openLists.has(q.id);
+  const listRow = q.list ? h("tr", { id: listId, class: "fu-list-row", hidden: !listOpen },
+    h("td", { colspan: "4" }, h("div", { class: "fu-list" },
+      h("p", { class: "muted small" }, t("ui.list_source", { source: q.list.source || "" })),
+      h("ul", { class: "risk-list", lang: "de" }, q.list.items.map((x) => h("li", {}, x)))))) : null;
+  const list = q.list ? h("button", { type: "button", class: "btn btn--link fu-list-toggle", "aria-expanded": String(listOpen), "aria-controls": listId,
+    onclick: (e) => {
+      listRow.hidden = !listRow.hidden;
+      if (listRow.hidden) S.fu.openLists.delete(q.id); else S.fu.openLists.add(q.id);
+      e.currentTarget.setAttribute("aria-expanded", String(!listRow.hidden));
+      e.currentTarget.querySelector(".fu-list-toggle__arrow").textContent = listRow.hidden ? "▸" : "▾";
+    } },
+  h("span", { class: "fu-list-toggle__arrow", "aria-hidden": "true" }, listOpen ? "▾" : "▸"), " ", t("ui.show_list")) : null;
   const short = S.meta.messages[`q.${q.id}.short`] ? t(`q.${q.id}.short`) : q.text;
-  return questionRow(id, short, q.text, q.hint || null,
+  const row = questionRow(id, short, q.text, q.hint || null,
     [opt("yes", t("tri.yes")), opt("no", t("tri.no")), opt("unknown", t("tri.unknown"))],
     t("ui.affects", { vaccines: q.vaccine_names.join(", ") }), list);
+  row.listRow = listRow;
+  return row;
 }
 
 function renderEntryQuestion(q) {
@@ -1364,7 +1380,7 @@ function newVisit() {
   closeUpload(true);   // deletes any open phone session; a fresh QR code is made for the new visit
   S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
-  S.fu = { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {} };
+  S.fu = { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {}, openLists: new Set() };
   S.openCalc = new Set();
   closeExplainer();
   render();

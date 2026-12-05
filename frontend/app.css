@@ -200,9 +200,14 @@ a:hover { color: var(--primary-700); }
 .fu-table__hint { display: block; font-weight: 400; }
 .fu-table .radios--inline { flex-wrap: nowrap; gap: 0 4px; }
 .fu-table .choice__label { white-space: nowrap; }
-.fu-table .details { margin: 0; }
-.fu-table .details[open] { position: relative; }
-.fu-table .details[open] .risk-list, .fu-table .details[open] p { min-width: 320px; }
+.fu-list-toggle { text-align: left; font-weight: 600; padding: 4px 0; }
+.fu-list-toggle__arrow { display: inline-block; width: 1em; }
+.fu-table tr.fu-list-row td { background: var(--bg); border-left: 4px solid var(--border); padding: 8px 16px 12px; overflow-wrap: normal; }
+/* stays at the left edge and within the screen when the table scrolls sideways on a phone */
+.followups .table-wrap { container-type: inline-size; }
+.fu-list { position: sticky; left: 16px; max-width: calc(100cqw - 40px); }
+.fu-list-row .risk-list { margin: 4px 0 0; padding-left: 20px; }
+.fu-list-row .risk-list li { break-inside: avoid; margin-bottom: 4px; }
 /* follow-ups: answered rows stay in place, grey, same height, still changeable */
 .fu-bar { display: flex; align-items: center; gap: 8px; width: 100%; font: inherit; font-weight: 600; text-align: left; color: var(--text); background: var(--border); border: 0; border-radius: var(--radius); padding: 8px 12px; min-height: 44px; margin: 8px 0; cursor: pointer; }
 .fu-bar:hover { background: var(--text-2); color: var(--bg); }

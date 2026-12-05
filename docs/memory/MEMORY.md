@@ -11,3 +11,4 @@ Committed project memories for Claude, shared by the team. One fact per file; on
 - [tr deletes bytes](tr-deletes-bytes.md) — mistake: never strip Unicode chars with tr; use Python
 - [Front-end refinement decisions](frontend-refinement-decisions.md) — palette only, red/dark/grey, follow-ups stay in place, WHY panel, questionnaire reader
 - [Element.append(null)](element-append-null.md) — mistake: DOM append prints "null"; filter optional parts
+- [Locked columns squeeze expanders](locked-columns-squeeze-expanders.md) — mistake: open long content in a full-width row, not a narrow cell
