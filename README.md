@@ -1,6 +1,6 @@
-# CrepeCS – The Trusted Vaccine Navigator
+# CrepeCS – PointVaccin
 
-Our project for START Hack 2026 (GSK case). A counter assistant for Swiss pharmacies: it reads a
+Our project for START Hack 2026 (GSK case "The Trusted Vaccine Navigator"). A counter assistant for Swiss pharmacies: it reads a
 vaccination booklet, asks only the questions that matter, and says for 8 vaccines whether the
 pharmacy may vaccinate today, with the rule, the source quote and the calculation behind each answer.
 Prototype on fictional data only; nothing is stored.

@@ -299,7 +299,7 @@
  "explainer.ics_title": "Vaccination due: {vaccine}",
  "explainer.ics_description": "Reminder from your pharmacy visit. Please check with your pharmacy or doctor before the appointment.",
 
- "ui.app_name": "Vaccine Navigator",
+ "ui.app_name": "PointVaccin",
  "ui.prototype": "Prototype, not an official service",
  "ui.skip": "Skip to main content",
  "ui.language": "Language",

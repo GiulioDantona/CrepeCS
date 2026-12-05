@@ -299,7 +299,7 @@
  "explainer.ics_title": "Impfung fällig: {vaccine}",
  "explainer.ics_description": "Erinnerung aus Ihrem Apothekenbesuch. Bitte vor dem Termin mit Ihrer Apotheke oder Ihrer Ärztin, Ihrem Arzt abklären.",
 
- "ui.app_name": "Impf-Navigator",
+ "ui.app_name": "PointVaccin",
  "ui.prototype": "Prototyp, kein offizieller Dienst",
  "ui.skip": "Zum Hauptinhalt springen",
  "ui.language": "Sprache",

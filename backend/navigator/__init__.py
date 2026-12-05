@@ -1,1 +1,1 @@
-"""The Trusted Vaccine Navigator: deterministic rules engine and API."""
+"""PointVaccin: deterministic rules engine and API."""

@@ -49,7 +49,7 @@ ENV_FILE = load_env_file(ROOT)
 log.info("booklet reader: %s%s", "Claude configured" if reader_configured() else "no credentials, manual entry only",
          f" (.env: {ENV_FILE})" if ENV_FILE else "")
 
-app = FastAPI(title="Vaccine Navigator", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
+app = FastAPI(title="PointVaccin", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               lifespan=upload_lifespan)
 app.include_router(upload_router)
 

@@ -38,7 +38,6 @@ a:hover { color: var(--primary-700); }
 .top-bar { border-bottom: 1px solid var(--border); background: var(--bg); }
 .top-bar__inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand__mark { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 1.4rem; }
 .brand__name { display: block; font-weight: 700; font-size: 1.1rem; }
 .brand__tag { display: block; font-size: .8rem; color: var(--text-2); }
 .top-bar__tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }

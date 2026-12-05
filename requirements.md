@@ -1,4 +1,4 @@
-# The Trusted Vaccine Navigator – Requirements
+# PointVaccin – Requirements
 
 Case: GSK × START Hack League Zürich 2026. Sources: case description (`Description.html`), data pack (`README.pdf`, `Data/`).
 

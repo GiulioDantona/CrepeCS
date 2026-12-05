@@ -6,6 +6,40 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · New name PointVaccin; the red "+" badge removed
+
+**Reported by:** Marek: "there is a weird + left of 'Vaccine Navigator' … replace it with
+PointVaccin everywhere".
+
+**Problem.** The header showed a red circle with a "+" (`.brand__mark`) and the name "Vaccine
+Navigator", translated per language ("Impf-Navigator", "Navigateur vaccinal", "Navigatore
+vaccinale"). The presentation had the same badge and name.
+
+**Fix.** The product is now called **PointVaccin**, the same in every language.
+- Pages: `<title>`, header name and the "+" badge in `frontend/index.html` and `frontend/m.html`
+  (phone upload); `.brand__mark` removed from `app.css`; the name is `translate="no"`.
+  `ui.app_name` = "PointVaccin" in DE/EN/FR/IT (bundle rebuilt, only these texts and the version
+  changed). Calendar files: `PRODID:-//PointVaccin prototype//EN`.
+- Backend: FastAPI title (`/api/docs`), package docstring, `pyproject.toml` description,
+  `Dockerfile` comment.
+- Docs: headings of `README.md` (with the GSK case title "The Trusted Vaccine Navigator" kept as
+  the case name), `AGENTS.md`, `design.md`, `requirements.md`; titles of `docs/system-design.html`,
+  `frontend-backend.html`, `rules-engine.html`, `tests.html`; `docs/memory/legal-regime-2027.md`.
+- Presentation `output/pptx/vaccine-navigator-presentation-template.pptx` (Sabrina's): the name
+  on the slides and in the file properties, and the five red "+" badge shapes removed. The file
+  name is kept so her next upload replaces it.
+- Not changed: the Python package `navigator` (internal, never shown) and `Description.html`
+  (the saved GSK case page). The A4 handout and the paper questionnaire never carried the app
+  name or a badge: the handout's sender is the pharmacy (design.md §6).
+- **Logo not added yet:** no logo file was on GitHub (all branches checked, 06.12.2026). When it
+  arrives it goes where the badge was, in the header of both pages and on the slides.
+
+**Checked.** `pytest`: 177 passed. Browser: header "PointVaccin" without a badge, tab title
+"PointVaccin" in EN and DE, phone page the same. Presentation rendered with Quick Look: title
+slide "PointVaccin", no badge.
+
+---
+
 ## 2026-12-05 · Booklet step: language picker in the header, no recommendations before the questions
 
 **Reported by:** Marek.

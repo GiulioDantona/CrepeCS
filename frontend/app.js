@@ -1,4 +1,4 @@
-/* Vaccine Navigator – pharmacist screens. Plain JS, no build step.
+/* PointVaccin – pharmacist screens. Plain JS, no build step.
  * Nothing is stored: state lives in this page only and is gone when the tab closes.
  * All decisions come from the backend (/api/evaluate); this file only collects answers
  * and shows results. Text from booklets is shown with textContent, never as HTML. */
@@ -1435,7 +1435,7 @@ function icsEscape(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\
 
 function downloadIcs(items) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vaccine Navigator prototype//EN", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PointVaccin prototype//EN", "CALSCALE:GREGORIAN"];
   for (const i of items) {
     const d = i.ics.date.replace(/-/g, "");
     const next = new Date(i.ics.date + "T00:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);

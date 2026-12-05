@@ -1,4 +1,4 @@
-# The Trusted Vaccine Navigator – System design
+# PointVaccin – System design
 
 Proposed 05.12.2026; stack decided the same day: **Python backend**. Revised 05.12.2026 with fixes F1–F6 from the [design review](design-review.md) (verdict in two steps, "not yet", partial dates, dose provenance, dT before 16, first dose). Builds on [requirements.md](requirements.md). Explainer pages: [system design](https://claude.ai/artifact/M3tik5HYm17wYxXPdxwCx1) (`docs/system-design.html`) and [one counter visit](https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg) (`docs/counter-visit.html`).
 

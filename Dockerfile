@@ -1,4 +1,4 @@
-# Vaccine Navigator: FastAPI backend + static frontend in one container.
+# PointVaccin: FastAPI backend + static frontend in one container.
 # ONE worker on purpose: phone upload sessions live in this process's memory (15 min max).
 FROM python:3.11-slim
 

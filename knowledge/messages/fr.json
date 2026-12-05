@@ -299,7 +299,7 @@
  "explainer.ics_title": "Vaccination à faire : {vaccine}",
  "explainer.ics_description": "Rappel de votre visite à la pharmacie. Vérifiez avec votre pharmacie ou votre médecin avant le rendez-vous.",
 
- "ui.app_name": "Navigateur vaccinal",
+ "ui.app_name": "PointVaccin",
  "ui.prototype": "Prototype, pas un service officiel",
  "ui.skip": "Aller au contenu principal",
  "ui.language": "Langue",

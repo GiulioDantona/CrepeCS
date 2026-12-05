@@ -299,7 +299,7 @@
  "explainer.ics_title": "Vaccinazione da fare: {vaccine}",
  "explainer.ics_description": "Promemoria della visita in farmacia. Verifichi con la farmacia o con il medico prima dell’appuntamento.",
 
- "ui.app_name": "Navigatore vaccinale",
+ "ui.app_name": "PointVaccin",
  "ui.prototype": "Prototipo, non un servizio ufficiale",
  "ui.skip": "Vai al contenuto principale",
  "ui.language": "Lingua",

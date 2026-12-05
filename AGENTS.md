@@ -1,4 +1,4 @@
-# CrepeCS – The Trusted Vaccine Navigator
+# CrepeCS – PointVaccin
 
 Rules for every coding agent on this repo. Claude Code is the team's main agent and reads this file through `CLAUDE.md`; Codex reads it directly. Change shared rules here, not in `CLAUDE.md`, so both agents behave the same way.
 
