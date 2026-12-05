@@ -106,7 +106,7 @@ footer{color:var(--mute);font-size:14px}
 <header class="band top"><div class="wrap">
 <h1>Vaccine Navigator system design</h1>
 <p>A deterministic Python rules engine makes every decision from a hand-coded, quoted knowledge bundle, on a backend that keeps no visit data. A language model only transcribes booklet photos, leaves every unsure date for the pharmacist, and the pharmacist checks its work. Nothing is stored; phone photos wait in memory only until the laptop has them.</p>
-<div class="meta">Proposal of 05.12.2026, built on requirements.md. Updated the same day to match the build: Python backend, plain HTML and JavaScript frontend, QR phone upload through a Cloudflare tunnel, A4 handout rendered by the backend. Screens follow the Swiss design system (look) and the NHS service manual (question, check-answer and warning patterns), with no official logos. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
+<div class="meta">Proposal of 05.12.2026, built on requirements.md. Updated the same day to match the build: Python backend, plain HTML and JavaScript frontend, QR phone upload through a Cloudflare tunnel, A4 handout rendered by the backend. Updated again in the evening: the handout in one language, official texts never translated, the paper questionnaire, the under-11 stop and the Confirm button in the booklet review. Screens follow the Swiss design system (look) and the NHS service manual (question, check-answer and warning patterns), with no official logos. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
 </div></header>
 
 <nav aria-label="Sections"><div class="scroll">
@@ -203,13 +203,13 @@ footer{color:var(--mute);font-size:14px}
 <rect x="526" y="308" width="288" height="62" fill="var(--bg)" stroke="var(--co)" stroke-width="2.5"/>
 <text class="t" x="540" y="332">Text renderer + explainer</text><text class="s" x="540" y="354">"Open: …" items · 4 sourced rows</text>
 <rect x="526" y="384" width="288" height="62" fill="var(--bg)" stroke="var(--acc)" stroke-width="2.5"/>
-<text class="t" x="540" y="408">Handout renderer</text><text class="s" x="540" y="430">case → A4 HTML, fixed template</text>
+<text class="t" x="540" y="408">Handout renderer</text><text class="s" x="540" y="430">case → A4 HTML, one language</text>
 <rect x="880" y="156" width="130" height="62" fill="none" stroke="var(--grey)" stroke-width="1.5"/>
 <text class="t" x="892" y="180">Anthropic API</text><text class="s" x="892" y="202">Opus 5.5, high</text>
 <rect x="880" y="232" width="130" height="62" fill="none" stroke="var(--co)" stroke-width="2.5"/>
 <text class="t" x="892" y="256">knowledge/</text><text class="s" x="892" y="278">+ BAG quotes</text>
 <rect x="880" y="384" width="130" height="62" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
-<text class="t" x="892" y="408">pdf-design/</text><text class="s" x="892" y="430">template · fonts</text>
+<text class="t" x="892" y="404">pdf-design/</text><text class="s" x="892" y="422">template · fonts</text><text class="s" x="892" y="439">labels/&lt;lang&gt;.json</text>
 <g stroke="currentColor" stroke-width="1.6" fill="none">
 <path d="M190 112 H315 V166" marker-end="url(#ar2)"/>
 <path d="M190 342 H315 V324" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
@@ -227,7 +227,7 @@ footer{color:var(--mute);font-size:14px}
 </svg>
 </div>
 <div class="legend" aria-hidden="true"><span><i style="border-color:var(--acc)"></i>added in the build</span><span><i style="border-color:var(--co)"></i>changed</span><span><i style="border-color:var(--grey)"></i>unchanged</span><span><i style="border-color:var(--acc);border-style:dashed"></i>outside our control</span></div>
-<figcaption>Both devices need the same public HTTPS address, because localhost does not exist on the phone. For demos that is a free Cloudflare quick tunnel to the laptop running the server; Cloudflare Containers are prepared but not deployed. Upload sessions live in one process's memory, so the server runs one worker.</figcaption>
+<figcaption>Both devices need the same public HTTPS address, because localhost does not exist on the phone. For demos that is a free Cloudflare quick tunnel to the laptop running the server; Cloudflare Containers are prepared but not deployed. Upload sessions live in one process's memory, so the server runs one worker. The A4 handout is in one language: its content comes from the message catalog, its own words (titles, table heads, status labels) from <code>pdf-design/labels/&lt;lang&gt;.json</code>, and the template holds no words of its own. The paper questionnaire (<code>/intake-form.html</code>, one A4 sheet per language, linked from the header) is a static page printed in batches for patients to fill in while they wait. <code>/api/read-intake</code> can still read a photo of a filled sheet with the same model, but the app no longer links to it.</figcaption>
 </figure>
 </div></section>
 
@@ -235,7 +235,7 @@ footer{color:var(--mute);font-size:14px}
 <h2>Each vaccine runs through seven stages, and only decisive questions are asked</h2>
 <p>Facts are three-valued: yes, no or unknown (plus "not asked yet"). A stage that meets an unknown passes it on instead of guessing. The verdict is decided in two steps. First: is a dose due now? If not, the answer is nothing due, or not yet with the date, whatever the gates and the canton say. Only for a dose due now does the verdict take the worst of gates, status and canton: doctor, then I don't know, then postpone, then give here. Insurance is reported beside it, so an unknown OKP answer points to where to check without blocking a dose the pharmacy may give.</p>
 <ol class="route">
-<li><b>Gates</b>Under 16 → doctor for every vaccine. Pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor; fever → postpone, for vaccines with a dose due now.<small>D03 p.3–4, National_2027, Cantons</small></li>
+<li><b>Gates</b>Under 11 the visit screen stops before any result or handout. Under 16 → doctor for every vaccine. Pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor; fever → postpone, for vaccines with a dose due now.<small>D03 p.3–4, National_2027, Cantons</small></li>
 <li><b>Recommendation</b>Age, risk-condition list, exposure, TBE area.<small>D01, D05</small></li>
 <li><b>Status</b>Up to date, booster due, catch-up, series in progress, information missing. Up to date skips the recommendation questions. Only documented doses count toward basic immunisation for now.<small>D01 schedules</small></li>
 <li><b>Next dose</b>Coded interval from the last dose, with a calculation trace; a year-only date gives a range, and so does a source window (TBE dose 3: 6 to 12 months). Also: is the due dose the person's first or a follow-up dose?<small>D01 p.14–15, 22, 30</small></li>
@@ -275,7 +275,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="step"><div class="who">Browser</div><h3>Capture</h3><ul><li>One box: QR code for the phone, or drop files</li><li>Phone scales each page to 2400 px and re-encodes it (EXIF and GPS dropped); the laptop fetches it once, then the server drops it</li><li>Downscaled to about 2000 px and posted to /api/read-booklet at once, so reading overlaps the first form</li></ul></div>
 <div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema, high effort</li><li>Verbatim date and product text, lot, dose number, annotations ("lt. Pat.", "recopié"), legibility</li><li>date_certain and dose_certain: true only at about 95 % or more, never guessed</li><li>No fields for names, addresses or stamps</li></ul></div>
 <div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>A date or dose number that is not certain stays <b>empty</b>, flagged "check manually", with what was read as a hint; never filled from candidates</li><li>Swiss day.month.year; two-digit years placed between birth and today; a year alone stays a year, never a made-up day</li><li>"lt. Pat." → reported by the patient; "recopié" → transcribed</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
-<div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows marked with the reason and a zoomable page; "Enter date" rows show what was read, and the list counts what is left to enter</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
+<div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows marked with the reason and a zoomable page; "Enter date" rows show what was read, and the list counts what is left to enter</li><li>A doubtful row with nothing to choose or type gets Confirm next to Change: the flags clear and the case is evaluated again</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
 </div>
 <p style="margin-top:16px">On timeout or refusal the page falls back to manual entry. A confidently wrong date is the failure that counts: that is why an unsure date is left for the pharmacist instead of offered as candidates, and why the eval on B1–B5 measures "uncertain instead of wrong" as well as exact matches.</p>
 </div></section>
@@ -296,11 +296,13 @@ footer{color:var(--mute);font-size:14px}
 <li>a golden test case changes its result</li></ul></div>
 <div><h3>Conflicts are coded too</h3><p>Precedence: official document over cantonal table, cantonal text over pharmaSuisse. Rows marked "pharmaSuisse only" or "older cantonal text" carry a warning. Pre-2027 reimbursement notes (GE, TI) are warnings only. Conflicts precedence cannot settle live in <code>conflicts.yaml</code> and always return "I don't know" with both quotes, starting with tetanus after an injury (D02 p.4 against D03 p.4).</p></div>
 </div>
+<h3 style="margin-top:24px">Official texts are never translated</h3>
+<p>Quotes from official documents, the official risk-condition lists, document titles and booklet entries as read stay word for word in their original language, in the app and on the handout, marked <code>translate="no"</code> so the browser's page translation leaves them alone too. An official text is the legal basis of a decision; a translation of it is no longer the source we cite. Our own explanations are translated and point to the original quote.</p>
 </div></section>
 
 <section class="band" id="contract"><div class="wrap">
 <h2>One contract between engine and screens</h2>
-<p>The engine takes no language: it returns codes and parameters, and the renderer writes the sentences afterwards. That is why German and French always carry the same decision. A result left open by an unknown names what decides it ("Open: …") through the same codes.</p>
+<p>The engine takes no language: it returns codes and parameters, and the renderer writes the sentences afterwards. That is why German and French always carry the same decision. A result left open by an unknown names what decides it ("Open: …") through the same codes. The handout is the one exception to a fallback language: it is in exactly the language the request names, and a missing or unknown language is an error.</p>
 <button class="copy" id="cp" type="button">Copy</button>
 <pre id="code">Tri = Literal["yes", "no", "unknown"]          # missing key = not asked yet
 
@@ -311,8 +313,9 @@ class Dose(BaseModel):
     date: ExactDate | PartialDate | DateCandidates | UnknownDate   # PartialDate: "1996"
     dose_no: int | None = None
     provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
-    confirmed: bool
+    product_as_read: str | None = None        # review only, never in results
     date_as_read: str | None = None           # hint when the date must be entered by hand
+    flags: list[str] = []                      # why a reading is uncertain (display only)
 
 class Case(BaseModel):
     dob: date
@@ -349,8 +352,12 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 # POST /api/evaluate      {case, lang}             -> results with text, questions
 # POST /api/read-booklet  one page image           -> raw entries + normalised doses
 # POST /api/explainer     {case, lang}             -> due vaccines x 4 sourced rows, reminders
-# POST /api/handout       {case, lang, pharmacy, advisor} -> A4 handout HTML, printed by the browser
+# POST /api/handout       {case, lang, pharmacy, advisor} -> A4 handout HTML in one language, printed by the browser
+# POST /api/handout.pdf   same                     -> PDF, only where Playwright + Chromium are installed (else 501)
+# POST /api/read-intake   photo of a filled paper questionnaire -> fields read with certainty (not linked from the app)
 # GET  /api/meta                                   -> knowledge version, cantons, vaccines
+# GET  /api/demo/{B1…B5}                           -> demo booklet doses (fictional data pack)
+# GET  /api/health
 # /api/upload-sessions/*  QR phone upload: create, connect, images, events (SSE), poll, read once, delete</pre>
 </div></section>
 
@@ -361,8 +368,8 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 <li>No database, no accounts, no patient data in browser storage. Closing the tab ends the visit.</li>
 <li>The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration, never bodies.</li>
 <li>Phone photos: never on disk or in a log; on the server only until the laptop fetched them, at most about 15 min 30 s (15-minute expiry, swept every 30 s). Stopping the server drops all.</li>
-<li>Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system.</li>
-<li>The backend renders the A4 handout; the browser prints it to PDF and builds the .ics files.</li>
+<li>Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system (a photo of a filled questionnaire would too, through <code>/api/read-intake</code>, which the app no longer links to).</li>
+<li>The backend renders the A4 handout; the browser prints it to PDF and builds the .ics files. The paper questionnaire has no name field.</li>
 <li>Not met yet: Anthropic keeps API inputs for a limited time without a zero-retention agreement; Cloudflare decrypts tunnel traffic at its edge; the tunnel address is public and the app has no login.</li>
 <li>In a real pharmacy: backend hosted in Switzerland, a model provider agreement with zero data retention and Swiss or EU processing, or an on-premise model behind the same booklet reader.</li>
 <li>Hackathon: the fictional data pack only.</li>
@@ -428,18 +435,24 @@ const kb=[
 ['brands.yaml','Brand or abbreviation → vaccine, antigens (d, T, pa, IPV), PCV valency','Team, from booklets B1–B5'],
 ['cantons.json','26 × 8 rows: permission, minimum age, note, row status, source, date','Generated from Cantonal_table.xlsx'],
 ['canton-conditions.yaml','Flags: pregnancy, immunodeficiency, autoimmune (AR, SG, ZH), off-label (ZH), polio combinations (FR), healthy only','Team, from the Cantons sheet'],
-['messages/{de,fr,en,it}.json','Reason codes, statuses, questions, explainer templates','Team; DE and FR required']];
+['messages/{de,fr,en,it}.json','Reason codes, statuses, questions, explainer templates, screen texts','Team; DE and FR required'],
+['pdf-design/labels/{de,fr,en,it}.json','The handout\'s own words: titles, table heads, status labels, page numbers. Outside the bundle, so no rebuild; all four files have the same keys','Team']];
 document.getElementById('kb').innerHTML=kb.map(r=>`<tr><td><code>${r[0]}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
 const tt=[
-['Unit','pytest on every push: age boundaries (the day before the 65th birthday), interval maths across 29 February, each rule type'],
+['Unit','pytest before each commit (no CI yet): age boundaries (the day before the 65th birthday), interval maths across 29 February, each rule type'],
 ['Golden cases','B1–B5 with results written by the team from the documents, plus about 20 edge cases: under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever; and one case per review fix: fever with nothing due, a series in progress, year-only dates, a dose reported by the patient, last dT before 16, a first vs a follow-up dose'],
+['Rules per vaccine','One test per schedule rule in requirements §5.2 that B1–B5 do not pin down: flu season window, COVID-19 six months and season, TBE and dT intervals, shingles products, pneumococcal valency, meningococcal catch-up to 20, RSV never reimbursed; Show calculation for dT, TBE and shingles'],
+['Gates and cantons','Give here only when every gate is no; gate levels; the 16th birthday; the 8 vaccines always listed, requested ones first; autoimmune excluded in AR, SG, ZH only; RSV not allowed in 15 cantons; pre-2027 reimbursement and old rows only warn; healthy-only cantons; the reference date never changes the legal regime'],
 ['Citations','Every quote is found in its PDF; every fired rule has at least one citation'],
 ['Languages','The engine has no language input; every reason code renders in German and French'],
 ['Booklet eval','Hand-labelled B1–B5 entries: exact-match rate, and how often an unsure reading is flagged instead of guessed'],
 ['Invariants','Nothing due never gives doctor, postpone or I don\'t know; under 16 always gives doctor; every I don\'t know names what decides it, in all four languages'],
 ['Upload sessions','Phone flow and delete; read once (second fetch refused); expiry by the 30 s sweep with no request; shutdown drops everything; token, type and size limits'],
-['Handout','The A4 handout for B1 has the reference layout\'s pages, sections and order; French texts'],
-['API','The endpoints are called in tests; the plain-JavaScript frontend has no generated types']];
+['Handout','The A4 handout for B1 has the reference layout\'s pages, sections and order; French texts; the page count; the template holds no words; all four label files have the same keys; a handout without a language is refused; no demo handout mixes languages; official titles and booklet entries unchanged'],
+['Paper questionnaire','Only certain, valid readings are filled in; doubtful and blank fields are listed to check; the schema has no name field'],
+['Speed','Evaluating 8 vaccines with probing stays under 50 ms (median, every follow-up still open)'],
+['Frontend','Every message key the screens use exists in all four languages; the scripts parse'],
+['API','The endpoints are called in tests; the same decision in every language; responses not cached; the access log holds no personal data; oversized photos refused; the plain-JavaScript frontend has no generated types']];
 document.getElementById('tt').innerHTML=tt.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('');
 const bp=[
 ['Skeleton','E U','FastAPI app with /api/meta and a static frontend, one container: first hour'],

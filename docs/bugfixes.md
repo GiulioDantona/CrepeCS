@@ -6,6 +6,47 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-05 · Rules engine: TBE dose 3 after a late dose 2, year-only dates across a band birthday, uncertain entries beyond four
+
+**Reported by:** Giulio asked for a review of the rules engine (`docs/rules-engine.html`, weak
+points W1–W3) and for these three to be fixed. Each was reproduced with `evaluate()`.
+
+**Problem.**
+- W1: TBE doses on 10.01 and 10.06.2026 gave dose 3 "give here" from 10.07.2026, one month after dose 2.
+- W2: born 15.06.1940, three old dT doses plus one written "2005", reference date 01.03.2025:
+  "give here" with no question, although a dose in May 2005 (age 64) means up to date until May 2025.
+- W3: with five uncertain dT entries, the decisive one ("2012") listed first in the booklet got no
+  question and no warning; alone, it is asked.
+
+**Why.**
+- W1: with 2 doses, `vaccines.tbe()` counted dose 3 from dose 1 only (`add_months(first, 6)`).
+- W2: `pipeline.date_options()` tried a partial date only on its first and last day. The dT
+  interval jumps at 65 (+20 years before, +10 after), so both ends can agree while a mid-year
+  date does not.
+- W3: `evaluate_case()` combined `[-4:]`, the last four uncertain entries in booklet order; the
+  rest silently took their earliest reading.
+
+**Fix.**
+- `vaccines.tbe()`: dose 3 from the later of dose 1 + 6 months and dose 2 + 5 months (the gap the
+  D01 p.22 timetable leaves); the calculation shows both. Merged with Marek's 6–12 month window
+  from the same day: the window ends 12 months after dose 1, and when a late dose 2 pushes the
+  start past that, the next dose is a single date. The licences (interval 2→3 "gemäss
+  Zulassung") are not among our sources: open question in design.md §12.
+- `pipeline.date_options()`: a partial date also tries the day before and the day of any
+  birthday inside it at an age in `AGE_AT_DOSE_BANDS` (11, 16, 25, 65).
+- `pipeline.evaluate_case()`: the readings of the `MAX_VARIED` (4) entries whose latest reading is
+  most recent are combined; every older uncertain entry is tried alone and asked if it changes
+  the result, else it gets the `entry.no_effect` warning. No new message codes, no bundle rebuild.
+
+**Checked.** New tests in `test_rules.py` (`test_tbe_dose_3_waits_for_late_dose_2`,
+`test_year_only_dose_is_tried_on_both_sides_of_the_65th_birthday`,
+`test_year_only_dose_inside_one_age_band_keeps_two_readings`,
+`test_age_at_dose_thresholds_are_all_band_birthdays`,
+`test_fifth_uncertain_entry_is_not_fixed_silently`) fail on the old code and pass; full suite
+144 passed after rebasing onto Marek's dose plan.
+
+---
+
 ## 2026-12-05 · Handout timeline: TBE showed one dose; plan every dose, pharmacy and doctor apart
 
 **Reported by:** Marek, with a Neuchâtel test case (age 67, no TBE dose).

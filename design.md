@@ -6,6 +6,8 @@ Updated 05.12.2026 to match what was built (pull `774bd2c` → `79d75e8`): QR ph
 
 Updated 05.12.2026 after Marek's `9076d57`: the A4 handout is in one language (template words in `pdf-design/labels/`), and official texts are never translated (principle 7).
 
+Updated 05.12.2026 after the customer feedback (`18fbcef`, `a0ba2fc`): the visit stops under 11 (§6), a Confirm button in the booklet review (§5), `/api/read-intake` listed in the API; the data contract and §9 follow the code and tests.
+
 ## In one paragraph
 
 Every decision comes from a **deterministic rules engine** that reads a **versioned knowledge bundle**. The team writes the bundle by hand from the data pack, and every rule carries an exact quote. The engine is a pure Python package behind a **FastAPI backend that keeps no visit data**: the browser posts the case, gets results and the remaining questions back, and posts again on every follow-up click. Nothing is stored on either side. The one exception is a phone upload: booklet photos taken on a phone wait in the server's memory until the pharmacist's browser has fetched them (seconds, never more than 15 minutes). A language model is used in one place only: reading booklet photos into a verbatim list, which the pharmacist checks. Explanations and the A4 handout come from templates in DE, FR, EN and IT, rendered by the backend after the decision, so the decision is the same in every language.
@@ -29,7 +31,7 @@ Data flow (the diagram is in `docs/system-design.html`):
 3. **Phone.** Optional second device. It opens `/m/{id}` from the QR code, takes one photo per booklet page, scales and re-encodes it (which drops EXIF/GPS) and uploads it at once. It never sees results.
 4. **Backend (Python, one worker).** The rules engine evaluates the case; the renderer turns its codes into text in the interface language; the handout renderer fills the `pdf-design/` template; the booklet reader calls the vision model and normalises what comes back. Each request is handled in memory and forgotten, except phone photos in an upload session (read once, at most 15 minutes).
 5. **Network.** Both devices need the same public HTTPS address, because `localhost` does not exist on the phone. For demos this is a Cloudflare quick tunnel to the laptop running the server (see "Deployment" below).
-6. **Vision model.** Page images are the only data that leave our own system (Cloudflare carries them in transit when the tunnel is used).
+6. **Vision model.** Page images are the only data that leave our own system (Cloudflare carries them in transit when the tunnel is used). A photo of a filled paper questionnaire would too, through `/api/read-intake`, which the app no longer links to.
 
 | Component | Job | Runs | Built with |
 |---|---|---|---|
@@ -39,7 +41,7 @@ Data flow (the diagram is in `docs/system-design.html`):
 | Booklet reader | One page image → model → normalised, flagged doses | Backend | Anthropic Python SDK + pure-Python normaliser |
 | Upload sessions | QR code, phone photos held until fetched once, 15-minute expiry, 30 s sweep | Backend, in process memory (`upload.py`) | FastAPI router + lifespan task, `qrcode` |
 | Handout renderer | Evaluation + visit → case JSON → A4 HTML (5 statuses, details, timeline, record, sources) | Backend (`render/handout.py`, `render/pdfdesign.py`) | Jinja2 template and `render.py` from `pdf-design/`; the template's own words from `pdf-design/labels/<lang>.json` |
-| API | `/api/evaluate`, `/api/read-booklet`, `/api/explainer`, `/api/handout`, `/api/upload-sessions/*`, `/api/meta` | Backend | FastAPI, uvicorn |
+| API | `/api/evaluate`, `/api/read-booklet`, `/api/explainer`, `/api/handout`, `/api/handout.pdf`, `/api/read-intake`, `/api/upload-sessions/*`, `/api/meta`, `/api/demo/*`, `/api/health` | Backend | FastAPI, uvicorn |
 | Pharmacist UI | Visit with QR upload, booklet review, follow-ups, results, settings, explainer, handout print, .ics | Browser | Plain HTML, CSS and JavaScript (`frontend/index.html`, `app.js`), served by the backend; look and patterns per §6.1 (Swiss design system + NHS service manual) |
 | Phone page | Take and send booklet photos | Phone browser | Plain HTML and JavaScript (`frontend/m.html`, `m.js`) |
 
@@ -53,6 +55,7 @@ POST /api/read-booklet  one page image (multipart)       → raw entries + norma
 POST /api/explainer     { case, lang }                   → patient text: due vaccines × 4 sourced rows, reminders
 POST /api/handout       { case, lang, pharmacy, advisor } → A4 handout HTML, header X-Handout-Pages
 POST /api/handout.pdf   same                             → PDF, only where Playwright + Chromium are installed (else 501)
+POST /api/read-intake   photo of a filled paper questionnaire → visit fields read with certainty, the rest listed to check (not linked from the app)
 GET  /api/meta                                           → knowledge version and date, cantons, vaccines, question catalog
 GET  /api/demo/{B1…B5}                                   → demo booklet doses (fictional data pack)
 GET  /api/health
@@ -135,7 +138,7 @@ canton_key: "Diphtheria-tetanus-pertussis booster (± polio)"
 
 ### Data contract
 
-Pydantic models; the frontend's TypeScript types are generated from the OpenAPI schema, so both sides share one contract.
+Pydantic models. The frontend is plain JavaScript with no generated types; `test_api.py` and `test_frontend.py` keep the two sides in step.
 
 ```python
 Tri = Literal["yes", "no", "unknown"]                   # a missing key = not asked yet
@@ -153,8 +156,7 @@ class Dose(BaseModel):
     dose_no: int | None = None
     provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
                                                         # "lt. Pat." → patient-reported; "recopié" → transcribed
-    confirmed: bool
-    product_as_read: str | None = None
+    product_as_read: str | None = None                  # review only, never in results
     date_as_read: str | None = None                     # shown in the review when the date must be entered by hand
     flags: list[str] = []                               # why a reading is uncertain, e.g. date-check-manually (display only)
 
@@ -200,8 +202,8 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 |---|---|---|
 | Gates | Under 16 → doctor at once, for every vaccine. Fever → postpone. Pregnancy, immunodeficiency, autoimmune (canton), contraindication, post-exposure → doctor. Apart from under 16, a gate only affects a vaccine with a dose due now (see Verdict) | D03 p.3–4, National_2027, Cantons sheet |
 | Recommendation | Recommended for this person? (age, risk list, exposure, TBE area) | D01, D05 |
-| Status | Up to date / booster due / catch-up / series in progress (next dose of a started series not due yet) / information missing. Short-circuits: if up to date, recommendation facts are not needed. Doses count by provenance as the vaccine file says (patient-reported and transcribed doses don't count toward basic immunisation for now). A partial date gives a definite status when its earliest and latest dates lead to the same answer; otherwise it is probed like an entry with candidate dates | D01 schedules, D01 p.21 |
-| Next dose | Date from the coded interval, with a calculation trace (a window where the source gives one: TBE dose 3 from 6 to 12 months after dose 1, D01 p.22); from a partial date, the earliest and latest result. Also whether the due dose is a **first dose** (no countable earlier dose with the vaccine's antigen) or a follow-up dose | D01 p.14–15, 22, 30, 15 |
+| Status | Up to date / booster due / catch-up / series in progress (next dose of a started series not due yet) / information missing. Short-circuits: if up to date, recommendation facts are not needed. Doses count by provenance as the vaccine file says (patient-reported and transcribed doses don't count toward basic immunisation for now). A partial date gives a definite status when its readings lead to the same answer; otherwise it is probed like an entry with candidate dates. Its readings are its earliest and latest day, plus the day before and the day of any birthday inside it at which a rule's age-at-dose band changes (11, 16, 25, 65: `AGE_AT_DOSE_BANDS`), because the dT interval jumps at 65 and a mid-year dose can give another answer than both ends | D01 schedules, D01 p.21 |
+| Next dose | Date from the coded interval, with a calculation trace (a window where the source gives one: TBE dose 3 from 6 to 12 months after dose 1, D01 p.22, and never before 5 months after dose 2; when a late dose 2 pushes that past month 12, a single date); from a partial date, the earliest and latest result. Also whether the due dose is a **first dose** (no countable earlier dose with the vaccine's antigen) or a follow-up dose | D01 p.14–15, 22, 30, 15 |
 | Canton | Allowed / follow-up doses only (a first dose → doctor; a follow-up dose → allowed) / not in list; min. age; general conditions; row-status warnings | Cantonal table |
 | OKP 2027 | Covered / medical order needed / not reimbursed / unknown | D02, D03, D05 |
 | Verdict | Two steps. **1. Is a dose due now?** Up to date or not recommended → `nothing-due`; series in progress, or next dose after the reference date → `not-yet` with the date. Gates and canton don't change these; permission and insurance are still shown, as information. **2. Only if a dose is due now:** worst of gates, status and canton: doctor > I don't know > postpone > give here. Under 16 overrides both steps (doctor). Insurance is shown beside the verdict and never blocks a dose the pharmacy may give | — |
@@ -218,10 +220,10 @@ for fact in needed_facts(case):
         if key(evaluate(case.with_fact(fact, "yes"))) != key(evaluate(case.with_fact(fact, "no"))):
             ask(fact)                                   # key = status, next dose, permission, insurance, verdict
 # uncertain booklet entries: the same test across their candidate dates,
-# and across the earliest and latest date of a partial date ("1996")
+# and across the readings of a partial date ("1996"): first and last day, and both sides of an age-band birthday
 ```
 
-Unknown facts other than the one tested stay unknown during the probe, so a question that depends on another answer (e.g. "COVID-19 in the last 6 months?" depends on the risk checklist) only appears once that answer makes it matter. The follow-up screen posts the case on every click and shows or hides questions from the response, in the order of the follow-up table (requirements 1.3). That gives **one follow-up screen**, not rounds. An uncertain booklet entry whose candidates give the same answer is not asked; it shows a warning instead.
+Unknown facts other than the one tested stay unknown during the probe, so a question that depends on another answer (e.g. "COVID-19 in the last 6 months?" depends on the risk checklist) only appears once that answer makes it matter. The follow-up screen posts the case on every click and shows or hides questions from the response, in the order of the follow-up table (requirements 1.3). That gives **one follow-up screen**, not rounds. An uncertain booklet entry whose candidates give the same answer is not asked; it shows a warning instead. The readings of at most four entries per vaccine are combined: the four whose latest reading is most recent, since most rules read the last dose. Any older uncertain entry is tried on its own (the others at their first reading) and asked if it changes the result, else it gets the same warning; no entry is fixed to one reading silently.
 
 ### "I don't know" and conflicts
 
@@ -255,11 +257,11 @@ A test checks that every planned dose is what the engine says on that date once 
    - provenance from the annotations: "lt. Pat.", "laut Patient", "selon patient" → patient-reported; "recopié", "nachgetragen", "Abschrift" → transcribed; otherwise documented. Shown and editable in the review list;
    - product → `brands.yaml` (fuzzy match with a threshold), section header as a cross-check; disagreement → uncertain;
    - sanity checks: date before birth or after the reference date, sticker expiry before the vaccination date, duplicate rows, impossible dose order → uncertain, with the reason.
-4. **Review.** Editable list grouped by vaccine, uncertain rows marked with their reason (status style, provenance as plain text), page thumbnail with zoom. A row without a usable date reads "Datum eintragen" with what was read and an "Eintragen" button; the list counts the values still to enter. The edit form has the masked date field (§6) and a dose number field. Status per vaccine (Part B) comes from `/api/evaluate`, refreshed after each edit. The confirmed list becomes `Case.history`.
+4. **Review.** Editable list grouped by vaccine, uncertain rows marked with their reason (status style, provenance as plain text), page thumbnail with zoom. A row without a usable date reads "Datum eintragen" with what was read and an "Eintragen" button; the list counts the values still to enter. The edit form has the masked date field (§6) and a dose number field. A doubtful row with nothing to choose or type (no date candidates, a known product, no missing value) also gets a **Confirm** button next to "Change": the pharmacist compared it with the booklet, so its flags clear, "Checked against the booklet and confirmed" is shown and the case is evaluated again. The confirmation stays in the page; the engine never receives it (Sabrina Baloul's feedback, implemented by Alex210604, 05.12.2026). Status per vaccine (Part B) comes from `/api/evaluate`, refreshed after each edit. The confirmed list becomes `Case.history`.
 
 ## 6. Pharmacist and patient screens
 
-1. **Visit**: first form (10 questions, requirements 1.3) in this order: the booklet upload box (QR code + drop zone) first, then date of birth, canton, requested vaccines and the health questions. The paper questionnaire is a header link next to Settings that opens it in a new tab in the page language (it prints only from its own Print button; the Print button and the tab title stay in the page language when the sheet is switched to the patient's), since sheets are printed in batches rather than at every visit; the QR poster page and its `/api/intake-qr` endpoint are removed, and reading a filled sheet is no longer linked from the app (Giulio, 05.12.2026). Date of birth, canton and the health-question heading carry no hint text, and the page has no footer (Giulio, 05.12.2026). The birth date is a text field with a DD.MM.YYYY mask and a calendar popover; it commits on blur, Enter or 8 digits and updates only the age line, so slow typing never resets it. Radios and checkboxes respond on their whole row. Settings: interface language, pharmacy canton, reference date (demo override), and the handout's sender (pharmacy name, address, phone, website; advisor name and role; memory only).
+1. **Visit**: first form (10 questions, requirements 1.3) in this order: the booklet upload box (QR code + drop zone) first, then date of birth, canton, requested vaccines and the health questions. The paper questionnaire is a header link next to Settings that opens it in a new tab in the page language (it prints only from its own Print button; the Print button and the tab title stay in the page language when the sheet is switched to the patient's), since sheets are printed in batches rather than at every visit; the QR poster page and its `/api/intake-qr` endpoint are removed, and reading a filled sheet is no longer linked from the app (Giulio, 05.12.2026). Date of birth, canton and the health-question heading carry no hint text, and the page has no footer (Giulio, 05.12.2026). **Under 11 the visit stops**: the date-of-birth field shows an error callout (refer to a doctor), Continue is disabled and the visit cannot be submitted, so no results, explainer or handout are produced; age is taken on the reference date. From 11 to 15 the under-16 warning shows and the engine sends every vaccine to the doctor (Sabrina Baloul's feedback, implemented by Alex210604, 05.12.2026). The birth date is a text field with a DD.MM.YYYY mask and a calendar popover; it commits on blur, Enter or 8 digits and updates only the age line, so slow typing never resets it. Radios and checkboxes respond on their whole row. Settings: interface language, pharmacy canton, reference date (demo override), and the handout's sender (pharmacy name, address, phone, website; advisor name and role; memory only).
 2. **Booklet review**: only when photos were added (§5 step 4).
 3. **Follow-ups**: one screen, live, as **one compact table**. The question stem is shown once; each fact is a row with a short label, inline yes / no / don't know radios, the vaccines it affects and the official list. The full question stays as the row's accessible description. Entry date questions use the same row layout.
 4. **Results**: one row per vaccine with two separate columns: **Due?** (status and next dose, or "not yet, from <date>") and **Here today?** (the verdict), so a due dose with an open verdict no longer reads as a contradiction. Then vaccine and why. A `dont-know` verdict reads "Open: <deciding fact or entry>" (§4). Expanding a row shows what to clarify first (if open), sources (exact quote, document, page, version, date), warnings and "Show calculation" (dT, TBE, then shingles and COVID-19).
@@ -324,19 +326,24 @@ The reader now runs at high effort with a 180 s timeout, chosen for accuracy; th
 
 ## 9. Testing
 
-All with pytest, run in CI on every push.
+All with pytest, run before each commit (`cd backend && ../.venv/bin/python -m pytest`); no CI is set up yet.
 
 - **Unit**: age boundaries (day before the 65th birthday), interval maths (29 February), each rule type.
 - **Golden cases**: B1–B5 with expected results written by the team from the documents, plus about 20 edge cases (under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever). Also one case per review fix: a gate on a vaccine with nothing due (B1 with fever: dT stays "nothing due"); a series in progress (B2: shingles dose 2 from 15.12.2026 → "not yet"); year-only dates (B2 1977, B3 1968, B4 1996); a patient-reported dose (B3 "lt. Pat." → only 2 documented dT doses); last dT dose before 16 (B5); "follow-up doses only" with a first dose (→ doctor) and with a later dose (B5 dT booster in VD → allowed). Starting table: design-review.md §5.1.
+- **Rules per vaccine** (`test_rules.py`): one test per schedule rule in requirements §5.2 that B1–B5 do not pin down (flu season window, COVID-19 six months and season, TBE and dT intervals, shingles products, pneumococcal valency, meningococcal catch-up to 20, RSV never reimbursed), TBE dose 3 after a late dose 2, plus Show calculation for dT, TBE and shingles; and uncertain entries: both sides of an age-band birthday in a year-only date, an older decisive entry beyond the four combined.
+- **Gates and cantons** (`test_gates_cantons.py`): give here only when every gate is no; gate levels; the 16th birthday; the 8 vaccines always listed, requested ones first; autoimmune excluded in AR, SG, ZH only; RSV not allowed in 15 cantons; pre-2027 reimbursement and old rows only warn; healthy-only cantons; the reference date never changes the legal regime.
 - **Invariants** (property tests): nothing due never gives doctor, postpone or I don't know; under 16 always gives doctor; a T-only dose counts toward dT; every `dont-know` result names what decides it, in all four languages.
 - **Booklet normaliser**: an uncertain date or dose number is left empty and flagged, never used as candidates.
 - **Upload sessions** (`test_upload.py`): full phone flow and delete; read once (second fetch → 410); the sweep expires a session with no request; shutdown drops all sessions; expiry; wrong token, type and limits; QR code; phone page.
 - **Handout** (`test_handout.py`): B1 on 05.12.2026 has the reference's pages, sections and order; French texts; the API returns the page count; the template contains no words; all four label files have the same keys; a handout without a language is refused; in every language, no demo handout has a sentence from another language, and official titles and booklet entries are unchanged.
+- **Paper questionnaire** (`test_intake.py`): only certain, valid readings are filled in; doubtful and blank fields are listed; the schema has no name field.
+- **Speed** (`test_speed.py`): evaluating 8 vaccines with probing stays under 50 ms (median, every follow-up still open).
+- **Frontend** (`test_frontend.py`): every message key the screens use exists in all four languages; the scripts parse.
 - **.env loader** (`test_envfile.py`).
 - **Citations**: every quote found in its PDF; every fired rule has a citation.
 - **Languages**: the engine has no language input; a test renders every reason code in DE and FR.
 - **Booklet reader eval**: hand-labelled B1–B5 entries; measure exact-match rate and "uncertain instead of wrong" rate. A confidently wrong date is the failure that counts.
-- **API contract**: `test_api.py` calls the endpoints; the plain-JavaScript frontend has no generated types.
+- **API contract**: `test_api.py` calls the endpoints; the same decision in every language; responses are not cached; the access log holds no personal data; oversized photos are refused; the plain-JavaScript frontend has no generated types.
 
 ## 10. Repository layout
 
@@ -395,4 +402,5 @@ Four workstreams can start at once: **K** knowledge coding (the biggest manual j
 - The full list of decisions still open is in design-review.md §7.
 - Cantons whose condition is "healthy persons" or "without particular risk" (BE, FR, GL, GR, LU, NE…): may the pharmacy vaccinate a person whose recommendation comes from a chronic disease? Until answered, the engine adds a warning.
 - Dose plan (§4): the 10-year horizon and the facts that count as "no" on later dates (fever, injury, recent COVID-19) are coded decisions (05.12.2026). The plan assumes each dose is given on its first possible date; a later date shifts the doses after it, which the next visit's evaluation recomputes.
+- TBE dose 3 (D01 p.22: "0, 1 und 6–12 Monate", the interval between dose 2 and 3 "gemäss Zulassung"): the engine gives dose 3 at the later of dose 1 + 6 months and dose 2 + 5 months, the gap the D01 timetable leaves. The product licences are not among our sources, so a vaccine whose licence asks a longer gap after dose 2 is not modelled. Add the licences as a source, or confirm the rule.
 - OKP for a combination product given partly for a non-covered reason (e.g. dTpa where the pertussis part protects an infant): return "unknown, check D02 §4.1–4.2" until clarified.

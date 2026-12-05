@@ -80,6 +80,19 @@ def test_tbe_primary_series_intervals(kb):
     assert (r.status, r.verdict, r.next_dose.date) == ("series-in-progress", "not-yet", D(2027, 1, 1))     # 6 months
 
 
+def test_tbe_dose_3_waits_for_late_dose_2(kb):
+    """D01 p.22: 0, 1 and 6-12 months, the 2nd-3rd interval per licence. A late dose 2 (month 5)
+    must not put dose 3 one month later: 5 months after dose 2 is the shortest gap the timetable allows."""
+    h = [shot(1, "tbe", D(2026, 1, 10)), shot(2, "tbe", D(2026, 6, 10))]
+    r = by_vaccine(run_case(kb, MID, "ZH", h, ref=D(2026, 7, 15)))["tbe"]
+    assert (r.status, r.verdict, r.next_dose.date) == ("series-in-progress", "not-yet", D(2026, 11, 10))
+    assert r.calculation.result == D(2026, 11, 10) and r.calculation.last_dose == D(2026, 6, 10)
+    assert (r.next_dose.kind, r.next_dose.latest) == ("range", D(2027, 1, 10))   # window ends 12 months after dose 1
+    h = [shot(1, "tbe", D(2026, 1, 10)), shot(2, "tbe", D(2026, 9, 10))]        # dose 2 at month 8
+    r = by_vaccine(run_case(kb, MID, "ZH", h, ref=D(2026, 10, 1)))["tbe"]
+    assert (r.next_dose.kind, r.next_dose.date, r.next_dose.latest) == ("date", D(2027, 2, 10), None)
+
+
 def test_tbe_booster_every_10_years(kb):
     h = [shot(i, "tbe", d) for i, d in enumerate([D(2019, 3, 1), D(2019, 4, 1), D(2020, 3, 1)])]
     r = by_vaccine(run_case(kb, MID, "ZH", h))["tbe"]
@@ -233,3 +246,53 @@ def test_show_calculation_dt_tbe_zoster(kb):
         c = r[v].calculation
         assert c and c.last_dose and c.result == r[v].next_dose.date, v
         assert c.cite and all(x in kb.citations for x in c.cite), v
+
+
+# ------------------------------------------------------------------ uncertain booklet entries (design §4)
+
+def test_year_only_dose_is_tried_on_both_sides_of_the_65th_birthday(kb):
+    """dT "2005", born 15.06.1940: before the 65th birthday +20 years (up to date until mid-2025),
+    after it +10 years (due since 2015). Both ends of the year say "due" on 01.03.2025, a dose
+    in May does not: the entry must be asked, with the birthday among the readings."""
+    h = basic(1940) + [dose(9, "dtp", 2005)]
+    ev = run_case(kb, D(1940, 6, 15), "ZH", h, ref=D(2025, 3, 1), contact_infants="no")
+    assert by_vaccine(ev)["dtp"].verdict == "pending"
+    q = next(q for q in ev.questions if q.id == "entry:d9")
+    assert q.options == [D(2005, 1, 1), D(2005, 6, 14), D(2005, 6, 15), D(2005, 12, 31)]
+
+
+def test_year_only_dose_inside_one_age_band_keeps_two_readings(kb):
+    from navigator.engine.models import PartialDate
+    from navigator.engine.pipeline import date_options
+    d = dose(9, "dtp", 2005)
+    assert date_options(d, D(1960, 6, 15), D(2026, 12, 5)) == [D(2005, 1, 1), D(2005, 12, 31)]   # 44 to 45
+    d = d.model_copy(update={"date": PartialDate(year=1985, month=6)})
+    assert date_options(d, D(1960, 6, 15), D(2026, 12, 5)) == [D(1985, 6, 1), D(1985, 6, 14), D(1985, 6, 15), D(1985, 6, 30)]
+
+
+def test_age_at_dose_thresholds_are_all_band_birthdays():
+    """Every age the rules compare at the day of a dose must split partial dates (pipeline.AGE_AT_DOSE_BANDS)."""
+    import re
+    from pathlib import Path
+
+    from navigator.engine.pipeline import AGE_AT_DOSE_BANDS
+    src = (Path(__file__).resolve().parents[1] / "navigator" / "engine" / "vaccines.py").read_text(encoding="utf-8")
+    ages = {int(n) for n in re.findall(r"age_at\([^)]*\)\)? *[<>]=? *(\d+)", src)}
+    ages |= {int(n) for n in re.findall(r"age_last *[<>]=? *(\d+)", src)}
+    assert ages and ages <= set(AGE_AT_DOSE_BANDS), ages
+
+
+def test_fifth_uncertain_entry_is_not_fixed_silently(kb):
+    """Only 4 entries' readings are combined. An older decisive entry listed first in the booklet
+    used to take its earliest reading without a question; now the latest 4 are combined and the
+    rest are tried one by one."""
+    from navigator.engine.models import CandidateDates
+    h = [dose(9, "dtp", 2012)]                       # 01.01.2032 or 31.12.2032: decides the next date
+    h += basic(1955)
+    h += [dose(10 + i, "dtp", D(1960 + i, 1, 1)).model_copy(update={"date": CandidateDates(
+          dates=[D(1960 + i, 1, i + 1), D(1960 + i, i + 1, 1)])}) for i in range(1, 5)]
+    ev = run_case(kb, D(1955, 3, 1), "ZH", h, contact_infants="no")
+    assert by_vaccine(ev)["dtp"].verdict == "pending"
+    assert "entry:d9" in [q.id for q in ev.questions]
+    r = by_vaccine(ev)["dtp"]
+    assert "entry:d9" in r.pending_on

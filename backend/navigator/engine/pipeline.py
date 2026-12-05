@@ -8,7 +8,7 @@ import itertools
 
 from ..knowledge.loader import Bundle
 from .context import NONE, Assessment, Ctx, R, RDose
-from .dates import age_on, partial_bounds
+from .dates import age_on, birthday, partial_bounds
 from .models import (
     FIRST_FORM_FACTS, VACCINES, BonusEntry, Case, Dose, Evaluation, Question, Reason, VaccineResult,
 )
@@ -198,6 +198,13 @@ def evaluate_vaccine(vid: str, case: Case, kb: Bundle, ref: dt.date, history: li
 
 # ---------------------------------------------------------------- uncertain entries
 
+# Ages at which a rule reads the person's age on the day of a dose: dT interval bands
+# (16, 25, 65), pneumococcal conjugate at 65+, meningococcal adolescent doses (11+).
+# A rule that adds another age-at-dose threshold must add it here (test_rules checks).
+AGE_AT_DOSE_BANDS = (11, 16, 25, 65)
+MAX_VARIED = 4    # uncertain entries per vaccine whose readings are combined
+
+
 def date_options(d: Dose, dob: dt.date, ref: dt.date) -> list[dt.date]:
     k = d.date.kind
     if k == "exact":
@@ -205,7 +212,18 @@ def date_options(d: Dose, dob: dt.date, ref: dt.date) -> list[dt.date]:
     if k == "partial":
         lo, hi = partial_bounds(d.date.year, d.date.month)
         lo, hi = max(lo, dob), min(hi, ref)
-        return [lo] if lo >= hi else [lo, hi]
+        if lo >= hi:
+            return [lo]
+        # The first and last day stand for the whole period only while the person's age band
+        # stays the same: the dT interval jumps at 65 (+20 years before, +10 after), so a dose
+        # in mid-year can give another answer than both ends. Add the day before and the day
+        # of each band birthday inside the period, so every stretch is tried at both its ends.
+        out = {lo, hi}
+        for age in AGE_AT_DOSE_BANDS:
+            b = birthday(dob, age)
+            if lo < b <= hi:
+                out |= {b - dt.timedelta(days=1), b}
+        return sorted(out)
     if k == "candidates":
         inside = sorted({x for x in d.date.dates if dob <= x <= ref})
         return inside or sorted(set(d.date.dates)) or [dob]
@@ -236,8 +254,12 @@ def evaluate_case(case: Case, kb: Bundle) -> tuple[dict[str, VaccineResult], dic
     entry_questions: list[Question] = []
     opts = {d.id: date_options(d, case.dob, ref) for d in doses}
     for vid in VACCINES:
-        uncertain = [d for d in doses if _relevant(vid, d) and len(opts[d.id]) > 1
-                     and case.facts.get(f"entry:{d.id}") is None][-4:]
+        # Readings are combined for the MAX_VARIED entries that could be the most recent, since
+        # most rules read the last dose. Older ones are each tried alone below, so no entry is
+        # fixed to one reading without a question or a warning (booklet order says nothing).
+        open_entries = sorted((d for d in doses if _relevant(vid, d) and len(opts[d.id]) > 1
+                               and case.facts.get(f"entry:{d.id}") is None), key=lambda d: opts[d.id][-1])
+        uncertain, older = open_entries[-MAX_VARIED:], open_entries[:-MAX_VARIED]
         unknown_entries = [d for d in doses if _relevant(vid, d) and len(opts[d.id]) > 1
                            and case.facts.get(f"entry:{d.id}") == "unknown"]
         varied = uncertain + unknown_entries
@@ -253,18 +275,21 @@ def evaluate_case(case: Case, kb: Bundle) -> tuple[dict[str, VaccineResult], dic
             miss |= m
         missing[vid] = miss
         keys = {result_key(o[0]) for o in outs}
-        if len(keys) == 1:
-            for d in varied:
+
+        def decides_alone(d: Dose) -> bool:
+            return len({result_key(run({d.id: o})[0]) for o in opts[d.id]}) > 1
+
+        older_decisive = [d for d in older if decides_alone(d)]
+        if len(keys) == 1 and not older_decisive:
+            for d in varied + older:
                 base.warnings.append(R("entry.no_effect", [], entry=d.id, vaccine=d.vaccine,
                                        options=[x.isoformat() for x in opts[d.id]]))
             results[vid] = base
             continue
         decisive = []
-        for d in varied:
-            alone = {result_key(run({d.id: o})[0]) for o in opts[d.id]}
-            if len(alone) > 1:
-                decisive.append(d)
-        decisive = decisive or varied
+        if len(keys) > 1:
+            decisive = [d for d in varied if decides_alone(d)] or varied
+        decisive += older_decisive
         if any(d in unknown_entries for d in decisive):
             base = base.model_copy(update={"verdict": "dont-know"})
             # dates: the readings of the first deciding entry, so the open item can name it (display only)

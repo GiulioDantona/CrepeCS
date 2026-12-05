@@ -161,13 +161,26 @@ def tbe(ctx: Ctx) -> Assessment:
                        reasons=[R("tbe.booster_due", cite, last=last, since=nxt)])
     elif n in (1, 2):
         first = doses[0].date
-        nxt = add_months(first, 1) if n == 1 else add_months(first, 6)
+        if n == 1:
+            nxt = add_months(first, 1)
+            steps = [("first_dose", {"date": first}), ("plus_months", {"months": 1, "date": nxt})]
+        else:
+            # D01 p.22: doses at 0, 1 and 6-12 months, the interval between dose 2 and dose 3
+            # following the licence. Dose 3 is due 6 months after dose 1 and 5 months after
+            # dose 2 (the gap the timetable leaves between month 1 and month 6), whichever is
+            # later, so a late dose 2 is never followed by dose 3 a month later. The licences
+            # are not among our sources; a product needing a longer gap is not modelled.
+            second = doses[1].date
+            by_first, by_second = add_months(first, 6), add_months(second, 5)
+            nxt = max(by_first, by_second)
+            steps = [("first_dose", {"date": first}), ("plus_months", {"months": 6, "date": by_first}),
+                     ("last_dose", {"date": second}), ("plus_months", {"months": 5, "date": by_second})]
         cite = ctx.fire("tbe.primary-series", sched + ["D01-p21-no-restart"], doses=n, next=nxt)
-        calc = _calc("tbe.primary-series", cite, doses[-1].date,
-                     [("first_dose", {"date": first}), ("plus_months", {"months": 1 if n == 1 else 6, "date": nxt})], nxt)
+        calc = _calc("tbe.primary-series", cite, doses[-1].date, steps, nxt)
         due = due_at(nxt, ctx.ref)
-        if due.kind == "date" and n == 2:
+        if due.kind == "date" and n == 2 and nxt < add_months(first, 12):
             # Dose 3: "0, 1 und 6 – 12 Monate" (D01 p.22): from 6 months, at the latest 12.
+            # A late dose 2 can push the start past month 12: then a single date, no window.
             due = NextDose(kind="range", date=nxt, latest=add_months(first, 12))
         if due.kind in ("date", "range"):
             return Assessment(status="series-in-progress", next_dose=due, dose_kind="follow-up", calculation=calc,

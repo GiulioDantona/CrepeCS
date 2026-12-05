@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigator rules engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer and review of one subsystem, for the team that owns it
+   IDEA an engineering datasheet for the engine, sibling of system-design.html: exact panels, one route
+   PICTURE where the rules come from and where they are applied, drawn as build time vs request time, the rule logic that lives in code marked in accent
+   COLOUR white ground, cobalt title strip and engine, pale cobalt zones, vermilion for weak points; night #0a0d18
+   TYPE Space Grotesk 600 for titles, Inter for text
+   LAYOUT narrow title strip with the finding and a tally, diagram full width, then system, high, low, code, edge cases, weak points; phone stacks and scrolls diagrams sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#7d9bff);--strip:light-dark(#1240e0,#1a2f8f);--acc:light-dark(#d9361a,#ff7a5c);--accz:light-dark(#fff0ec,#2a1410);--ok:light-dark(#0f7a4a,#5fd39a);--code:light-dark(#f5f7ff,#0f1428)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:76ch}
+li{margin-bottom:4px}
+a{color:var(--co)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.top{background:var(--strip);color:#fff;padding-block:28px 26px}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{font-size:18px;max-width:80ch;margin:12px 0 0;color:#e6ebff}
+.top .meta{font-size:14px;color:#c8d3ff;margin-top:10px}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:20px;max-width:900px}
+.tally div{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 14px}
+.tally b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Space Grotesk",sans-serif;color:#fff}
+.tally span{font-size:14px;color:#dfe6ff}
+.tally .hot{background:#fff;color:#0b0d14}
+.tally .hot b{color:#d9361a}
+.tally .hot span{color:#3a3f55}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:none}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:92ch}
+.dia{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.dia svg{display:block;width:100%;min-width:920px;height:auto;color:var(--ink)}
+.dia .z{fill:var(--zone)}
+.dia .zl{font:600 14px "Space Grotesk",sans-serif;fill:var(--ink)}
+.dia .zs{font:12px Inter,sans-serif;fill:var(--mute)}
+.dia .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.dia .eng{fill:var(--strip)}
+.dia .hotb{fill:var(--accz);stroke:var(--acc);stroke-width:1.6;stroke-dasharray:5 4}
+.dia .t{font:600 13.5px Inter,sans-serif;fill:var(--ink)}
+.dia .s{font:12px Inter,sans-serif;fill:var(--mute)}
+.dia .tw{font:600 15px Inter,sans-serif;fill:#fff}
+.dia .sw{font:12.5px Inter,sans-serif;fill:#e2e8ff}
+.dia .ta{font:600 13.5px Inter,sans-serif;fill:var(--acc)}
+.dia .ar{fill:none;stroke:currentColor;stroke-width:1.5}
+.dia .arh{fill:none;stroke:var(--acc);stroke-width:2}
+.dia .lb{font:500 11.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.dia .lbz{stroke:var(--zone)}
+.dia .lba{fill:var(--acc)}
+.dia .hf{fill:currentColor}
+.dia .ha{fill:var(--acc)}
+.dia .st{fill:var(--bg);stroke:var(--co);stroke-width:3}
+.dia .stx{fill:var(--co)}
+.dia .rt{stroke:var(--co);stroke-width:6;stroke-linecap:round}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 36px}
+.panel{background:var(--zone);border-radius:10px;padding:16px 18px}
+.panel p:last-child,.panel ul:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+thead th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+td code,th code{font-size:13px}
+.lvl{display:inline-block;font:600 13px Inter,sans-serif;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--zone);color:var(--co)}
+.lvl.bad{background:var(--accz);color:var(--acc)}
+.lvl.good{color:var(--ok)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre code{font:inherit;overflow-wrap:normal}
+.cm{color:var(--mute)}
+.hl{background:var(--accz);color:var(--acc);border-radius:3px}
+.snip{margin:18px 0 26px}
+.snip header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin-bottom:8px}
+.snip header h3{margin:0}
+.snip header span{color:var(--mute);font-size:14px}
+.copy{font:500 14px Inter,sans-serif;min-height:36px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:hover,.copy:focus-visible{border-color:var(--co);outline:2px solid transparent}
+.weak{border-left:4px solid var(--acc);background:var(--accz);border-radius:0 10px 10px 0;padding:16px 18px;margin:0 0 16px}
+.weak.med{border-left-color:var(--co);background:var(--zone)}
+.weak.low{border-left-color:var(--line);background:transparent;border:1px solid var(--line);border-left-width:4px}
+.weak h3{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.weak dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0}
+.weak dt{font-weight:600;font-size:14px;padding-top:2px}
+.weak dd{margin:0;max-width:86ch}
+.note{color:var(--mute);font-size:15px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-weight:600;font-size:12px;color:var(--mute)}.weak dl{grid-template-columns:minmax(0,1fr)}.weak dt{padding-top:8px}}
+@media(prefers-reduced-motion:no-preference){.tok{animation:ride 6s linear infinite}}
+@keyframes ride{from{offset-distance:0%}to{offset-distance:100%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>How the rules engine decides</h1>
+    <p>The engine never fetches rules while it runs. It reads one compiled file, <code>knowledge.bundle.json</code>, once per server process. The decision logic and its numbers (intervals, ages, season dates) are Python code in <code>engine/vaccines.py</code> and <code>engine/dates.py</code>. Each of the 8 vaccines goes through the same fixed pipeline, and the engine finds which questions to ask by running the case once with "yes" and once with "no". Running the engine on edge cases found three wrong answers; those three are now fixed and covered by tests (136 pass). Nine weaker points remain open.</p>
+    <p class="meta">Read from the code on <code>main</code>, 5 December 2026 · knowledge version <code>2027.1-77beb4646c81</code> · every weak point below was reproduced by running <code>evaluate()</code>; W1–W3 fixed the same day</p>
+    <div class="tally">
+      <div class="hot"><b>3 fixed</b><span>gave a wrong "give here" or skipped a question (W1–W3)</span></div>
+      <div><b>4</b><span>medium: slow paths, a hidden doctor gate, an unasked canton condition, timing</span></div>
+      <div><b>4</b><span>low: misleading dates, unused flags, open decisions</span></div>
+      <div><b>1</b><span>design.md describes rule files that do not exist</span></div>
+    </div>
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+  <a href="#system">1 System</a><a href="#high">2 High level</a><a href="#low">3 Low level</a><a href="#code">4 Code</a><a href="#edges">5 Edge cases handled</a><a href="#weak">6 Weak points</a>
+</div></nav>
+
+<section class="band" id="system"><div class="wrap">
+  <h2>1. System: the rules are built once and read once</h2>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 1120 410" role="img" aria-label="Sources are compiled at build time into knowledge.bundle.json; the server reads that file once and evaluates each case with rule logic that is Python code.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hf"/></marker>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ha"/></marker>
+        </defs>
+        <rect class="z" x="10" y="10" width="236" height="390" rx="10"/>
+        <text class="zl" x="26" y="36">Sources in the repo</text>
+        <text class="zs" x="26" y="54">Data/ and knowledge/</text>
+        <rect class="z" x="262" y="10" width="196" height="390" rx="10"/>
+        <text class="zl" x="278" y="36">Build time</text>
+        <text class="zs" x="278" y="54">only when the team asks</text>
+        <rect class="z" x="660" y="10" width="300" height="390" rx="10"/>
+        <text class="zl" x="676" y="36">Request time: one FastAPI process</text>
+        <text class="zs" x="676" y="54">one worker, nothing stored</text>
+
+        <rect class="bx" x="26" y="74" width="204" height="62" rx="7"/>
+        <text class="t" x="38" y="98">Official PDFs D01–D05</text>
+        <text class="s" x="38" y="118">BAG plan, KLV 2027, RSV</text>
+        <rect class="bx" x="26" y="150" width="204" height="62" rx="7"/>
+        <text class="t" x="38" y="174">Cantonal_table.xlsx</text>
+        <text class="s" x="38" y="194">208 canton × vaccine rows</text>
+        <rect class="bx" x="26" y="226" width="204" height="78" rx="7"/>
+        <text class="t" x="38" y="250">Hand-written YAML</text>
+        <text class="s" x="38" y="270">citations, risk lists, canton</text>
+        <text class="s" x="38" y="288">flags, brands, messages ×4</text>
+
+        <rect class="eng" x="278" y="130" width="164" height="96" rx="8"/>
+        <text class="tw" x="292" y="158">compile.py</text>
+        <text class="sw" x="292" y="180">quote on its PDF page?</text>
+        <text class="sw" x="292" y="198">208 rows? DE/FR texts?</text>
+        <text class="sw" x="292" y="216">fails, or writes</text>
+
+        <rect class="bx" x="478" y="140" width="162" height="76" rx="7" stroke-width="2"/>
+        <text class="t" x="490" y="166">knowledge.bundle</text>
+        <text class="t" x="490" y="184">.json</text>
+        <text class="s" x="490" y="204">349 citations, 9,463 lines</text>
+
+        <rect class="bx" x="676" y="74" width="268" height="52" rx="7"/>
+        <text class="t" x="688" y="97">load_bundle()</text>
+        <text class="s" x="688" y="115">lru_cache: read once, kept in memory</text>
+        <rect class="eng" x="676" y="150" width="268" height="76" rx="8"/>
+        <text class="tw" x="690" y="178">evaluate(case, kb)</text>
+        <text class="sw" x="690" y="200">8 vaccines × date variants,</text>
+        <text class="sw" x="690" y="217">then probing for questions</text>
+        <rect class="bx" x="676" y="250" width="268" height="52" rx="7"/>
+        <text class="t" x="688" y="273">Renderer(kb, lang)</text>
+        <text class="s" x="688" y="291">codes + params → DE/FR/IT/EN text</text>
+        <rect class="hotb" x="676" y="322" width="268" height="62" rx="7"/>
+        <text class="ta" x="688" y="346">vaccines.py, dates.py, pipeline.py</text>
+        <text class="s" x="688" y="366">rule logic and numbers, as code</text>
+
+        <rect class="bx" x="980" y="150" width="128" height="76" rx="7"/>
+        <text class="t" x="992" y="178">Pharmacist</text>
+        <text class="t" x="992" y="196">screen</text>
+        <text class="s" x="992" y="214">frontend/app.js</text>
+
+        <path class="ar" d="M230 105 C255 105 255 160 276 160" marker-end="url(#a1)"/>
+        <path class="ar" d="M230 181 L276 181" marker-end="url(#a1)"/>
+        <path class="ar" d="M230 265 C255 265 255 205 276 205" marker-end="url(#a1)"/>
+        <path class="ar" d="M442 178 L476 178" marker-end="url(#a1)"/>
+        <text class="lb lbz" x="300" y="252">reads, checks</text>
+        <path class="ar" d="M640 178 C652 178 652 100 674 100" marker-end="url(#a1)"/>
+        <text class="lb" x="560" y="108">read once</text>
+        <path class="ar" d="M810 126 L810 148" marker-end="url(#a1)"/>
+        <text class="lb lbz" x="818" y="142">kb</text>
+        <path class="ar" d="M810 226 L810 248" marker-end="url(#a1)"/>
+        <text class="lb lbz" x="818" y="242">codes</text>
+        <path class="arh" d="M676 353 H667 V196 H674" marker-end="url(#a2)"/>
+        <text class="lb lba" x="660" y="290" text-anchor="end">imported</text>
+        <path class="ar" d="M978 172 L946 172" marker-end="url(#a1)"/>
+        <text class="lb" x="958" y="140">POST case</text>
+        <path class="ar" d="M944 276 C966 276 990 260 1040 228" marker-end="url(#a1)"/>
+        <text class="lb" x="958" y="294">text</text>
+      </svg>
+    </div>
+    <figcaption>Facts flow left to right. The bundle holds data (who may vaccinate in which canton, risk lists, brands, quotes, texts); the decisions themselves are code, marked in red. Changing an interval or an age therefore means a code change and a test run, not a data edit.</figcaption>
+  </figure>
+
+  <div class="cols" style="margin-top:28px">
+    <div>
+      <h3>How it "fetches" the rules</h3>
+      <ol>
+        <li><b>Build:</b> <code>python -m navigator.knowledge.compile</code> reads the spreadsheets and YAML, checks every quote against its PDF page with the pinned pypdf, and writes the bundle. The version is a hash of the content, so any change in a rule's data gives a new <code>knowledge_version</code>.</li>
+        <li><b>Start:</b> the first request calls <code>load_bundle()</code>, which parses the JSON once and keeps it (<code>@lru_cache</code>). A new bundle needs a server restart.</li>
+        <li><b>Request:</b> <code>/api/evaluate</code>, <code>/api/explainer</code> and <code>/api/handout</code> each call <code>evaluate(case, kb)</code> on the same cached bundle. Nothing is fetched from the network, nothing is stored.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>What lives where</h3>
+      <table class="stack">
+        <thead><tr><th>Piece</th><th>Home</th><th>Checked by</th></tr></thead>
+        <tbody>
+          <tr><td>Canton permission, min. age, row status</td><td>bundle, from xlsx</td><td>compile: 208 rows, Overview totals</td></tr>
+          <tr><td>Canton conditions (healthy only, autoimmune…)</td><td>bundle, from YAML</td><td>compile: same 26 cantons</td></tr>
+          <tr><td>Quotes behind each rule</td><td>bundle, 115 PDF + 234 sheet</td><td>compile: quote on its page</td></tr>
+          <tr><td>Intervals, ages, schedules, season</td><td>Python code</td><td>golden and rule tests only</td></tr>
+          <tr><td>Which citation each rule names</td><td>Python code</td><td><code>test_cited_ids_exist</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="high"><div class="wrap">
+  <h2>2. High level: one pipeline per vaccine, then two passes over the whole case</h2>
+  <figure>
+    <div class="dia">
+      <svg viewBox="0 0 1120 320" role="img" aria-label="Each vaccine passes through seven stations: age 16 check, assessment, no booklet, canton, national gates, insurance, verdict. The case then passes through date variants, probing and a safety net.">
+        <text class="zl" x="24" y="34">Per vaccine: evaluate_vaccine()</text>
+        <line class="rt" x1="70" y1="78" x2="1050" y2="78"/>
+        <g id="stations"></g>
+        <text class="zl" x="24" y="190">Per case: evaluate() and evaluate_case()</text>
+        <line class="rt" x1="70" y1="236" x2="1050" y2="236" style="stroke:var(--line)"/>
+        <g id="stations2"></g>
+      </svg>
+    </div>
+    <figcaption>The top line runs 8 times per evaluation, and again for every date variant and every probe. Under 16 leaves the line at the first station for all vaccines.</figcaption>
+  </figure>
+
+  <div class="cols" style="margin-top:28px">
+    <div>
+      <h3>The verdict is decided in two steps</h3>
+      <p><b>Step 1, is a dose due today?</b> Up to date or not recommended gives <span class="lvl good">nothing-due</span>. A next dose after the reference date gives <span class="lvl">not-yet</span>. Gates and the canton do not change these two.</p>
+      <p><b>Step 2, only when a dose is due:</b> an open recommendation fact gives <span class="lvl">pending</span>, an "unknown" answer gives <span class="lvl">dont-know</span>; otherwise the worst collected reason wins:</p>
+      <p><span class="lvl good">give-here</span> → <span class="lvl">postpone</span> → <span class="lvl">dont-know</span> → <span class="lvl">pending</span> → <span class="lvl bad">doctor</span></p>
+      <p class="note">Insurance is shown beside the verdict and never blocks a dose the pharmacy may give.</p>
+    </div>
+    <div>
+      <h3>Questions are found by trying both answers</h3>
+      <p>While a vaccine is assessed, every fact it reads but does not have is recorded as missing. For each missing fact, in the order of the follow-up table, the engine runs the whole case with "yes" and with "no". If any vaccine's result changes (status, next dose, permission, insurance, verdict or dose kind), the question is asked. Other missing facts stay missing, so a question that depends on another answer appears only once that answer makes it matter.</p>
+      <p>A booklet entry that can be read two ways is handled the same way: the case runs once per reading, and the pharmacist is asked to pick the date only if the readings give different results.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="low"><div class="wrap">
+  <h2>3. Low level: the data, the arithmetic and each vaccine's rule</h2>
+  <div class="cols">
+    <div>
+      <h3>Input: a Case</h3>
+      <ul>
+        <li><code>dob</code>, <code>canton</code>, <code>reference_date</code> (the frontend always sends it; the server falls back to its own today).</li>
+        <li><code>history</code>: a list of doses, or <code>"no-booklet"</code>. Each dose has antigens (<code>d</code>, <code>T</code>, <code>pa</code>…), a valency for pneumococcal, a product kind for zoster, a provenance (documented, patient-reported, transcribed) and a date of one of four kinds.</li>
+        <li><code>facts</code>: <code>"yes"</code>, <code>"no"</code> or <code>"unknown"</code>. A missing key means "not asked yet", which is not the same as "unknown".</li>
+        <li><code>requested</code>: vaccines the person asked for. Only influenza has an "on request" path.</li>
+      </ul>
+      <h3>Output: one result per vaccine</h3>
+      <p>Status, next dose, dose kind (first or follow-up), permission, insurance and verdict, plus reasons as codes with parameters, the rules that fired with their citation ids, and a calculation trace. The engine has no language input; the renderer turns codes into text.</p>
+    </div>
+    <div>
+      <h3>Dates and ages</h3>
+      <ul>
+        <li>Age uses <code>relativedelta</code>: "from 65" means from the 65th birthday. 29 February plus a year is 28 February.</li>
+        <li>Season for influenza and COVID-19: a dose on or after 1 September counts for the season; a dose is due from 15 October to 31 March. This is a coded decision, still open with the mentors.</li>
+      </ul>
+      <h3>How an uncertain date is tried</h3>
+      <table class="stack">
+        <thead><tr><th>Date kind</th><th>Readings the engine tries</th></tr></thead>
+        <tbody>
+          <tr><td>exact</td><td>that day</td></tr>
+          <tr><td>partial ("1996", "06.2013")</td><td>first and last day of the period, plus the day before and the day of an age-band birthday (11, 16, 25, 65) inside it; clipped to birth and today</td></tr>
+          <tr><td>candidates ("19/1.16")</td><td>each candidate between birth and today</td></tr>
+          <tr><td>unknown</td><td>date of birth and today</td></tr>
+        </tbody>
+      </table>
+      <p class="note">The readings of up to 4 entries per vaccine are combined: those whose latest reading is most recent. Older uncertain entries are tried one at a time and asked if they change the result. Entries answered "unknown" are always varied (W4).</p>
+    </div>
+  </div>
+
+  <h3>How a recommendation is combined</h3>
+  <p>A vaccine can be indicated by several options (age, risk list, pregnancy, exposure, work). <code>decide()</code> takes the first option answered "yes", preferring one that is covered by insurance. If none is "yes": any option not asked yet makes it <b>pending</b>, any "unknown" makes it <b>unknown</b>, otherwise <b>not recommended</b>. If the "yes" is not covered but a covered option is still open, insurance shows as unknown.</p>
+
+  <h3>Each vaccine's rule</h3>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Vaccine</th><th>Counts</th><th>Next dose</th><th>Recommended when</th><th>Insurance (KLV 2027)</th></tr></thead>
+    <tbody>
+      <tr><td>Influenza</td><td>doses this season</td><td>none this season → due in window, else 15 Oct</td><td>65+; else pregnancy, risk list, infant contact, risk work</td><td>covered for age and risk; contacts not reimbursed</td></tr>
+      <tr><td>COVID-19</td><td>last dose</td><td>last + 6 months, moved into the window</td><td>65+; else pregnancy or risk list; asks about COVID in the last 6 months</td><td>covered for age and risk</td></tr>
+      <tr><td>TBE</td><td>number of doses</td><td>1 → first + 1 month; 2 → later of first + 6 months and second + 5 months; 3+ → last + 10 years</td><td>assumed outside Ticino; asked in Ticino</td><td>covered (not occupational)</td></tr>
+      <tr><td>Zoster</td><td>subunit doses</td><td>2 → done; 1 → + 2 months; live dose → wait 2 months</td><td>65+; 18–64 only if immunodeficient (then doctor)</td><td>covered</td></tr>
+      <tr><td>dT(pa)</td><td>documented doses with T</td><td>by age at last dose: under 16 → at 25; 16–24 → +10 y; 25–64 → +20 y; 65+ → +10 y</td><td>always; fewer than 3 documented doses asks about basic immunisation, "no"/"unknown" → doctor</td><td>covered; pertussis for infant contact not reimbursed</td></tr>
+      <tr><td>Pneumococcal</td><td>PCV and PPV23 by valency</td><td>65+: PCV20/21 at 65+ → done; PCV13/15 → +1 y; PPV23 → +12 months</td><td>65+; under 65 the risk list</td><td>65+ covered once; extra dose only after PCV13/15 in 2023–2025</td></tr>
+      <tr><td>Meningococcal</td><td>ACWY, MenB doses at 11+</td><td>under 20: catch-up ACWY ×1, MenB ×2; 20+: ACWY + 5 years</td><td>under 20 by age; 20+ risk list (doctor) or exposure</td><td>covered by age and risk; exposure not reimbursed</td></tr>
+      <tr><td>RSV</td><td>any dose</td><td>single dose, now</td><td>75+; 65–74 high-risk list; 18–64 very-high-risk list</td><td>not reimbursed</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+  <h2>4. Code: the six places that decide</h2>
+  <p>Excerpts from <code>backend/navigator/</code>, trimmed only where marked. Line numbers are on <code>main</code> today.</p>
+
+  <div class="snip"><header><h3>Reading the bundle</h3><span>knowledge/loader.py:52</span></header>
+<pre><code>@lru_cache(maxsize=1)
+def load_bundle(path: str | None = None) -&gt; Bundle:
+    p = Path(path) if path else BUNDLE          <span class="cm"># knowledge/knowledge.bundle.json</span>
+    return Bundle(json.loads(p.read_text(encoding="utf-8")))</code></pre></div>
+
+  <div class="snip"><header><h3>A fact read is a fact tracked</h3><span>engine/context.py:47</span></header>
+<pre><code>def fact(self, fid: str) -&gt; str | None:
+    v = self.case.facts.get(fid)
+    if v is None:
+        self.missing.add(fid)     <span class="cm"># probing asks only facts that were actually read</span>
+    return v</code></pre></div>
+
+  <div class="snip"><header><h3>Combining recommendation options</h3><span>engine/context.py:120</span></header>
+<pre><code>def decide(options):
+    yes = [o for o in options if o.value == "yes"]
+    undecided = [o for o in options if o.value in (None, "unknown")]
+    if yes:
+        covered = [o for o in yes if o.insurance == "covered"]
+        best = covered[0] if covered else yes[0]
+        ...
+        return "yes", best.kind, insurance, [o.reason for o in yes], undecided_facts
+    if any(o.value is None for o in options):
+        return "pending", None, "unknown", [], undecided_facts
+    if any(o.value == "unknown" for o in options):
+        return "unknown", None, "unknown", [], undecided_facts
+    return "no", None, "not-reimbursed", [], []</code></pre></div>
+
+  <div class="snip"><header><h3>dT: the interval depends on age at the last dose</h3><span>engine/vaccines.py:290</span></header>
+<pre><code>last = documented[-1].date
+age_last = ctx.age_at(last)
+if age_last &lt; 16:   nxt = birthday(ctx.dob, 25)     <span class="cm"># proposed, open decision</span>
+elif age_last &lt; 25: nxt = add_years(last, 10)
+elif age_last &lt; 65: nxt = add_years(last, 20)
+else:               nxt = add_years(last, 10)
+due = due_at(nxt, ctx.ref)                          <span class="cm"># now (due since nxt) or a future date</span></code></pre></div>
+
+  <div class="snip"><header><h3>The verdict in two steps</h3><span>engine/pipeline.py:171</span></header>
+<pre><code>due_now = a.due_now or forced_due
+if a.status in ("up-to-date", "not-recommended") and not forced_due:
+    verdict = "nothing-due"
+elif not due_now:
+    verdict = "not-yet"
+elif a.recommended == "pending":
+    verdict = "pending"
+elif a.recommended == "unknown":
+    verdict = "dont-know"                <span class="cm"># returns before doctor gates are weighed (W5)</span>
+else:
+    level = "give-here"
+    for lvl, items in (("postpone", postpone), ("dont-know", dont_know),
+                       ("pending", pending), ("doctor", doctor)):
+        if items and LEVELS.index(lvl) &gt; LEVELS.index(level):
+            level = lvl
+    verdict = level</code></pre></div>
+
+  <div class="snip"><header><h3>Uncertain entries, then probing</h3><span>engine/pipeline.py:208, 258, 321</span></header>
+<pre><code>if k == "partial":
+    lo, hi = partial_bounds(d.date.year, d.date.month)
+    ...
+    out = {lo, hi}
+    for age in AGE_AT_DOSE_BANDS:                       <span class="cm"># (11, 16, 25, 65), fixed W2</span>
+        b = birthday(dob, age)
+        if lo &lt; b &lt;= hi:
+            out |= {b - dt.timedelta(days=1), b}
+    return sorted(out)
+...
+open_entries = sorted((d for d in doses if ... ), key=lambda d: opts[d.id][-1])
+uncertain, older = open_entries[-MAX_VARIED:], open_entries[:-MAX_VARIED]   <span class="cm"># fixed W3</span>
+combos = list(itertools.product(*[opts[d.id] for d in varied])) or [()]   <span class="cm"># 2^n runs (W4)</span>
+older_decisive = [d for d in older if decides_alone(d)]       <span class="cm"># asked, never fixed silently</span>
+...
+for fact in [q for q in QUESTION_ORDER if q in all_missing]:
+    y, _, _ = evaluate_case(_with_facts(case, {fact: "yes"}), kb)
+    n, _, _ = evaluate_case(_with_facts(case, {fact: "no"}), kb)
+    changed = [v for v in VACCINES if result_key(y[v]) != result_key(n[v])]
+    if changed:
+        asked[fact] = _question(fact, changed)</code></pre></div>
+</div></section>
+
+<section class="band" id="edges"><div class="wrap">
+  <h2>5. Edge cases the engine already handles</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Case</th><th>What the engine does</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Person under 16</td><td>Every vaccine: outside scope, doctor, medical order. No questions are asked.</td><td>pipeline.py:61</td></tr>
+      <tr><td>No booklet</td><td>Every recommended vaccine: information missing, medical order, doctor (D03 p.3).</td><td>pipeline.py:73</td></tr>
+      <tr><td>Born 29 February</td><td>Birthdays and intervals land on 28 February in common years.</td><td>dates.py</td></tr>
+      <tr><td>Year-only or two-way date</td><td>Tried at each reading; asked only if the readings disagree, otherwise a warning that the entry made no difference.</td><td>pipeline.py:248</td></tr>
+      <tr><td>Tetanus after an injury</td><td>D02 p.4 and D03 p.4 disagree: "don't know" with both quotes, dose shown as due.</td><td>pipeline.py:150</td></tr>
+      <tr><td>Patient-reported or copied dT doses</td><td>Shown, not counted toward the 3 documented doses; the basic-immunisation question is asked.</td><td>vaccines.py:257</td></tr>
+      <tr><td>Follow-up-only canton (GR, VD)</td><td>First dose of that vaccine → doctor; later doses allowed.</td><td>pipeline.py:89</td></tr>
+      <tr><td>TBE in Ticino</td><td>Asks whether the person lives in or visits a risk area; elsewhere it is assumed.</td><td>vaccines.py:192</td></tr>
+      <tr><td>Flu asked for, not recommended</td><td>"On request", not reimbursed, instead of "not recommended".</td><td>vaccines.py:28</td></tr>
+      <tr><td>PCV20/21 given before 65</td><td>"Don't know": whether it still counts at 65 is not settled by D01.</td><td>vaccines.py:373</td></tr>
+      <tr><td>Zoster dose of unknown product</td><td>Information missing, "don't know": only the subunit vaccine counts.</td><td>vaccines.py:236</td></tr>
+      <tr><td>Pending with no decisive question</td><td>Safety net: all open facts set to yes, then to no; same result → settled, else all are asked.</td><td>pipeline.py:337</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div></section>
+
+<section class="band" id="weak"><div class="wrap">
+  <h2>6. Weak points: three fixed, nine open</h2>
+  <p>Each one was reproduced with <code>evaluate()</code> on the current bundle; the inputs are given so the case can become a test. W1–W3 let the screen say <i>give here</i> when it should not, or skip a question it should ask; they are fixed, each with a test that fails on the old code. W4–W12 are still open.</p>
+
+  <article class="weak low"><h3><span class="lvl good">Fixed</span> W1. TBE dose 3 was timed from dose 1, not dose 2</h3><dl>
+    <dt>Case</dt><dd>TBE doses on 10.01.2026 and 10.06.2026, reference date 15.07.2026.</dd>
+    <dt>Before</dt><dd>Dose 3 due since 10.07.2026, <b>give here</b>: one month after dose 2, from <code>add_months(first, 6)</code>.</dd>
+    <dt>Now</dt><dd>Dose 3 from 10.11.2026, not yet: the later of dose 1 + 6 months and dose 2 + 5 months, the gap the D01 p.22 timetable (0, 1, 6–12 months) leaves (vaccines.py:175).</dd>
+    <dt>Still open</dt><dd>D01 says the 2→3 interval follows the licence, and the licences are not among our sources. A product that needs a longer gap is not modelled (design.md §12).</dd>
+    <dt>Test</dt><dd><code>test_tbe_dose_3_waits_for_late_dose_2</code></dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl good">Fixed</span> W2. A year-only date was tried only at its two ends</h3><dl>
+    <dt>Case</dt><dd>Born 15.06.1940, 3 old dT doses plus one written "2005", reference date 01.03.2025.</dd>
+    <dt>Before</dt><dd>Both ends said due (01.01.2005 at age 64 → 2025-01-01; 31.12.2005 at age 65 → 2015), so no question was asked: <b>give here</b>. A dose on 01.05.2005 (age 64) makes the person up to date until 01.05.2025.</dd>
+    <dt>Why</dt><dd>The dT interval jumps at the 65th birthday (+20 years before, +10 after), so the result is not monotonic inside the year.</dd>
+    <dt>Now</dt><dd>The readings include the day before and the day of any age-band birthday inside the period (11, 16, 25, 65; pipeline.py:208). The entry is asked, with 14.06 and 15.06.2005 among its dates. A test fails if a rule compares a new age at the day of a dose without adding it to the bands.</dd>
+    <dt>Tests</dt><dd><code>test_year_only_dose_is_tried_on_both_sides_of_the_65th_birthday</code>, <code>test_age_at_dose_thresholds_are_all_band_birthdays</code></dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl good">Fixed</span> W3. A fifth uncertain entry was fixed to its first reading without a word</h3><dl>
+    <dt>Case</dt><dd>Born 01.03.1955, 3 dated dT doses, 4 two-way childhood entries and one entry "2012" listed first in the booklet.</dd>
+    <dt>Before</dt><dd>Up to date until 01.01.2032, <b>no question</b> and no warning: <code>[-4:]</code> kept the last 4 uncertain entries in booklet order, and the rest silently took their earliest reading.</dd>
+    <dt>Now</dt><dd>The 4 whose latest reading is most recent are combined; every older one is tried on its own and asked if it changes the result, or else gets the "made no difference" warning (pipeline.py:258). The "2012" entry is asked.</dd>
+    <dt>Test</dt><dd><code>test_fifth_uncertain_entry_is_not_fixed_silently</code></dd>
+  </dl></article>
+
+  <article class="weak med"><h3><span class="lvl">Medium</span> W4. Entries answered "unknown" grow the work exponentially</h3><dl>
+    <dt>Case</dt><dd>dT entries answered "unknown": 12 → 1.8 s, 13 → 4.2 s, 14 → 9.3 s per evaluation on this Mac. The budget is 50 ms.</dd>
+    <dt>Why</dt><dd>Unknown entries are always varied with no cap: 2<sup>n</sup> runs, and every probe repeats them (pipeline.py:271).</dd>
+    <dt>Fix</dt><dd>Stop as soon as two combinations differ (the answer is already "don't know"), and cap the number varied.</dd>
+  </dl></article>
+
+  <article class="weak med"><h3><span class="lvl">Medium</span> W5. An unknown recommendation hides a doctor gate</h3><dl>
+    <dt>Case</dt><dd>Age 40, immunodeficient "yes", COVID risk list "unknown", December.</dd>
+    <dt>Engine</dt><dd><b>Don't know</b>, with no doctor reason shown, although immunodeficiency sends every due vaccine to a doctor.</dd>
+    <dt>Why</dt><dd>The verdict returns on <code>recommended == "unknown"</code> before weighing gates (pipeline.py:181). design.md ranks doctor above "don't know".</dd>
+    <dt>Fix</dt><dd>Let a doctor gate win over a pending or unknown recommendation.</dd>
+  </dl></article>
+
+  <article class="weak med"><h3><span class="lvl">Medium</span> W6. "Healthy persons only" cantons never ask a person over 65 about illness</h3><dl>
+    <dt>Case</dt><dd>Bern ("Healthy persons from 16"), age 70, only the first form answered.</dd>
+    <dt>Engine</dt><dd>Influenza <b>give here</b>. The canton check fires only when the indication is a risk list (pipeline.py:99), and from 65 the indication is age, so the risk question is never read.</dd>
+    <dt>Also</dt><dd>When it does fire, the code gives "don't know"; design.md §12 says "the engine adds a warning". One of them needs updating. Open decision 3 in design-review.md.</dd>
+  </dl></article>
+
+  <article class="weak med"><h3><span class="lvl">Medium</span> W7. Timing: two COVID doses in one season, RSV in May</h3><dl>
+    <dt>Case</dt><dd>Age 70, COVID dose on 20.09.2026: next dose 20.03.2027, which is inside the window, so due then. Age 80 on 10.05.2027: RSV <b>give here</b>.</dd>
+    <dt>Why</dt><dd>COVID checks only the 6-month gap, not "already vaccinated this season" as influenza does. RSV has no season rule, though D05 p.7 says ideally mid-October to mid-November; the quote appears only as a reason text.</dd>
+    <dt>Fix</dt><dd>Decide with the mentors; the season start (1 September) is already an open decision.</dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl">Low</span> W8. A meningococcal "next dose" for someone not at risk</h3><dl>
+    <dt>Case</dt><dd>Age 22, ACWY at 19, risk and exposure "no": up to date, next dose 01.07.2028.</dd>
+    <dt>Why</dt><dd>The 5-year booster applies "bei fortbestehendem Risiko" (D01 p.26), but status is computed before the recommendation (vaccines.py:476). Better: not recommended, no date.</dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl">Low</span> W9. Fever loses to an unknown answer</h3><dl>
+    <dt>Case</dt><dd>Fever "yes", pregnancy "unknown": influenza shows "don't know", not "postpone", although nobody vaccinates today either way. A precedence choice to confirm.</dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl">Low</span> W10. A newer patient-reported dT dose is ignored</h3><dl>
+    <dt>Case</dt><dd>Last documented dT 1990, patient-reported 2020: booster due since 2010, <b>give here</b>, with a warning. By design until open decision 2 (do such doses count?) is taken.</dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl">Low</span> W11. Canton flags that nothing reads</h3><dl>
+    <dt>What</dt><dd><code>no_live</code> (AR, ZH) and <code>no_off_label</code> (ZH) are coded in canton-conditions.yaml but never read by the engine. The live-vaccine warning is shown for every canton; MenB from 25 in Zurich gets the general off-label warning only.</dd>
+  </dl></article>
+
+  <article class="weak low"><h3><span class="lvl">Docs</span> W12. design.md describes rule files that do not exist</h3><dl>
+    <dt>What</dt><dd>design.md §3 lists <code>vaccines/&lt;id&gt;.yaml</code>, <code>national-2027.yaml</code>, <code>conflicts.yaml</code>, <code>sources.yaml</code> and <code>cantons.json</code>, and says compile fails when a golden test changes. None of these files exist; the rules are Python, and the golden tests run only in pytest.</dd>
+    <dt>Risk</dt><dd>The quote check proves a quote is on its page, not that the code applies it. Only the golden and rule tests tie an interval to its source, so every rule change needs a test in the same commit.</dd>
+  </dl></article>
+</div></section>
+
+<script>
+{
+  const st1 = [["Age 16",["under 16:","doctor, stop"]],["Assess",["status, next dose,","recommendation"]],["No booklet",["medical order,","doctor"]],["Canton",["permission, min.","age, conditions"]],["Gates",["pregnant, immuno,","fever…"]],["OKP 2027",["covered, order or","not reimbursed"]],["Verdict",["due today? then","worst reason"]]];
+  const st2 = [["Variants",["each reading of an","uncertain date"]],["Entry questions",["readings disagree","→ ask for the date"]],["Probing",["each missing fact:","yes vs no"]],["Safety net",["pending with","no question"]],["Sort",["requested first,","then by verdict"]]];
+  const row = (list, y, g, col) => {
+    const x0 = 70, x1 = 1050, step = (x1 - x0) / (list.length - 1);
+    document.getElementById(g).innerHTML = list.map(([t, s], i) => {
+      const x = x0 + i * step, anchor = i === 0 ? "start" : i === list.length - 1 ? "end" : "middle", tx = i === 0 ? x - 14 : i === list.length - 1 ? x + 14 : x;
+      return `<circle class="st" cx="${x}" cy="${y}" r="12" style="stroke:${col}"/><text class="t" x="${tx}" y="${y + 36}" text-anchor="${anchor}">${t}</text>${s.map((l, j) => `<text class="s" x="${tx}" y="${y + 54 + j * 16}" text-anchor="${anchor}">${l}</text>`).join("")}`;
+    }).join("");
+  };
+  row(st1, 78, "stations", "var(--co)");
+  row(st2, 236, "stations2", "var(--mute)");
+  for (const pre of document.querySelectorAll(".snip pre")) {
+    const b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(pre.innerText); b.textContent = "Copied"; }
+      catch { b.textContent = "Select and copy"; }
+      setTimeout(() => { b.textContent = "Copy"; }, 1600);
+    });
+    pre.previousElementSibling.appendChild(b);
+  }
+}
+</script>
+</body>
+</html>
