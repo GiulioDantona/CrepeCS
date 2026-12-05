@@ -3,14 +3,21 @@
 The desktop creates a session and shows its QR code; the phone opens /m/{id}?t=...,
 sends one photo per request, and the desktop fetches each photo and hands it to the
 same reading path as the file input. Photos live in this process's memory only:
-never on disk and never in a log. A session ends when the desktop deletes it or
-15 minutes after it was created, whichever comes first.
+never on disk and never in a log.
+
+How long a photo stays on the server:
+- Read once: the server drops a photo as soon as the desktop has fetched it.
+- A session (and any photo not fetched yet) ends when the desktop deletes it or
+  15 minutes after it was created, whichever comes first.
+- A background sweep removes expired sessions every 30 seconds, also when no request
+  comes in (desktop crashed or offline), so nothing outlives 15 minutes by more than that.
 
 Sessions are a dict in this process, so the app must run with ONE uvicorn worker.
 """
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime as dt
 import json
 import os
@@ -26,6 +33,7 @@ from fastapi.responses import Response, StreamingResponse
 from .render.pdfdesign import qr_svg
 
 TTL_SECONDS = 15 * 60
+SWEEP_SECONDS = 30
 MAX_IMAGES = 12
 MAX_BYTES = 10 * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/heic", "image/heif"}
@@ -40,7 +48,7 @@ class Session:
     expires: float
     connected: bool = False
     done: bool = False
-    images: list[tuple[bytes, str]] = field(default_factory=list)
+    images: list[tuple[bytes, str] | None] = field(default_factory=list)   # None: fetched, gone
     events: list[dict] = field(default_factory=list)   # {"type": ..., "n": ...}; index = event id
 
 
@@ -54,6 +62,25 @@ def _cleanup() -> None:
     with _lock:
         for sid in [k for k, s in _sessions.items() if s.expires <= now]:
             del _sessions[sid]
+
+
+async def _sweep_forever() -> None:
+    """Expire sessions on a clock, not only when a request happens to arrive."""
+    while True:
+        await asyncio.sleep(SWEEP_SECONDS)
+        _cleanup()
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app):
+    """Runs the sweep while the server is up; on shutdown every session is dropped."""
+    task = asyncio.create_task(_sweep_forever())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with _lock:
+            _sessions.clear()
 
 
 def _session(sid: str, t: str) -> Session:
@@ -113,6 +140,9 @@ async def session_events(sid: str, request: Request, t: str = ""):
         sent = start
         idle = 0.0
         yield "retry: 2000\n\n"
+        # Tells the desktop that events get through. Some proxies (e.g. a Cloudflare quick
+        # tunnel) hold the stream back; without this event the desktop falls back to polling.
+        yield "event: hello\ndata: {}\n\n"
         while True:
             if await request.is_disconnected():
                 return
@@ -175,11 +205,16 @@ def phone_done(sid: str, t: str = ""):
 
 @router.get("/{sid}/images/{n}")
 def get_image(sid: str, n: int, t: str = ""):
+    """Read once: the photo is dropped from the server as soon as the desktop has it."""
     s = _session(sid, t)
     with _lock:
         if not 0 <= n < len(s.images):
             raise HTTPException(404, "no such photo")
-        data, ctype = s.images[n]
+        item = s.images[n]
+        if item is None:
+            raise HTTPException(410, "photo already handed over")
+        s.images[n] = None
+    data, ctype = item
     return Response(content=data, media_type=ctype, headers={"Cache-Control": "no-store"})
 
 
