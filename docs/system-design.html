@@ -99,7 +99,7 @@ footer{color:var(--mute);font-size:14px}
 <header class="band top"><div class="wrap">
 <h1>Vaccine Navigator system design</h1>
 <p>A deterministic Python rules engine on a stateless backend makes every decision from a hand-coded, quoted knowledge bundle. A language model only transcribes booklet photos, and the pharmacist checks its work. Nothing is stored.</p>
-<div class="meta">Proposal of 05.12.2026, built on requirements.md. Stack decided the same day: Python backend, React frontend. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
+<div class="meta">Proposal of 05.12.2026, built on requirements.md. Stack decided the same day: Python backend, React frontend; screens follow the Swiss design system (look) and the NHS service manual (question, check-answer and warning patterns), with no official logos. Companion page: <a id="walk" href="https://claude.ai/artifact/4M7HZthP2FUWkQVfLE6Seg">one counter visit, step by step</a>.</div>
 </div></header>
 
 <nav aria-label="Sections"><div class="scroll">
@@ -178,20 +178,20 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" id="engine" style="background:var(--zone)"><div class="wrap">
 <h2>Each vaccine runs through seven stages, and only decisive questions are asked</h2>
-<p>Facts are three-valued: yes, no or unknown (plus "not asked yet"). A stage that meets an unknown passes it on instead of guessing. The verdict takes the worst of gates, status and canton: doctor, then I don't know, then postpone, then give here. Insurance is reported beside it, so an unknown OKP answer points to where to check without blocking a dose the pharmacy may give.</p>
+<p>Facts are three-valued: yes, no or unknown (plus "not asked yet"). A stage that meets an unknown passes it on instead of guessing. The verdict is decided in two steps. First: is a dose due now? If not, the answer is nothing due, or not yet with the date, whatever the gates and the canton say. Only for a dose due now does the verdict take the worst of gates, status and canton: doctor, then I don't know, then postpone, then give here. Insurance is reported beside it, so an unknown OKP answer points to where to check without blocking a dose the pharmacy may give.</p>
 <ol class="route">
-<li><b>Gates</b>Under 16, pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor. Fever → postpone.<small>D03 p.3–4, National_2027, Cantons</small></li>
+<li><b>Gates</b>Under 16 → doctor for every vaccine. Pregnancy, immunodeficiency, autoimmune (by canton), contraindication, post-exposure → doctor; fever → postpone, for vaccines with a dose due now.<small>D03 p.3–4, National_2027, Cantons</small></li>
 <li><b>Recommendation</b>Age, risk-condition list, exposure, TBE area.<small>D01, D05</small></li>
-<li><b>Status</b>Up to date, booster due, catch-up, information missing. Up to date skips the recommendation questions.<small>D01 schedules</small></li>
-<li><b>Next dose</b>Coded interval from the last dose, with a calculation trace.<small>D01 p.14–15, 22, 30</small></li>
-<li><b>Canton</b>Allowed, follow-up doses only, or not listed; minimum age; general conditions; old-source warnings.<small>Cantonal table</small></li>
+<li><b>Status</b>Up to date, booster due, catch-up, series in progress, information missing. Up to date skips the recommendation questions. Only documented doses count toward basic immunisation for now.<small>D01 schedules</small></li>
+<li><b>Next dose</b>Coded interval from the last dose, with a calculation trace; a year-only date gives a range. Also: is the due dose the person's first or a follow-up dose?<small>D01 p.14–15, 22, 30</small></li>
+<li><b>Canton</b>Allowed, follow-up doses only (a first dose → doctor), or not listed; minimum age; general conditions; old-source warnings.<small>Cantonal table</small></li>
 <li><b>OKP 2027</b>Covered, medical order needed, not reimbursed, or unknown.<small>D02, D03, D05</small></li>
-<li><b>Verdict</b>Give here or doctor needed, from gates, status and canton, with reason codes and every citation that fired.<small>All of the above</small></li>
+<li><b>Verdict</b>Nothing due or not yet when no dose is due now; otherwise give here, postpone, I don't know or doctor needed, from gates, status and canton. With reason codes and every citation that fired.<small>All of the above</small></li>
 </ol>
 <div class="two" style="margin-top:32px">
 <div>
 <h3>How the engine picks follow-up questions</h3>
-<p>For each fact nobody has answered yet, the engine evaluates the case twice: once with the fact set to yes, once with no. If the results differ (status, next dose, permission, insurance or verdict), the fact is decisive and the question is shown. Uncertain booklet dates are tested the same way across their candidate readings.</p>
+<p>For each fact nobody has answered yet, the engine evaluates the case twice: once with the fact set to yes, once with no. If the results differ (status, next dose, permission, insurance or verdict), the fact is decisive and the question is shown. Uncertain booklet dates are tested the same way across their candidate readings, and year-only dates across their earliest and latest day.</p>
 <p>Other unknowns stay unknown during the test, so a question that only matters after another answer stays hidden until then. The follow-up screen posts the case on every click and redraws from the answer, which keeps it to one screen.</p>
 <pre>for fact in needed_facts(case):
     if fact not in case.facts:              # not asked yet
@@ -217,8 +217,8 @@ footer{color:var(--mute);font-size:14px}
 <h2>The booklet reader transcribes; code interprets; the pharmacist confirms</h2>
 <div class="steps4">
 <div class="step"><div class="who">Browser</div><h3>Capture</h3><ul><li>Several photos, camera or upload</li><li>Downscaled to about 2000 px</li><li>Posted to /api/read-booklet the moment each is attached, so reading overlaps the first form</li></ul></div>
-<div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema</li><li>Verbatim date and product text, lot, dose number, legibility, date candidates</li><li>No fields for names, addresses or stamps</li></ul></div>
-<div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>Swiss day.month.year; two-digit years placed between birth and today</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
+<div class="step"><div class="who">Backend, then vision model</div><h3>Read</h3><ul><li>One request per page, in parallel, through the Anthropic Python SDK</li><li>Structured output with a fixed JSON schema</li><li>Verbatim date and product text, lot, dose number, annotations ("lt. Pat.", "recopié"), legibility, date candidates</li><li>No fields for names, addresses or stamps</li></ul></div>
+<div class="step"><div class="who">Backend, same request</div><h3>Normalise</h3><ul><li>Swiss day.month.year; two-digit years placed between birth and today; a year alone stays a year, never a made-up day</li><li>"lt. Pat." → reported by the patient; "recopié" → transcribed</li><li>Brand table → vaccine, antigens, PCV valency; section header as cross-check</li><li>Flags: before birth, in the future, sticker expired, duplicates</li></ul></div>
 <div class="step"><div class="who">Pharmacist</div><h3>Review</h3><ul><li>Editable list grouped by vaccine</li><li>Uncertain rows highlighted with the reason and a zoomable page</li><li>Status per vaccine from /api/evaluate after each edit</li><li>Confirmed list becomes the history</li></ul></div>
 </div>
 <p style="margin-top:16px">On timeout or refusal the page falls back to manual entry. A confidently wrong date is the failure that counts, so the eval on B1–B5 measures "uncertain instead of wrong" as well as exact matches.</p>
@@ -252,8 +252,9 @@ class Dose(BaseModel):
     vaccine: str                               # a VaccineId, or a bonus vaccine
     antigens: list[Antigen]                    # d, T, pa, IPV…
     valency: Valency | None = None             # PCV13/15/20/21, PPV23
-    date: ExactDate | DateCandidates | UnknownDate
+    date: ExactDate | PartialDate | DateCandidates | UnknownDate   # PartialDate: "1996"
     dose_no: int | None = None
+    provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
     confirmed: bool
 
 class Case(BaseModel):
@@ -266,11 +267,13 @@ class Case(BaseModel):
 
 class VaccineResult(BaseModel):
     vaccine: VaccineId
-    status: Literal["up-to-date", "booster-due", "catch-up", "info-missing", "postpone", "not-recommended"]
+    status: Literal["up-to-date", "booster-due", "catch-up", "series-in-progress",
+                    "info-missing", "postpone", "not-recommended"]
     next_dose: NextDose | None                 # {date} | {now} | {from}
+    dose_kind: Literal["first", "follow-up"] | None
     permission: Literal["allowed", "follow-up-only", "doctor"]
     insurance: Literal["covered", "medical-order", "not-reimbursed", "unknown"]
-    verdict: Literal["give-here", "doctor", "dont-know", "postpone", "nothing-due"]
+    verdict: Literal["give-here", "doctor", "dont-know", "postpone", "not-yet", "nothing-due"]
     reasons: list[Reason]                      # code + params, no text
     fired: list[Firing]                        # rule id, citation ids, inputs used
     calculation: Calculation | None = None
@@ -359,7 +362,7 @@ const kb=[
 document.getElementById('kb').innerHTML=kb.map(r=>`<tr><td><code>${r[0]}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
 const tt=[
 ['Unit','pytest on every push: age boundaries (the day before the 65th birthday), interval maths across 29 February, each rule type'],
-['Golden cases','B1–B5 with results written by the team from the documents, plus about 20 edge cases: under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever'],
+['Golden cases','B1–B5 with results written by the team from the documents, plus about 20 edge cases: under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever; and one case per review fix: fever with nothing due, a series in progress, year-only dates, a dose reported by the patient, last dT before 16, a first vs a follow-up dose'],
 ['Citations','Every quote is found in its PDF; every fired rule has at least one citation'],
 ['Languages','The engine has no language input; every reason code renders in German and French'],
 ['Booklet eval','Hand-labelled B1–B5 entries: exact-match rate, and how often an unsure reading is flagged instead of guessed'],

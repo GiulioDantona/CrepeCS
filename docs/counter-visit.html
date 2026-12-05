@@ -260,7 +260,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>Each row reads left to right: due or not, which vaccine, allowed here or doctor, then insurance.</li>
-<li>The verdict comes from gates, status and canton. Insurance sits beside it: an unknown OKP answer does not stop a dose the pharmacy may give, it says where to check.</li>
+<li>The verdict first asks whether a dose is due now: if not, the row says up to date, not yet or not recommended, whatever the gates and the canton say. For a dose due now, gates, status and canton decide. Insurance sits beside it: an unknown OKP answer does not stop a dose the pharmacy may give, it says where to check.</li>
 <li>The engine returns reason codes; the backend's renderer writes the sentences in the interface language. Every source comes from the rules that fired.</li>
 <li>Bern's condition reads "healthy persons from 16". No risk condition here, so no warning; with one, the row would carry a cantonal-condition warning.</li>
 </ul></div>
