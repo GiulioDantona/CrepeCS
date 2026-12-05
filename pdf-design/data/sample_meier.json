@@ -1,6 +1,7 @@
 {
   "_comment": "Sample case built from booklet B1 (Laura Meier, ZH). Fictional data, START Hack 2026. Texts in 'items' and 'details' come from the content library (pre-written, reviewed), only values in {braces} style fields are case specific.",
   "document": {
+    "lang": "de",
     "title": "Ihr Impfstatus",
     "doc_type": "Impfstatus und Empfehlungen",
     "date_display": "5. Dezember 2026",

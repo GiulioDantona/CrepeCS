@@ -20,6 +20,10 @@ Needs `jinja2`, `playwright` (Chromium) and optionally `qrcode`. Edit the Chrome
 
 If the backend fills the JSON, the output always looks the same.
 
+## Language
+
+`document.lang` (`de | fr | en | it`) is required. The case carries its content in that language; the words the template adds (section titles, table heads, status labels, lead sentences, page numbers) come from `labels/<lang>.json` via `t("key")`. The template contains no literal words, so a page cannot mix languages. A new word goes into all four label files.
+
 ## Data model (see `data/sample_meier.json`)
 
 - `items[]`: one row per vaccine on page 1. `status` ∈ `due | clarify | optional | current | not_recommended`. `summary` (due/clarify only) feeds the lead sentence. `detail_id` links to a detail block, and the "Mehr auf Seite X" link is computed.
