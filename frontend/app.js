@@ -509,7 +509,7 @@ function updateDobField() {
 function renderPageStatus() {
   if (!S.pages.length) return null;
   return h("ul", { class: "page-status" }, S.pages.map((p) => h("li", {},
-    h("img", { src: p.url, alt: "", class: "thumb" }),
+    h("a", { href: p.url, target: "_blank", rel: "noopener" }, h("img", { src: p.url, alt: t("ui.page_image", { name: p.name }), class: "thumb" })),
     h("span", {}, p.name, " – ", t(`ui.page_${p.status}`), p.error ? ` (${p.error})` : ""))));
 }
 

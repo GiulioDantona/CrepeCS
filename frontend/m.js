@@ -126,7 +126,7 @@ function render() {
     h("p", { class: "hint" }, t("phone.hint")),
     input, label,
     P.shots.length ? h("ul", { class: "page-status phone__list" }, P.shots.map((s, i) => h("li", {},
-      h("img", { src: s.url, alt: "", class: "thumb" }),
+      h("a", { href: s.url, target: "_blank", rel: "noopener" }, h("img", { src: s.url, alt: `${t("phone.page")} ${i + 1}`, class: "thumb" })),
       h("span", {}, `${t("phone.page")} ${i + 1} – `, t(`phone.state_${s.status}`), s.error ? ` (${s.error})` : ""),
       s.status === "error" ? h("button", { type: "button", class: "btn btn--link", onclick: () => send(s) }, t("phone.retry")) : null))) : null,
     P.shots.length ? h("button", { type: "button", class: "btn btn--secondary phone__done", disabled: sending, onclick: finish }, t("phone.done")) : null,
