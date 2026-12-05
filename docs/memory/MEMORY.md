@@ -19,4 +19,5 @@ Committed project memories for coding agents (Claude Code, Codex), shared by the
 - [Don't swap tunnel mid-test](dont-swap-tunnel-mid-test.md) — mistake: one quick tunnel only; never stop it or reload the demo page while someone tests
 - [Official texts never translated](official-texts-never-translated.md) — Marek's rule: quotes, official lists, document titles stay word for word (translate="no"); other languages only from official versions
 - [Handout in one language](handout-one-language.md) — PDF words: content from the catalog, template words from pdf-design/labels/<lang>.json; template holds no text
+- [Pharmacy field feedback](pharmacy-field-feedback.md) — feedback/index.html: interview form for pharmacies (artifact page); collected answers with names/emails never go in git
 - [Quick tunnel dies on network change](quick-tunnel-dies-on-network-change.md) — mistake: hotspot → Wi-Fi deletes the quick tunnel ("Tunnel not found"); restart cloudflared, new address
