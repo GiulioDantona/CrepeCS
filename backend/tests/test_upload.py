@@ -35,6 +35,44 @@ def test_phone_flow_and_delete():
     assert client.post(f"{base}/done?t={t}").status_code == 200
     assert client.delete(f"{base}?t={t}").status_code == 200
     assert client.get(f"{base}/images/0?t={t}").status_code == 410   # photos are gone
+    assert s["id"] not in upload._sessions
+
+
+def test_photo_is_dropped_once_fetched():
+    """Read once: after the desktop fetched a photo, the server no longer holds its bytes."""
+    s, base = _new()
+    t = s["token"]
+    other = JPEG + b"second"
+    client.post(f"{base}/images?t={t}", files={"file": ("p.jpg", JPEG, "image/jpeg")})
+    client.post(f"{base}/images?t={t}", files={"file": ("q.jpg", other, "image/jpeg")})
+    assert client.get(f"{base}/images/0?t={t}").content == JPEG
+    held = upload._sessions[s["id"]].images
+    assert held[0] is None and held[1] == (other, "image/jpeg")       # only the unfetched one is left
+    assert client.get(f"{base}/images/0?t={t}").status_code == 410     # a second read gets nothing
+    assert client.get(f"{base}?t={t}").json()["count"] == 2            # numbering stays stable
+    assert client.get(f"{base}/images/1?t={t}").content == other
+    assert held == [None, None]
+
+
+def test_sweep_expires_sessions_without_any_request(monkeypatch):
+    """G1: an expired session is removed on a timer, even if nobody calls the API again."""
+    monkeypatch.setattr(upload, "SWEEP_SECONDS", 0.05)
+    with TestClient(app) as c:                       # runs the app lifespan, which starts the sweep
+        s = c.post("/api/upload-sessions").json()
+        c.post(f"/api/upload-sessions/{s['id']}/images?t={s['token']}",
+               files={"file": ("p.jpg", JPEG, "image/jpeg")})
+        upload._sessions[s["id"]].expires = time.time() - 1
+        deadline = time.time() + 2
+        while s["id"] in upload._sessions and time.time() < deadline:
+            time.sleep(0.02)                         # no request to the server in this loop
+        assert s["id"] not in upload._sessions
+
+
+def test_shutdown_drops_all_sessions():
+    with TestClient(app) as c:
+        s = c.post("/api/upload-sessions").json()
+        assert s["id"] in upload._sessions
+    assert s["id"] not in upload._sessions
 
 
 def test_wrong_token_and_type_and_limits():
