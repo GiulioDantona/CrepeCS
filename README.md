@@ -148,5 +148,5 @@ cd backend
 ..\.venv\Scripts\python.exe -m navigator.knowledge.compile
 ```
 
-The compiler checks every quote against its PDF page (pdftotext if installed, otherwise pypdf),
+The compiler checks every quote against its PDF page (always with pypdf, pinned in `backend/pyproject.toml`, so every machine builds the same bundle),
 the 26 × 8 cantonal rows against the Overview sheet, and that DE and FR have every message code.

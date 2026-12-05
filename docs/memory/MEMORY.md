@@ -7,7 +7,8 @@ Committed project memories for coding agents (Claude Code, Codex), shared by the
 - [System design](system-design-proposal.md) — FastAPI backend (stateless except in-memory phone upload sessions, 1 worker), rules engine, quoted YAML bundle, LLM only reads booklets, plain-JS frontend
 - [Design review](design-review.md) — design.md reviewed 2026-12-05; F1–F6 applied to design.md, 7 decisions still open
 - [Frontend design guidelines](frontend-design-guidelines.md) — Swiss design system look + NHS service manual patterns, no official logos (design.md §6.1)
-- [Reinstall after pull](reinstall-after-pull.md) — new backend deps need pip install -e ./backend; test_bundle_is_current fails on main anyway
+- [Reinstall after pull](reinstall-after-pull.md) — new backend deps (and the pinned pypdf) need pip install -e ./backend
+- [PDF reader pinned](pdf-reader-pinned.md) — mistake: the quote check used whatever PDF reader a machine had, so bundles differed; always pinned pypdf
 - [tr deletes bytes](tr-deletes-bytes.md) — mistake: never strip Unicode chars with tr; use Python
 - [Check main before commit](check-main-before-commit.md) — mistake: other sessions commit in parallel; write commit messages from git diff --cached, not memory
 - [Front-end refinement decisions](frontend-refinement-decisions.md) — palette only, red/dark/grey, follow-ups stay in place, WHY panel, questionnaire reader

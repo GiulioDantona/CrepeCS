@@ -281,7 +281,7 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" id="knowledge" style="background:var(--zone)"><div class="wrap">
 <h2>The knowledge bundle is hand-coded, quoted and verified at build time</h2>
-<p>Compiled by <code>python -m navigator.knowledge.compile</code>: openpyxl reads the spreadsheets, PyYAML the team's files, pydantic validates the result, and every quote is searched in the <code>pdftotext</code> output of its PDF.</p>
+<p>Compiled by <code>python -m navigator.knowledge.compile</code>: openpyxl reads the spreadsheets, PyYAML the team's files, pydantic validates the result, and every quote is searched in the pypdf output of its PDF (one pinned version, so every machine builds the same bundle).</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>File</th><th>Holds</th><th>Made by</th></tr></thead>
 <tbody id="kb"></tbody>
