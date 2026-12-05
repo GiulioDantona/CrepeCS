@@ -1,7 +1,9 @@
-"""Stateless FastAPI app. Each request is handled in memory and forgotten: no database,
-no sessions, and the access log holds method, path, status and duration only (design §7).
+"""FastAPI app. Each request is handled in memory and forgotten: no database, and the
+access log holds method, path, status and duration only (design §7). The one exception is
+the phone upload session (upload.py): photos stay in this process's memory for at most
+15 minutes, so run ONE worker.
 
-    uvicorn navigator.api:app            (from backend/)
+    uvicorn navigator.api:app --workers 1        (from backend/)
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from .engine.pipeline import evaluate
 from .knowledge.loader import load_bundle
 from .render.explainer import explainer
 from .render.text import LANGS, Renderer
+from .upload import router as upload_router
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
@@ -33,6 +36,7 @@ log = logging.getLogger("navigator")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
 app = FastAPI(title="Vaccine Navigator", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.include_router(upload_router)
 
 
 @app.middleware("http")
@@ -142,5 +146,10 @@ if FRONTEND.exists():
     @app.get("/")
     def index():
         return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/m/{sid}")
+    def phone_page(sid: str):
+        """Phone upload page opened from the QR code (the token is checked by the API calls)."""
+        return FileResponse(FRONTEND / "m.html")
 
     app.mount("/", StaticFiles(directory=FRONTEND), name="frontend")

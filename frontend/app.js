@@ -412,34 +412,29 @@ function renderVisit() {
     S.meta.cantons.map((c) => h("option", { value: c.id, selected: c.id === v.canton }, `${c.id} – ${c.name}`)));
   form.append(h("div", { class: "field" }, h("label", { for: "canton", class: "label" }, t("ui.q_canton")), h("p", { class: "hint" }, t("ui.q_canton_hint")), cantonSel));
 
-  // 3 booklet
-  const bErr = errorFor("booklet-photos");
-  const radio = (val, label) => h("div", { class: "radio" },
-    h("input", { type: "radio", id: `booklet-${val}`, name: "booklet", value: val, checked: v.booklet === val, onchange: () => { v.booklet = val; render(); } }),
-    h("label", { for: `booklet-${val}` }, label));
-  const bookletBox = h("fieldset", { class: "fieldset" + (bErr ? " has-error" : "") },
+  // 3 booklet: one box, QR code for the phone on the left, file drop zone on the right.
+  // No upload at all means "no booklet" (the results then show the national warning).
+  const bookletBox = h("fieldset", { class: "fieldset" },
     h("legend", { class: "fieldset__legend" }, t("ui.q_booklet")),
-    h("p", { class: "hint" }, t("ui.q_booklet_hint")), bErr,
-    h("div", { class: "radios" }, radio("photos", t("ui.booklet_photos")), radio("none", t("ui.booklet_none")), radio("demo", t("ui.booklet_demo"))));
-  if (v.booklet === "photos") {
-    bookletBox.append(h("div", { class: "conditional" },
-      h("label", { for: "photos", class: "label" }, t("ui.photos_label")),
-      h("p", { class: "hint" }, t("ui.photos_hint")),
-      h("input", { type: "file", id: "photos", accept: "image/*", capture: "environment", multiple: true, onchange: (e) => addPhotos(e.target.files) }),
-      S.meta.reader_available ? null : h("p", { class: "callout callout--warning" }, t("ui.reader_off")),
-      renderPageStatus()));
-  }
-  if (v.booklet === "demo") {
-    bookletBox.append(h("div", { class: "conditional" },
+    h("p", { class: "hint" }, t("ui.q_booklet_hint")),
+    h("div", { class: "booklet-box" }, qrNode(), dropZone()),
+    h("div", { id: "page-status" }, renderPageStatus()),
+    S.meta.reader_available ? null : h("p", { class: "callout callout--warning" }, t("ui.reader_off")),
+    h("p", { class: "small muted" }, t("ui.photos_privacy")),
+    h("button", { type: "button", class: "btn btn--link", "aria-expanded": String(!!v.showDemo), "aria-controls": "demo-box",
+      onclick: () => { v.showDemo = !v.showDemo; render(); } }, t("ui.demo_open")));
+  if (v.showDemo) {
+    bookletBox.append(h("div", { class: "conditional", id: "demo-box" },
       h("label", { for: "demo-id", class: "label" }, t("ui.demo_label")),
       h("p", { class: "hint" }, t("ui.demo_hint")),
       h("select", { id: "demo-id", class: "select", onchange: (e) => { v.demoId = e.target.value; } },
         S.meta.demo_cases.map((d) => h("option", { value: d.id, selected: d.id === v.demoId }, d.label))),
       " ",
       h("button", { type: "button", class: "btn btn--secondary", onclick: loadDemo }, t("ui.demo_load")),
-      S.doses.length && S.pages.length ? h("p", { class: "muted" }, t("ui.demo_loaded", { n: S.doses.length })) : null));
+      v.demo && S.doses.length ? h("p", { class: "muted" }, t("ui.demo_loaded", { n: S.doses.length })) : null));
   }
   form.append(bookletBox);
+  ensureUploadSession();
 
   // 4 requested
   form.append(h("fieldset", { class: "fieldset" },
@@ -515,8 +510,6 @@ function validateVisit() {
   const errs = [];
   if (!v.dob) errs.push({ field: "dob", text: v.dobError || t("ui.err_dob") });
   else if (v.dob > S.ref) errs.push({ field: "dob", text: t("ui.err_dob_future") });
-  if (!v.booklet) errs.push({ field: "booklet-photos", text: t("ui.err_booklet") });
-  if (v.booklet === "demo" && !S.doses.length) errs.push({ field: "demo-id", text: t("ui.err_demo") });
   for (const f of FIRST) if (!v.facts[f]) errs.push({ field: `f-${f}`, text: t("ui.err_question", { question: t(`q.${f}`) }) });
   return errs;
 }
@@ -524,8 +517,11 @@ function validateVisit() {
 function submitVisit() {
   S.errors = validateVisit();
   if (S.errors.length) { render(); document.getElementById("error-summary").focus(); return; }
+  // No photo and no demo booklet = no booklet (history "no-booklet").
+  S.visit.booklet = S.pages.length || S.doses.length ? "photos" : "none";
   S.step = S.visit.booklet === "none" ? "assess" : "review";
-  if (S.visit.booklet === "photos") S.doses = S.pages.flatMap((p) => p.doses || []).concat(S.doses.filter((d) => d.manual));
+  if (!S.visit.demo) S.doses = pageDoses();
+  finishUpload();
   render();
   window.scrollTo(0, 0);
   evaluateNow();
@@ -544,10 +540,181 @@ async function downscale(file) {
 }
 
 function addPhotos(files) {
+  if (S.visit.demo) { S.visit.demo = false; S.pages = []; S.doses = []; }  // real photos replace a loaded demo booklet
   for (const f of files) S.pages.push({ name: f.name, url: URL.createObjectURL(f), file: f, status: "queued", doses: [] });
-  render();
+  refreshPages();
   startReads();
 }
+
+function pageDoses() {
+  return S.pages.flatMap((p) => p.doses || []).concat(S.doses.filter((d) => d.manual));
+}
+
+// Update the page list in place on the visit step (keeps the QR box and the
+// field being typed in untouched); elsewhere a normal render.
+function refreshPages() {
+  const box = S.step === "visit" && document.getElementById("page-status");
+  if (box) box.replaceChildren(...[renderPageStatus()].filter(Boolean));
+  else render();
+}
+
+function dropZone() {
+  const zone = h("label", { class: "dropzone", for: "photos" },
+    h("span", { class: "label" }, t("ui.drop_label")),
+    h("span", { class: "hint" }, t("ui.drop_hint")),
+    h("input", { type: "file", id: "photos", accept: "image/*", multiple: true,
+      onchange: (e) => { addPhotos([...e.target.files]); e.target.value = ""; } }));
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("is-over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault(); zone.classList.remove("is-over");
+    const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
+    if (files.length) addPhotos(files);
+  });
+  return zone;
+}
+
+// ---------------- phone upload via QR code (see backend/navigator/upload.py)
+// S.upload = { id, token, url, svg, state: loading|ready|error|finished|expired, connected,
+//              fetched: Set of image indexes, pending: [promises], es, poll, node }
+
+function qrNode() {
+  if (!S.upload) S.upload = { state: "loading", fetched: new Set(), pending: [] };
+  if (!S.upload.node) S.upload.node = h("div", { class: "qr-box" });
+  updateQr();
+  return S.upload.node;
+}
+
+function updateQr() {
+  const u = S.upload;
+  if (!u || !u.node) return;
+  const parts = [h("p", { class: "label" }, t("ui.qr_label"))];
+  if (u.state === "ready" && u.svg) {
+    parts.push(u.svg.cloneNode(true), h("p", { class: "small muted qr-box__url" }, u.url.replace(/\?t=.*$/, "")));
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) parts.push(h("p", { class: "small warn-text" }, t("ui.qr_localhost")));
+  } else if (u.state === "loading") parts.push(h("p", { class: "muted" }, t("ui.qr_loading")));
+  else if (u.state === "error") parts.push(h("p", { class: "muted" }, t("ui.qr_unavailable")));
+  if (u.connected && u.state !== "finished") parts.push(h("p", { class: "small", role: "status" }, h("strong", {}, t("ui.phone_connected"))));
+  if (u.state === "finished") parts.push(h("p", { class: "small", role: "status" }, t("ui.phone_finished", { n: u.fetched.size })));
+  if (u.state === "expired" || u.state === "finished" || u.state === "error") {
+    parts.push(h("button", { type: "button", class: "btn btn--link", onclick: () => newUploadSession() }, t("ui.qr_new")));
+  }
+  u.node.replaceChildren(...parts);
+}
+
+function ensureUploadSession() {
+  if (S.upload && (S.upload.id || S.upload.creating || ["error", "finished", "expired"].includes(S.upload.state))) return;
+  newUploadSession();
+}
+
+async function newUploadSession() {
+  closeUpload(false);
+  const node = S.upload && S.upload.node;
+  S.upload = { state: "loading", fetched: new Set(), pending: [], node, creating: true };
+  updateQr();
+  const u = S.upload;
+  try {
+    const res = await api("/api/upload-sessions", {});
+    if (S.upload !== u) { deleteSession(res.id, res.token); return; }
+    Object.assign(u, { id: res.id, token: res.token, url: res.upload_url, state: res.qr_svg ? "ready" : "error", creating: false });
+    if (res.qr_svg) {
+      const doc = new DOMParser().parseFromString(res.qr_svg, "image/svg+xml");
+      const svg = document.importNode(doc.documentElement, true);
+      svg.setAttribute("class", "qr-box__code");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("ui.qr_label"));
+      u.svg = svg;
+    }
+  } catch (e) {
+    Object.assign(u, { state: "error", creating: false });
+  }
+  updateQr();
+  if (u.id) listenUpload(u);
+}
+
+function uploadPath(u, path = "") {
+  return `/api/upload-sessions/${encodeURIComponent(u.id)}${path}?t=${encodeURIComponent(u.token)}`;
+}
+
+function listenUpload(u) {
+  if (!window.EventSource) { pollUpload(u); return; }
+  const es = new EventSource(uploadPath(u, "/events"));
+  u.es = es;
+  es.addEventListener("phone_connected", () => { u.connected = true; updateQr(); });
+  es.addEventListener("image", (e) => fetchUploadImage(u, JSON.parse(e.data).n));
+  es.addEventListener("done", () => finishUpload());
+  es.addEventListener("expired", () => uploadExpired(u));
+  // Proxies that block Server-Sent Events: fall back to polling the status every 1.5 s.
+  es.onerror = () => { if (S.upload === u && !u.poll) { es.close(); u.es = null; pollUpload(u); } };
+}
+
+function pollUpload(u) {
+  u.poll = setInterval(async () => {
+    if (S.upload !== u) { clearInterval(u.poll); return; }
+    let st;
+    try {
+      const res = await fetch(uploadPath(u));
+      if (res.status === 410 || res.status === 403) { uploadExpired(u); return; }
+      st = await res.json();
+    } catch (e) { return; }
+    if (st.connected && !u.connected) { u.connected = true; updateQr(); }
+    for (let n = 0; n < st.count; n++) fetchUploadImage(u, n);
+    if (st.done) finishUpload();
+  }, 1500);
+}
+
+// A phone photo takes exactly the same path as a file chosen on the desktop.
+function fetchUploadImage(u, n) {
+  if (u.fetched.has(n)) return;
+  u.fetched.add(n);
+  const p = (async () => {
+    try {
+      const res = await fetch(uploadPath(u, `/images/${n}`));
+      if (!res.ok) { u.fetched.delete(n); return; }
+      const blob = await res.blob();
+      const type = blob.type || "image/jpeg";
+      addPhotos([new File([blob], `phone-${n + 1}.${type === "image/png" ? "png" : "jpg"}`, { type })]);
+    } catch (e) { u.fetched.delete(n); }
+  })();
+  u.pending.push(p);
+}
+
+function uploadExpired(u) {
+  if (S.upload !== u) return;
+  closeUpload(false);
+  if (!u.fetched.size) { newUploadSession(); return; }   // nothing received yet: swap the QR silently
+  u.state = "expired"; u.id = null;
+  updateQr();
+}
+
+// Photos handed over (phone pressed "done", or the pharmacist continued): delete the session.
+async function finishUpload() {
+  const u = S.upload;
+  if (!u || !u.id) return;
+  const { id, token } = u;
+  closeUpload(false);
+  await Promise.allSettled(u.pending);
+  deleteSession(id, token);
+  if (S.upload !== u) return;
+  // Nothing came from the phone: drop the used session; a fresh one is made when the box shows again.
+  if (!u.fetched.size) S.upload = { state: "loading", fetched: new Set(), pending: [], node: u.node };
+  else { u.id = null; u.state = "finished"; }
+  updateQr();
+}
+
+function closeUpload(forget) {
+  const u = S.upload;
+  if (!u) return;
+  if (u.es) { u.es.close(); u.es = null; }
+  if (u.poll) { clearInterval(u.poll); u.poll = null; }
+  if (forget) { if (u.id) deleteSession(u.id, u.token); S.upload = null; }
+}
+
+function deleteSession(id, token) {
+  fetch(`/api/upload-sessions/${encodeURIComponent(id)}?t=${encodeURIComponent(token)}`, { method: "DELETE", keepalive: true }).catch(() => {});
+}
+
+window.addEventListener("pagehide", () => closeUpload(true));
 
 function startReads() {
   if (!S.visit.dob) return;
@@ -555,7 +722,7 @@ function startReads() {
 }
 
 async function readPage(p, i) {
-  p.status = "reading"; render();
+  p.status = "reading"; refreshPages();
   try {
     const blob = await downscale(p.file);
     const fd = new FormData();
@@ -568,8 +735,8 @@ async function readPage(p, i) {
   } catch (e) {
     p.status = "error"; p.error = e.status === 503 ? t("ui.reader_unavailable") : e.message;
   }
-  if (S.step === "review") { S.doses = S.pages.flatMap((x) => x.doses || []).concat(S.doses.filter((d) => d.manual)); evaluateNow(); }
-  render();
+  if (S.step !== "visit" && !S.visit.demo) { S.doses = pageDoses(); evaluateNow(); }
+  refreshPages();
 }
 
 async function loadDemo() {
@@ -577,6 +744,7 @@ async function loadDemo() {
   S.visit.dob = d.dob; S.visit.dobText = fmtDate(d.dob); S.visit.dobError = ""; S.visit.canton = d.canton;
   S.pages = d.pages.map((p, i) => ({ name: `${d.id} · ${i + 1}`, url: p.image, status: "done", doses: [] }));
   S.doses = d.doses;
+  S.visit.demo = true;
   S.errors = S.errors.filter((e) => !["dob", "demo-id", "booklet-photos"].includes(e.field));
   render();
 }
@@ -607,8 +775,8 @@ function renderReview() {
     const r = res[vac];
     wrap.append(h("section", { class: "summary-group" },
       h("h2", { class: "h3 summary-group__title" }, t(`vaccine.${vac}`),
-        r ? h("span", { class: `badge badge--${r.status}` }, r.text.status) : null,
-        !ENGINE().includes(vac) ? h("span", { class: "badge badge--neutral" }, t("ui.no_status")) : null),
+        r ? statusMark(STATUS_TONE[r.status] || "neutral", r.text.status) : null,
+        !ENGINE().includes(vac) ? statusMark("neutral", t("ui.no_status")) : null),
       list ? h("dl", { class: "summary-list" }, list.map(renderDoseRow)) : h("p", { class: "muted" }, t("ui.no_entries"))));
   }
   wrap.append(h("div", { class: "actions" },
@@ -616,6 +784,20 @@ function renderReview() {
     h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.back")),
     h("button", { type: "button", class: "btn btn--primary", onclick: () => { S.step = "assess"; S.editing = null; render(); window.scrollTo(0, 0); evaluateNow(); } }, t("ui.confirm_list"))));
   return wrap;
+}
+
+// One status style everywhere: bold text with a coloured left rule (the text always carries the meaning).
+const STATUS_TONE = {
+  "up-to-date": "ok", due: "open", "booster-due": "open", "catch-up": "open", "info-missing": "open",
+  "series-in-progress": "info", "on-request": "info", "not-recommended": "neutral", "outside-scope": "neutral",
+};
+const VERDICT_TONE = {
+  "give-here": "ok", doctor: "info", postpone: "postpone", pending: "open", "dont-know": "open",
+  "not-yet": "neutral", "nothing-due": "neutral",
+};
+
+function statusMark(tone, text) {
+  return h("span", { class: `status status--${tone}` }, text);
 }
 
 function isUncertain(d) {
@@ -632,7 +814,7 @@ function renderDoseRow(d) {
     h("dd", { class: "summary-list__value" },
       h("span", { class: "as-read" }, d.product_as_read || t(`vaccine.${d.vaccine}`)),
       d.dose_no ? h("span", { class: "muted" }, ` · ${t("ui.dose_no", { n: d.dose_no })}`) : null,
-      d.provenance !== "documented" ? h("span", { class: "badge badge--warning" }, t(`provenance.${d.provenance}`)) : null,
+      d.provenance !== "documented" ? h("span", { class: "small muted" }, ` · ${t(`provenance_short.${d.provenance}`)}`) : null,
       flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null),
     h("dd", { class: "summary-list__actions" },
       h("button", { type: "button", class: "btn btn--link", onclick: () => { S.editing = d.id; render(); } },
@@ -843,6 +1025,7 @@ function renderSource(c) {
 
 function newVisit() {
   S.visit = { dob: "", canton: S.pharmacyCanton, booklet: "", demoId: "B1", requested: [], facts: {} };
+  closeUpload(true);   // deletes any open phone session; a fresh QR code is made for the new visit
   S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
   closeExplainer();

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Vaccine Navigator</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body class="phone">
+  <header class="top-bar">
+    <div class="container top-bar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">+</span>
+        <span class="brand__name" id="phone-app-name">Vaccine Navigator</span>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="container phone__main">
+    <!-- Shown until the page script has loaded its texts. -->
+    <p id="phone-status" class="lead" role="status">…</p>
+    <div id="phone-app"></div>
+  </main>
+  <script src="/m.js"></script>
+</body>
+</html>

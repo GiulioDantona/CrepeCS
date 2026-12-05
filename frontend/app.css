@@ -118,17 +118,27 @@ a:hover { color: var(--primary-700); }
 .care-card__title { background: var(--info); color: #fff; margin: 0; padding: 8px 16px; font-size: 1.05rem; }
 .care-card ul { margin: 8px 0; }
 
-/* badges (always with text, never colour alone) */
-.badge { display: inline-block; font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px; background: var(--bg-2); color: var(--text); border: 1px solid var(--border); white-space: nowrap; }
-td > .badge:first-child { margin-left: 0; }
-.badge--neutral { font-weight: 600; }
-.badge--warning { background: var(--warn-bg); color: var(--warn); border-color: #f59e0b; }
-.badge--v-give-here { background: var(--ok-bg); color: var(--ok); border-color: #22c55e; }
-.badge--v-doctor { background: var(--info-bg); color: var(--info); border-color: #60a5fa; }
-.badge--v-dont-know, .badge--v-pending { background: var(--warn-bg); color: var(--warn); border-color: #f59e0b; }
-.badge--v-postpone { background: #ffedd5; color: #9a3412; border-color: #fb923c; }
-.badge--v-not-yet, .badge--v-nothing-due { background: var(--bg-2); color: var(--text); }
-.badge--up-to-date { background: var(--ok-bg); color: var(--ok); }
+/* status: the site's own left-rule marker (callouts, errors), always with text, never colour alone */
+.status { display: inline-block; font-weight: 700; font-size: .875rem; padding-left: 8px; border-left: 4px solid var(--border); color: var(--text-2); }
+.summary-group__title .status { margin-left: 8px; }
+.status--ok { border-left-color: var(--ok); color: var(--ok); }
+.status--info { border-left-color: var(--info); color: var(--info); }
+.status--postpone { border-left-color: #9a3412; color: #9a3412; }
+.status--open { border-left-color: var(--warn); color: var(--warn); }
+.status--neutral { border-left-color: var(--border); color: var(--text-2); }
+/* booklet box: QR code for the phone and a drop zone for files */
+.booklet-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.qr-box__code { display: block; width: 180px; height: 180px; margin: 4px 0 8px; }
+.qr-box__url { overflow-wrap: anywhere; margin: 0; }
+.dropzone { display: flex; flex-direction: column; gap: 8px; justify-content: center; border: 2px dashed var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; }
+.dropzone.is-over { border-color: var(--primary); background: var(--primary-50); }
+.dropzone .label { margin: 0; }
+/* phone upload page */
+.phone { font-size: 1.125rem; }
+.phone__main { max-width: 560px; padding-top: 16px; padding-bottom: 32px; }
+.phone__shoot { display: block; width: 100%; text-align: center; font-size: 1.2rem; padding: 16px; margin: 16px 0; }
+.phone__done { width: 100%; margin: 8px 0 16px; }
+.phone__list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 
 /* review list (NHS check answers) */
 .pages { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
@@ -179,6 +189,7 @@ td > .badge:first-child { margin-left: 0; }
 
 @media (max-width: 640px) {
   .summary-list__row { grid-template-columns: 1fr; }
+  .booklet-box { grid-template-columns: 1fr; }
   .h1 { font-size: 1.6rem; }
 }
 
