@@ -11,7 +11,6 @@ import datetime as dt
 import logging
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -186,14 +185,6 @@ async def api_read_intake(image: UploadFile = File(...), reference_date: dt.date
         return JSONResponse(status_code=503, content={"error": "reader-unavailable", "detail": str(e)})
     kb = load_bundle()
     return normalise_intake(raw, reference_date or dt.date.today(), set(kb.canton_general))
-
-
-@app.get("/api/intake-qr")
-def api_intake_qr(request: Request):
-    """One QR code for the counter poster: it opens the questionnaire's language choice."""
-    url = f"{_base_url(request)}/intake-form.html"
-    # A QR code to localhost only works on this computer: the page says so.
-    return {"url": url, "svg": pdfdesign.qr_svg(url), "local_only": urlparse(url).hostname in ("localhost", "127.0.0.1", "::1")}
 
 
 @app.get("/api/demo/{cid}")

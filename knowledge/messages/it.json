@@ -635,7 +635,6 @@
  "ui.intake_hint": "La persona compila il questionario durante l'attesa. Stampatelo nella sua lingua, oppure leggete un questionario compilato: le risposte sicure vengono riprese, quelle incerte restano vuote.",
  "ui.intake_lang": "Lingua del questionario",
  "ui.intake_print": "Stampa il questionario",
- "ui.intake_qr": "Codice QR da esporre",
  "ui.intake_upload": "Leggi un questionario compilato",
  "ui.intake_upload_hint": "Foto o scansione di una pagina",
  "ui.intake_reading": "Lettura del questionario …",
@@ -657,8 +656,5 @@
  "ui.under_11_text": "la farmacia non fornisce consulenza né vaccina bambini sotto gli 11 anni. Indirizzi il bambino da un/una pediatra o dal medico di famiglia. La visita non può continuare qui.",
  "ui.err_under_11": "Meno di 11 anni: la visita non può continuare, indirizzi a un medico.",
  "ui.confirm_entry": "Confermare",
- "ui.confirmed": "Confrontato con il libretto e confermato.",
- "ui.intake_f_residence_canton": "Cantone di domicilio",
- "ui.intake_residence": "Cantone di domicilio secondo il questionario: {canton}. Solo per informazione: valgono le regole del cantone della farmacia.",
- "ui.intake_additional": "Altre informazioni della persona:"
+ "ui.confirmed": "Confrontato con il libretto e confermato."
 }

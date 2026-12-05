@@ -85,9 +85,3 @@ def test_read_intake_endpoint(monkeypatch):
     monkeypatch.setattr(api, "read_intake", fail)
     r = client.post("/api/read-intake", files={"image": ("s.jpg", JPEG, "image/jpeg")})
     assert r.status_code == 503 and r.json()["error"] == "reader-unavailable"
-
-
-def test_intake_qr_is_one_code_to_the_language_choice():
-    r = TestClient(api.app).get("/api/intake-qr").json()
-    assert r["url"].endswith("/intake-form.html") and "<svg" in r["svg"]
-    assert r["local_only"] is False   # the test client's host is "testserver"

@@ -151,55 +151,20 @@ h1, h2 { margin: 0; font-weight: 600; }
 .footer .privacy { display: flex; gap: 2mm; align-items: flex-start; max-width: 140mm; }
 .footer svg { flex: none; margin-top: .3mm; }
 
-/* language choice first (opened from the QR code, no ?lang) */
-.chooser { max-width: 520px; margin: 8vh auto; padding: 24px; text-align: center; background: #fff; border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 24px rgba(0,0,0,.08); }
-.chooser h1 { font-size: 22px; line-height: 1.3; margin-bottom: 6px; }
-.chooser p { color: var(--ink-2); font-size: 15px; line-height: 1.5; margin-bottom: 20px; }
-.chooser .langs-big { display: grid; gap: 12px; }
-.chooser button { font: inherit; font-size: 20px; font-weight: 600; padding: 16px; border-radius: 8px; cursor: pointer;
-  border: 2px solid var(--accent); background: #fff; color: var(--accent); }
-.chooser button:hover, .chooser button:focus-visible { background: var(--accent); color: #fff; outline: none; }
-[hidden] { display: none !important; }
-
-/* phone screens: the A4 sheet reflows to the width (printing stays A4) */
-@media screen and (max-width: 820px) {
-  body { background: #fff; }
-  .page { width: auto; height: auto; min-height: 0; margin: 0; padding: 16px; box-shadow: none; overflow: visible; }
-  .masthead h1 { font-size: 24px; }
-  .intro { flex-direction: column; }
-  .intro .how { width: auto; }
-  .about, .vaccines { grid-template-columns: 1fr; padding-left: 0; }
-  .vaccines .wide { flex-direction: column; gap: 2mm; }
-  .notes { padding-left: 0; }
-  .health th { width: 15mm; }
-  .footer { flex-direction: column; gap: 2mm; }
-}
 </style>
 </head>
 <body>
 
-<section class="chooser" id="chooser" hidden aria-labelledby="chooser-title">
-  <h1 id="chooser-title"><span lang="de">Sprache wählen</span> · <span lang="fr">Choisir la langue</span><br><span lang="it">Scegliere la lingua</span> · <span lang="en">Choose your language</span></h1>
-  <p><span lang="de">Impf-Fragebogen</span> · <span lang="fr">Questionnaire de vaccination</span> · <span lang="it">Questionario sulle vaccinazioni</span> · <span lang="en">Vaccine questionnaire</span></p>
-  <div class="langs-big">
-    <button type="button" data-choose="de" lang="de">Deutsch</button>
-    <button type="button" data-choose="fr" lang="fr">Français</button>
-    <button type="button" data-choose="it" lang="it">Italiano</button>
-    <button type="button" data-choose="en" lang="en">English</button>
-  </div>
-</section>
-
-<div class="toolbar" id="toolbar" role="toolbar" aria-label="Language and print">
+<div class="toolbar" role="toolbar" aria-label="Language and print">
   <button type="button" data-lang="de">Deutsch</button>
   <button type="button" data-lang="fr">Français</button>
   <button type="button" data-lang="it">Italiano</button>
   <button type="button" data-lang="en">English</button>
   <span class="sep" aria-hidden="true"></span>
-  <button type="button" class="print" onclick="window.print()" data-t="print"></button>
+  <button type="button" class="print" id="print-btn" onclick="window.print()"></button>
 </div>
 
-<main class="page" id="sheet">
+<main class="page">
   <header class="masthead">
     <div>
       <p class="kicker" data-t="kicker"></p>
@@ -439,6 +404,9 @@ const T = {
   },
 };
 
+// Language of the pharmacist's page (Settings), passed as ?ui= by the main page.
+const UI = new URLSearchParams(location.search).get("ui");
+
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -449,9 +417,15 @@ function el(tag, cls, text) {
 function render(lang) {
   const t = T[lang] || T.de;
   document.documentElement.lang = lang;
-  document.title = `${t.title} (${lang.toUpperCase()})`;
+  // The tab title is for the pharmacist too: in the main page's language, with the sheet's language code.
+  document.title = `${(T[UI] || t).title} (${lang.toUpperCase()})`;
   document.querySelectorAll("[data-t]").forEach((n) => { n.textContent = t[n.dataset.t] ?? ""; });
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  // The Print button is for the pharmacist: it stays in the main page's language (?ui=),
+  // whatever language the sheet is switched to.
+  const printBtn = document.getElementById("print-btn");
+  printBtn.textContent = (T[UI] || t).print;
+  printBtn.lang = T[UI] ? UI : lang;
 
   const v = document.getElementById("vaccines");
   v.replaceChildren();
@@ -487,33 +461,12 @@ function render(lang) {
   });
   const url = new URL(location.href);
   url.searchParams.set("lang", lang);
-  url.searchParams.delete("print");
   history.replaceState(null, "", url);
 }
 
-// With a language in the URL (pharmacist's print link) the sheet shows at once; without one
-// (the QR poster) the patient picks the language first.
-function show(lang) {
-  document.getElementById("chooser").hidden = true;
-  document.getElementById("toolbar").hidden = false;
-  document.getElementById("sheet").hidden = false;
-  render(lang);
-}
-
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => render(b.dataset.lang)));
-document.querySelectorAll("[data-choose]").forEach((b) => b.addEventListener("click", () => { show(b.dataset.choose); window.scrollTo(0, 0); }));
 const params = new URLSearchParams(location.search);
-if (T[params.get("lang")]) show(params.get("lang"));
-else {
-  document.getElementById("toolbar").hidden = true;
-  document.getElementById("sheet").hidden = true;
-  document.getElementById("chooser").hidden = false;
-  document.title = "Fragebogen · Questionnaire · Questionario · Questionnaire";
-}
-// Opened from the pharmacist's page with ?print=1: open the print dialog once, after the fonts.
-if (params.get("print") === "1") {
-  window.addEventListener("load", () => document.fonts.ready.then(() => setTimeout(() => window.print(), 200)));
-}
+render(T[params.get("lang")] ? params.get("lang") : "de");
 </script>
 </body>
 </html>

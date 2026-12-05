@@ -233,7 +233,7 @@ Unknown facts other than the one tested stay unknown during the probe, so a ques
 
 ## 6. Pharmacist and patient screens
 
-1. **Visit**: first form (10 questions) with the booklet upload box (QR code + drop zone) on the same screen. The birth date is a text field with a DD.MM.YYYY mask and a calendar popover; it commits on blur, Enter or 8 digits and updates only the age line, so slow typing never resets it. Radios and checkboxes respond on their whole row. Settings: interface language, pharmacy canton, reference date (demo override), and the handout's sender (pharmacy name, address, phone, website; advisor name and role; memory only).
+1. **Visit**: first form (10 questions, requirements 1.3) in this order: the booklet upload box (QR code + drop zone) first, then date of birth, canton, requested vaccines and the health questions. The paper questionnaire is a header link next to Settings that opens it in a new tab in the page language (it prints only from its own Print button; the Print button and the tab title stay in the page language when the sheet is switched to the patient's), since sheets are printed in batches rather than at every visit; the QR poster page and its `/api/intake-qr` endpoint are removed, and reading a filled sheet is no longer linked from the app (Giulio, 05.12.2026). Date of birth, canton and the health-question heading carry no hint text, and the page has no footer (Giulio, 05.12.2026). The birth date is a text field with a DD.MM.YYYY mask and a calendar popover; it commits on blur, Enter or 8 digits and updates only the age line, so slow typing never resets it. Radios and checkboxes respond on their whole row. Settings: interface language, pharmacy canton, reference date (demo override), and the handout's sender (pharmacy name, address, phone, website; advisor name and role; memory only).
 2. **Booklet review**: only when photos were added (§5 step 4).
 3. **Follow-ups**: one screen, live, as **one compact table**. The question stem is shown once; each fact is a row with a short label, inline yes / no / don't know radios, the vaccines it affects and the official list. The full question stays as the row's accessible description. Entry date questions use the same row layout.
 4. **Results**: one row per vaccine with two separate columns: **Due?** (status and next dose, or "not yet, from <date>") and **Here today?** (the verdict), so a due dose with an open verdict no longer reads as a contradiction. Then vaccine and why. A `dont-know` verdict reads "Open: <deciding fact or entry>" (§4). Expanding a row shows what to clarify first (if open), sources (exact quote, document, page, version, date), warnings and "Show calculation" (dT, TBE, then shingles and COVID-19).
@@ -259,7 +259,7 @@ How they map to our screens:
 | "Doctor needed" | NHS non-urgent care card pattern ("Speak to a doctor if:" + reasons), Swiss styling. No diagnosis wording. |
 | Warnings (old cantonal source, uncertain entry, conflicting sources) | NHS warning callout: short heading prefixed with hidden "Important:", at most 2 per page; more warnings go into the row's expanded details. |
 | Sources and Show calculation | Swiss accordion inside the row. |
-| Language switch (DE/FR/EN/IT) | In the Swiss header; the patient explainer keeps its own switch. |
+| Language switch (DE/FR/EN/IT) | In Settings (Giulio, 05.12.2026); the patient explainer keeps its own switch. |
 
 Content follows the NHS manual: plain language, sentence case, short sentences, no italics or underlining except links, bold only for the key word, link text without the final full stop. The same rules apply to the French and German message catalogs.
 
@@ -362,6 +362,7 @@ Four workstreams can start at once: **K** knowledge coding (the biggest manual j
 - dT, last dose given before age 16 (B5: at 11): the design proposes the next booster at age 25 (D01 p.14). Confirm.
 - Patient-reported and transcribed doses (B3 "lt. Pat.", B2 "recopié"): do they count toward basic immunisation? Until answered they don't; they are shown, and the basic-immunisation question is asked (D01 p.21: undocumented earlier doses → antibody check or treat as unvaccinated).
 - "Follow-up doses only" cantons (GR, VD): is every later dose, boosters included, a follow-up dose, so that only a person's first dose of the vaccine needs a doctor? The design assumes yes.
+- Booklet asked first (§6 step 1): reading still waits for the date of birth, now asked below the booklet ("Reading starts once the date of birth is entered"). Decide whether to read without the date of birth and resolve two-digit years later (design-review.md, filter century candidates in `/api/evaluate`), or keep the wait.
 - The full list of decisions still open is in design-review.md §7.
 - Cantons whose condition is "healthy persons" or "without particular risk" (BE, FR, GL, GR, LU, NE…): may the pharmacy vaccinate a person whose recommendation comes from a chronic disease? Until answered, the engine adds a warning.
 - OKP for a combination product given partly for a non-covered reason (e.g. dTpa where the pertussis part protects an infant): return "unknown, check D02 §4.1–4.2" until clarified.
