@@ -1,8 +1,8 @@
 # Shared project memory
 
-Committed project memories for Claude, shared by the team. One fact per file; one line per file here. Personal memories (machine setup, own preferences) stay in each person's local Claude memory. See [shared-memory-in-repo.md](shared-memory-in-repo.md).
+Committed project memories for coding agents (Claude Code, Codex), shared by the team; rules in AGENTS.md. One fact per file; one line per file here. Personal memories (machine setup, own preferences) stay in each person's local agent memory. See [shared-memory-in-repo.md](shared-memory-in-repo.md).
 
-- [Shared memory in repo](shared-memory-in-repo.md) — project memories live here in docs/memory/; personal ones stay local
+- [Shared memory in repo](shared-memory-in-repo.md) — project memories live here in docs/memory/; personal ones stay local; shared rules in AGENTS.md
 - [Legal regime 2027](legal-regime-2027.md) — app always applies 2027 rules; reference date is separate
 - [System design](system-design-proposal.md) — FastAPI backend (stateless except in-memory phone upload sessions, 1 worker), rules engine, quoted YAML bundle, LLM only reads booklets, plain-JS frontend
 - [Design review](design-review.md) — design.md reviewed 2026-12-05; F1–F6 applied to design.md, 7 decisions still open
