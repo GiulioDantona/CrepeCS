@@ -64,3 +64,31 @@ def test_no_brand_names_in_results(kb):
 GENERIC = {"influenza", "grippe", "covid", "tetanus", "zoster", "pneumokokken", "pneumocoques", "pneumococcal",
            "hepatitis", "tollwut", "typhus", "gelbfieber", "varizellen", "starrkrampf", "tetanol", "zecken",
            "zeckenimpfung", "tétanos", "fsme", "gürtelrose", "zona", "rage", "cholera"}
+
+
+def test_explainer_four_sourced_rows(kb):
+    """Only due, recommended vaccines; four rows each, every row with a source; DE and FR alike."""
+    from navigator.render.explainer import CITES, ROWS, SHOWN_VERDICTS
+
+    for vid, rows in CITES.items():
+        assert set(rows) == set(ROWS)
+        for ids in rows.values():
+            assert ids and all(c in kb.citations for c in ids), (vid, ids)
+    total = 0
+    for cid in DEMO_IDS:
+        ev = run_demo(kb, cid)
+        shown = {r.vaccine for r in ev.results if r.verdict in SHOWN_VERDICTS and r.status not in ("up-to-date", "not-recommended")}
+        per_lang = {}
+        for lang in ("de", "fr", "en", "it"):
+            ex = explainer(ev, Renderer(kb, lang))
+            assert {i["vaccine"] for i in ex["items"]} == shown
+            for item in ex["items"]:
+                assert [r["key"] for r in item["rows"]] == list(ROWS)
+                for row in item["rows"]:
+                    assert row["text"] and row["sources"] and row["source_line"]
+                    assert not row["text"].startswith("explainer."), row["text"]
+                    assert row["text"].count(". ") <= 2, row["text"]   # 1 to 2 sentences (plus the case date)
+            per_lang[lang] = [(i["vaccine"], len(i["rows"])) for i in ex["items"]]
+            total += len(ex["items"])
+        assert per_lang["de"] == per_lang["fr"]
+    assert total > 0

@@ -196,11 +196,17 @@ a:hover { color: var(--primary-700); }
 .explainer__page { max-width: 760px; }
 .ex-list { padding-left: 20px; }
 .ex-list li { margin-bottom: 8px; }
+.ex-rows { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+.ex-rows dt { font-weight: 700; }
+.ex-rows dd { margin: 0; }
+.ex-rows dd p { margin: 0 0 2px; }
+.ex-rows dd .small { margin-bottom: 8px; }
 .footer { border-top: 1px solid var(--border); margin-top: 48px; padding: 16px 0; font-size: .85rem; }
 
 @media (max-width: 640px) {
   .summary-list__row { grid-template-columns: 1fr; }
   .booklet-box { grid-template-columns: 1fr; }
+  .ex-rows { grid-template-columns: 1fr; }
   .h1 { font-size: 1.6rem; }
 }
 

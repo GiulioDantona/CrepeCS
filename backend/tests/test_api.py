@@ -22,7 +22,7 @@ def test_demo_evaluate_explainer():
     zoster = next(r for r in ev["results"] if r["vaccine"] == "zoster")
     assert zoster["text"]["next_dose"] == "Ab 15.12.2026"
     ex = client.post("/api/explainer", json={"case": case, "lang": "it"}).json()
-    assert ex["lang"] == "it" and ex["groups"]
+    assert ex["lang"] == "it" and "items" in ex and ex["reminders"]
 
 
 def test_read_booklet_without_key(monkeypatch):

@@ -1086,28 +1086,36 @@ async function openExplainer(lang) {
   catch (e) { panel.replaceChildren(h("p", { class: "callout callout--error" }, e.message)); return; }
   const langSel = h("select", { id: "ex-lang", class: "select select--small", onchange: (e) => openExplainer(e.target.value) },
     ["de", "fr", "en", "it"].map((l) => h("option", { value: l, selected: l === S.explainerLang }, l.toUpperCase())));
-  const allIcs = ex.groups.flatMap((g) => g.items).filter((i) => i.ics);
+  const allIcs = ex.reminders.filter((i) => i.ics);
   panel.replaceChildren(h("div", { class: "explainer__inner container" },
     h("div", { class: "explainer__tools no-print" },
       h("label", { for: "ex-lang" }, t("ui.patient_language")), " ", langSel,
-      h("button", { type: "button", class: "btn btn--primary", onclick: () => window.print() }, t("ui.print")),
+      h("button", { type: "button", class: "btn btn--primary", onclick: () => printExplainer() }, t("ui.print")),
       allIcs.length ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => downloadIcs(allIcs) }, t("ui.ics_all")) : null,
       h("button", { type: "button", class: "btn btn--link", onclick: closeExplainer }, t("ui.close"))),
     h("article", { class: "explainer__page", lang: ex.lang },
       h("h2", { class: "h1", id: "explainer-title" }, ex.title),
       h("p", { class: "lead" }, ex.intro),
       ex.under_16 ? h("p", { class: "callout callout--warning" }, ex.under_16) : null,
-      ex.groups.map((g) => h("section", { class: `ex-group ex-group--${g.key}` }, h("h3", { class: "h3" }, g.title),
-        h("ul", { class: "ex-list" }, g.items.map((i) => h("li", {},
-          h("p", {}, h("strong", {}, i.name), " – ", i.text),
-          i.why ? h("p", { class: "small" }, i.why) : null,
-          i.insurance ? h("p", { class: "small muted" }, i.insurance) : null,
-          i.ics ? h("button", { type: "button", class: "btn btn--link no-print", onclick: () => downloadIcs([i]) }, t("ui.ics_one")) : null))))),
-      h("p", { class: "small" }, ex.insurance_note),
+      ex.none ? h("p", {}, ex.none) : null,
+      // Four rows per recommended vaccine, each with its source line.
+      ex.items.map((i) => h("section", { class: "ex-group" }, h("h3", { class: "h3" }, i.name),
+        h("dl", { class: "ex-rows" }, i.rows.flatMap((row) => [
+          h("dt", {}, row.label),
+          h("dd", {}, h("p", {}, row.text), h("p", { class: "small muted" }, row.source_line))])))),
+      allIcs.length ? h("section", { class: "ex-group" }, h("h3", { class: "h3" }, t("explainer.reminders")),
+        h("ul", { class: "ex-list" }, allIcs.map((i) => h("li", {}, `${i.name}: ${i.date} `,
+          h("button", { type: "button", class: "btn btn--link no-print", onclick: () => downloadIcs([i]) }, t("ui.ics_one")))))) : null,
       h("p", { class: "small" }, ex.disclaimer),
       h("p", { class: "small muted" }, ex.footer))));
   document.body.classList.add("has-explainer");
   panel.scrollIntoView({ behavior: "smooth" });
+}
+
+// The print button opens the A4 handout (section "handout" below); until that exists, print the page.
+function printExplainer() {
+  if (typeof openHandout === "function") openHandout();
+  else window.print();
 }
 
 function closeExplainer() {

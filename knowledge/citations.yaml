@@ -550,3 +550,81 @@
   page: 26
   section: "3.1 g) Pertussis"
   quote: "1 Dosis einer Pertussisimpfung (dTpa) wird schwangeren Frauen in jeder Schwangerschaft ab dem 2. Trimenon (13. SSW) empfohlen"
+
+# ---------------- Patient explainer and handout (benefit, risks, worth) ----------------
+- id: D01-p43-safe
+  doc: D01
+  page: 43
+  section: "d) Unerwünschte Impferscheinungen (UIE)"
+  quote: "Alle empfohlenen Impfungen sind sicher und wirksam."
+- id: D01-p43-local-reactions
+  doc: D01
+  page: 43
+  section: "d) Unerwünschte Impferscheinungen (UIE)"
+  quote: "Entzündliche Lokalreaktionen werden jedoch häufig beobachtet."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p43-severe-rare
+  doc: D01
+  page: 43
+  section: "d) Unerwünschte Impferscheinungen (UIE)"
+  quote: "Schwere Komplikationen sind dagegen äusserst selten."
+- id: D01-p43-benefit-outweighs
+  doc: D01
+  page: 43
+  section: "d) Unerwünschte Impferscheinungen (UIE)"
+  quote: "Der Nutzen verhinderter Krankheiten und deren Komplikationen übertrifft die mit den Impfungen verbundenen Risiken in jedem Fall um ein Vielfaches."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p11-pertussis-goal
+  doc: D01
+  page: 11
+  section: "1.1 c) Pertussis (Basisimpfung)"
+  quote: "Impfziel ist die Verhinderung von schweren Pertussis-Erkrankungen in der Altersgruppe, welche ein erhöhtes Risiko für Komplikationen aufweist (Säuglinge, vor allem in den ersten sechs Lebensmonaten)"
+- id: D01-p15-zoster-why
+  doc: D01
+  page: 15
+  section: "1.5 b) Herpes Zoster"
+  quote: "da in dieser Altersgruppe die Häufigkeit und der Schweregrad von Herpes-Zoster-Erkrankungen sowie deren Komplikationen erhöht ist"
+- id: D01-p15-flu-severe
+  doc: D01
+  page: 15
+  section: "1.5 c) Influenza, saisonal"
+  quote: "Personen im Alter ≥ 65 Jahre haben ein erhöhtes Risiko für einen schweren Verlauf."
+- id: D01-p15-pneumo-goal
+  doc: D01
+  page: 15
+  section: "1.5 d) Pneumokokken"
+  quote: "Impfziel der altersabhängigen ergänzenden Impfung ist der individuelle Schutz vor IPE und vor ambulant erworbenen Pneumokokken-Pneumonien."
+- id: D01-p15-pneumo-age
+  doc: D01
+  page: 15
+  section: "1.5 d) Pneumokokken"
+  quote: "Personen im Alter von ≥ 65 Jahren sind im Vergleich zu allen anderen Altersgruppen am stärksten von Pneumokokken-Erkrankungen betroffen"
+- id: D01-p16-covid-goal
+  doc: D01
+  page: 16
+  section: "1.5 e) SARS-CoV-2 (Covid-19)"
+  quote: "Impfziel ist der individuelle Schutz von Personen im Alter ≥ 65 Jahre vor einem altersbedingt erhöhtem Risiko für einen schweren Verlauf einer SARS-CoV2-Infektion."
+  verified: manual
+  checked_by: "implementation team, 05.12.2026 (two-column text, columns interleave in the extraction)"
+- id: D01-p22-tbe-disease
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME"
+  quote: "FSME (Frühsommer-Meningoenzephalitis): Impfung für Personen mit einem erhöhten Expositionsrisiko"
+- id: D01-p22-tbe-ticks
+  doc: D01
+  page: 22
+  section: "3.1 a) FSME"
+  quote: "Wenn ein hohes Risiko einer Zeckenexposition besteht"
+- id: D05-p1-rsv-burden
+  doc: D05
+  page: 1
+  section: "Einführung"
+  quote: "RSV verursacht in jedem Winter zwischen November und März eine hohe Anzahl an Erkrankungen, Hospitalisationen und teils auch Todesfällen."
+- id: D05-p1-rsv-affected
+  doc: D05
+  page: 1
+  section: "Einführung"
+  quote: "Besonders betroffen sind Säuglinge, ältere Menschen, und Personen mit schweren Grunderkrankungen."

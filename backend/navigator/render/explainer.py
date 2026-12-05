@@ -1,64 +1,119 @@
-"""Patient explainer (Part A): short, neutral text in the patient's language, from templates.
+"""Patient explainer (Part A): what each recommended vaccine does, in plain language.
 
-No model writes this text and no brand names appear: only generic vaccine names.
+Only vaccines that are due and recommended are shown (verdict give-here, postpone or
+doctor). Each gets exactly four rows: benefit, risks, whether it is worth it (as the
+official recommendation states it), and how it works with the case's dates. The texts
+are fixed catalog entries (explainer.v.<vaccine>.<row>, DE/FR/EN/IT) and each row
+cites its sources below. No model writes this text and no brand names appear.
+Practical matters (where, cost, what to bring) are left to the pharmacist and the handout.
 """
 from __future__ import annotations
 
 from ..engine.models import Evaluation, VaccineResult
 from .text import Renderer, fmt_date
 
-# Verdicts shown to the patient, in this order; pending and "I don't know" are
-# resolved at the counter before the explainer is printed, so they read "to be clarified".
-ORDER = ["give-here", "doctor", "postpone", "pending", "dont-know", "not-yet", "nothing-due"]
+SHOWN_VERDICTS = ("give-here", "postpone", "doctor")
+NOT_DUE = ("up-to-date", "not-recommended")
+ROWS = ("benefit", "risks", "worth", "process")
+
+# Sources per vaccine and row (ids in knowledge/citations.yaml). Every sentence of the
+# catalog text must be backed by one of these; a test checks that each id exists.
+RISKS = ["D01-p43-local-reactions", "D01-p43-severe-rare"]
+WORTH = "D01-p43-benefit-outweighs"
+CITES: dict[str, dict[str, list[str]]] = {
+    "influenza": {"benefit": ["D01-p15-flu-severe", "D01-p25-flu-chronic"], "risks": RISKS,
+                  "worth": ["D01-p15-flu-65", "D02-p7-flu-risk", WORTH],
+                  "process": ["D02-p6-flu-65", "D01-p15-flu-timing"]},
+    "covid19": {"benefit": ["D01-p16-covid-goal", "D01-p29-covid-risk"], "risks": RISKS,
+                "worth": ["D01-p16-covid-65", "D01-p29-covid-risk", WORTH],
+                "process": ["D01-p16-covid-65", "D01-p16-covid-6-months"]},
+    "tbe": {"benefit": ["D01-p22-tbe-disease", "D01-p22-tbe-ticks", "D01-p22-tbe-area"], "risks": RISKS,
+            "worth": ["D01-p22-tbe-who", WORTH],
+            "process": ["D01-p22-tbe-schedule", "D01-p22-tbe-booster"]},
+    "zoster": {"benefit": ["D01-p15-zoster-65", "D01-p15-zoster-why"], "risks": RISKS,
+               "worth": ["D01-p15-zoster-65", "D01-p24-zoster-50", WORTH],
+               "process": ["D01-p15-zoster-schedule", "D02-p19-zoster-65"]},
+    "dtp": {"benefit": ["D01-p11-pertussis-goal", "D01-p26-pertussis-contacts"], "risks": RISKS,
+            "worth": ["D01-p14-dtpa-25", "D01-p14-dt-45-65", "D01-p15-dt-from-65", WORTH],
+            "process": ["D01-p14-dt-intervals", "D01-p15-dt-from-65"]},
+    "pneumo": {"benefit": ["D01-p15-pneumo-goal", "D01-p15-pneumo-age"], "risks": RISKS,
+               "worth": ["D01-p15-pneumo-65", "D01-p26-pneumo-risk", WORTH],
+               "process": ["D01-p15-pneumo-65"]},
+    "mening": {"benefit": ["D01-p25-mening-risk", "D01-p25-mening-exposure"], "risks": RISKS,
+               "worth": ["D01-p14-mening-teen", "D01-p25-mening-risk", WORTH],
+               "process": ["D01-p14-menb-teen-schedule", "D01-p26-mening-booster"]},
+    "rsv": {"benefit": ["D05-p1-rsv-burden", "D05-p1-rsv-affected"], "risks": RISKS,
+            "worth": ["D05-p6-rsv-75", "D05-p6-rsv-65-74", WORTH],
+            "process": ["D05-p6-rsv-single-dose", "D05-p7-rsv-timing"]},
+}
+
+ORDER = ["give-here", "postpone", "doctor"]
 
 
-def _line(rd: Renderer, r: VaccineResult) -> dict:
-    name = rd.t(f"vaccine.{r.vaccine}")
+def shown(r: VaccineResult) -> bool:
+    return r.verdict in SHOWN_VERDICTS and r.status not in NOT_DUE
+
+
+def source_line(rd: Renderer, cites: list[str]) -> tuple[str, list[dict]]:
+    """'Source: <document>, p. 15; ...' plus the full citations for the page."""
+    refs, seen = [], set()
+    for cid in cites:
+        c = rd.kb.citations.get(cid)
+        if not c:
+            continue
+        ref = f"{c.get('source') or c['doc']}, {rd.t('explainer.page')} {c.get('page')}"
+        if ref not in seen:
+            seen.add(ref)
+            refs.append(ref)
+    return rd.t("explainer.source", sources="; ".join(refs)), [rd.citation(c) for c in cites if c in rd.kb.citations]
+
+
+def when_sentence(rd: Renderer, r: VaccineResult) -> str:
     nd = r.next_dose
-    date = nd.date if nd.kind == "date" else None
-    if r.verdict == "nothing-due":
-        key = "explainer.up_to_date_next" if (r.status == "up-to-date" and date) else (
-            "explainer.up_to_date" if r.status == "up-to-date" else "explainer.not_recommended")
-    else:
-        key = f"explainer.{r.verdict}"
-    text = rd.t(key, vaccine=name, date=date, months=nd.months)
-    why = rd.t(f"explainer.why.{r.indication}") if r.indication and rd.has(f"explainer.why.{r.indication}") else ""
-    insurance = ""
-    if r.verdict in ("give-here", "doctor", "not-yet", "postpone") and r.status != "not-recommended":
-        insurance = rd.t(f"explainer.insurance.{r.insurance}")
-    ics = None
-    if date and r.verdict in ("not-yet", "nothing-due") and r.status != "not-recommended":
-        ics = {"date": date.isoformat(), "title": rd.t("explainer.ics_title", vaccine=name),
-               "description": rd.t("explainer.ics_description", vaccine=name)}
-    return {"vaccine": r.vaccine, "name": name, "verdict": r.verdict, "text": text, "why": why,
-            "insurance": insurance, "ics": ics}
+    if nd.kind == "now":
+        return rd.t("explainer.when.now")
+    if nd.kind == "date" and nd.date:
+        return rd.t("explainer.when.date", date=nd.date)
+    if nd.kind == "range" and nd.date:
+        return rd.t("explainer.when.range", date=nd.date, latest=nd.latest)
+    return ""
+
+
+def vaccine_block(rd: Renderer, r: VaccineResult) -> dict:
+    rows = []
+    for row in ROWS:
+        text = rd.t(f"explainer.v.{r.vaccine}.{row}")
+        if row == "process":
+            text = " ".join(x for x in (text, when_sentence(rd, r)) if x)
+        line, sources = source_line(rd, CITES[r.vaccine][row])
+        rows.append({"key": row, "label": rd.t(f"explainer.row.{row}"), "text": text,
+                     "source_line": line, "sources": sources})
+    return {"vaccine": r.vaccine, "name": rd.t(f"vaccine.{r.vaccine}"), "verdict": r.verdict, "rows": rows}
+
+
+def reminders(rd: Renderer, ev: Evaluation) -> list[dict]:
+    """Future dates for the calendar file (.ics): doses that are not due yet."""
+    out = []
+    for r in ev.results:
+        nd = r.next_dose
+        if nd.kind == "date" and nd.date and r.verdict in ("not-yet", "nothing-due") and r.status != "not-recommended":
+            name = rd.t(f"vaccine.{r.vaccine}")
+            out.append({"vaccine": r.vaccine, "name": name, "date": fmt_date(nd.date),
+                        "ics": {"date": nd.date.isoformat(), "title": rd.t("explainer.ics_title", vaccine=name),
+                                "description": rd.t("explainer.ics_description", vaccine=name)}})
+    return out
 
 
 def explainer(ev: Evaluation, rd: Renderer) -> dict:
-    results = sorted(ev.results, key=lambda r: ORDER.index(r.verdict))
-    lines = [_line(rd, r) for r in results]
-    groups = []
-    for key in ("today", "doctor", "later", "done"):
-        members = [l for l in lines if _group(l["verdict"], l) == key]
-        if members:
-            groups.append({"key": key, "title": rd.t(f"explainer.group.{key}"), "items": members})
+    items = sorted((r for r in ev.results if shown(r)), key=lambda r: ORDER.index(r.verdict))
     return {
         "lang": rd.lang,
         "title": rd.t("explainer.title"),
         "intro": rd.t("explainer.intro", date=fmt_date(ev.reference_date)),
-        "groups": groups,
+        "items": [vaccine_block(rd, r) for r in items],
+        "none": "" if items else rd.t("explainer.none"),
+        "reminders": reminders(rd, ev),
         "under_16": rd.t("explainer.under_16") if ev.under_16 else "",
-        "insurance_note": rd.t("explainer.insurance_note"),
         "disclaimer": rd.t("explainer.disclaimer"),
         "footer": rd.t("explainer.footer", date=fmt_date(ev.reference_date), version=ev.knowledge_version),
     }
-
-
-def _group(verdict: str, line: dict) -> str:
-    if verdict == "give-here":
-        return "today"
-    if verdict in ("doctor",):
-        return "doctor"
-    if verdict in ("not-yet", "postpone", "pending", "dont-know"):
-        return "later"
-    return "done"
