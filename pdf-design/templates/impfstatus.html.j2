@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>{{ document.title }}, {{ person.name }}</title>
+<style>
+/* ------------------------------------------------------------------
+   Design tokens. Change the look here, never inside the markup.
+   ------------------------------------------------------------------ */
+@font-face { font-family: "Source Sans 3"; src: url("{{ font_dir }}/SourceSans3.ttf") format("truetype"); font-weight: 200 900; font-style: normal; }
+@font-face { font-family: "Source Sans 3"; src: url("{{ font_dir }}/SourceSans3-Italic.ttf") format("truetype"); font-weight: 200 900; font-style: italic; }
+
+:root {
+  --ink: #15191d;          /* body text */
+  --ink-2: #545c64;        /* secondary text */
+  --ink-3: #8a9198;        /* labels, meta */
+  --rule: #c9ced3;         /* hairlines */
+  --rule-strong: #15191d;  /* masthead rule */
+  --fill: #f1f3f4;         /* quiet background boxes */
+  --accent: #0b4f6c;       /* the ONE accent: action and "due" */
+
+  --fs-title: 26pt;
+  --fs-lead: 14.5pt;
+  --fs-h2: 14pt;
+  --fs-body: 10.5pt;
+  --fs-small: 8.75pt;
+  --fs-micro: 7.5pt;
+
+  --label-col: 38mm;       /* left column of the Swiss grid */
+  --gap: 6mm;
+}
+
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Source Sans 3", "Frutiger", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.42;
+  color: var(--ink);
+  font-feature-settings: "tnum" 1, "lnum" 1;   /* aligned figures for dates */
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  background: #dfe2e5;
+}
+p { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+
+/* ------------------------------------------------------------------
+   Page frame: every page has masthead, body, running footer
+   ------------------------------------------------------------------ */
+.page {
+  width: 210mm; height: 297mm;
+  padding: 13mm 16mm 10mm 16mm;
+  margin: 10mm auto;
+  background: #fff;
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 24px rgba(0,0,0,.08);
+  break-after: page;
+}
+.page:last-child { break-after: auto; }
+@media print {
+  body { background: #fff; }
+  .page { margin: 0; box-shadow: none; }
+}
+
+.masthead {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding-bottom: 2.2mm; border-bottom: 0.9pt solid var(--rule-strong);
+  font-size: var(--fs-small); line-height: 1.3;
+}
+.masthead .org { font-weight: 600; font-size: 10pt; }
+.masthead .muted { color: var(--ink-2); }
+.masthead .right { text-align: right; }
+
+.page-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.runfoot {
+  display: flex; justify-content: space-between; gap: 6mm;
+  padding-top: 2mm; border-top: 0.5pt solid var(--rule);
+  font-size: var(--fs-micro); color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------
+   Swiss grid: narrow label column left, content right
+   ------------------------------------------------------------------ */
+.row { display: grid; grid-template-columns: var(--label-col) 1fr; column-gap: var(--gap); }
+.label {
+  font-size: var(--fs-small); font-weight: 600; color: var(--ink-2);
+  padding-top: .4mm; line-height: 1.3;
+}
+.section { margin-top: 7mm; }
+
+/* ------------------------------------------------------------------
+   Page 1: title, lead, legend with counts, overview list
+   ------------------------------------------------------------------ */
+.titleblock { margin-top: 9mm; }
+.titleblock h1 { font-size: var(--fs-title); line-height: 1.1; letter-spacing: -.01em; }
+.person { margin-top: 2.5mm; font-size: 11pt; color: var(--ink-2); }
+.person b { color: var(--ink); font-weight: 600; }
+
+.lead { font-size: var(--fs-lead); line-height: 1.38; max-width: 132mm; }
+.lead span + span::before { content: " "; }
+
+.legend { display: flex; gap: 7mm; margin-top: 5mm; font-size: var(--fs-small); color: var(--ink-2); }
+.legend .it { display: inline-flex; align-items: center; gap: 1.6mm; white-space: nowrap; }
+
+table.overview { width: 100%; border-collapse: collapse; }
+table.overview th {
+  text-align: left; font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: .06em;
+  padding: 0 0 1.6mm 0; border-bottom: 0.9pt solid var(--ink);
+}
+table.overview td { padding: 2.1mm 0 2.2mm 0; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
+table.overview td.st { width: 28mm; white-space: nowrap; font-size: var(--fs-small); padding-top: 2.7mm; }
+table.overview td.nx { width: 44mm; padding-left: 4mm; font-size: var(--fs-small); color: var(--ink-2); padding-top: 2.6mm; }
+table.overview tr.due td.nx { color: var(--accent); font-weight: 600; }
+.vname { font-weight: 600; }
+.vplain { color: var(--ink-3); font-weight: 400; }
+.vdetail { font-size: var(--fs-small); color: var(--ink-2); margin-top: .5mm; }
+.pref { color: var(--ink-3); font-weight: 400; }
+tr.muted .vname, tr.muted .vdetail { color: var(--ink-3); }
+
+/* status chip: glyph + word, never colour alone (prints in black and white) */
+.stat { display: inline-flex; align-items: center; gap: 1.8mm; font-weight: 600; }
+.stat.due { color: var(--accent); }
+.stat.clarify, .stat.optional { color: var(--ink); }
+.stat.current, .stat.not_recommended { color: var(--ink-2); font-weight: 400; }
+svg.g { width: 3.4mm; height: 3.4mm; flex: none; overflow: visible; }
+
+
+/* ------------------------------------------------------------------
+   Page 2+: detail blocks with question headings
+   ------------------------------------------------------------------ */
+.detail { margin-top: 7mm; }
+.detail:first-child { margin-top: 8mm; }
+.detail + .detail { padding-top: 6mm; border-top: 0.5pt solid var(--rule); }
+.detail h2 { font-size: var(--fs-h2); line-height: 1.2; }
+.detail.compact h2 { font-size: 12pt; }
+.detail .sub { color: var(--ink-2); margin-top: .6mm; font-size: 10pt; }
+.facts { display: flex; flex-wrap: wrap; margin-top: 3mm; font-size: var(--fs-small); }
+.facts span { padding: 0 3mm; border-left: 0.5pt solid var(--rule); line-height: 1.25; }
+.facts span:first-child { padding-left: 0; border-left: 0; }
+.detail.due .facts span:first-child { color: var(--accent); font-weight: 600; }
+
+dl.qa { margin: 3.5mm 0 0 0; display: grid; grid-template-columns: 30mm 1fr; column-gap: 4mm; row-gap: 2.4mm; }
+dl.qa dt { font-weight: 600; font-size: 10pt; }
+dl.qa dd { margin: 0; }
+.detail.compact dl.qa { row-gap: 1.8mm; }
+.detail.compact dl.qa dd { font-size: 10pt; }
+
+.proposal {
+  margin-top: 4mm; padding: 2.6mm 0 2.6mm 4mm;
+  border-left: 1.6pt solid var(--accent);
+}
+.proposal b { color: var(--accent); font-weight: 600; }
+
+/* timeline: evenly spaced stops, it is a sequence not a scale */
+.timeline { margin-top: 1mm; }
+.tl-track { position: relative; height: 5mm; }
+.tl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 2.5mm; border-top: 0.9pt solid var(--ink); }
+.tl-stops { display: grid; grid-template-columns: repeat({{ timeline|length }}, 1fr); position: relative; }
+.tl-stop { position: relative; padding-right: 3mm; font-size: var(--fs-small); }
+.tl-dot { position: absolute; top: -4.1mm; left: 0; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #fff; border: 0.9pt solid var(--ink); }
+.tl-stop.first .tl-dot { background: var(--accent); border-color: var(--accent); }
+.tl-when { font-weight: 600; font-size: 10pt; color: var(--ink); }
+.tl-stop.first .tl-when { color: var(--accent); }
+.tl-age { color: var(--ink-3); }
+.tl-label { color: var(--ink-2); margin-top: .6mm; line-height: 1.3; }
+.tl-note { margin-top: 3mm; font-size: var(--fs-small); color: var(--ink-2); }
+
+/* record of what was read: the audit trail the pharmacist checks */
+table.record { width: 100%; border-collapse: collapse; font-size: var(--fs-small); line-height: 1.25; }
+table.record th {
+  text-align: left; font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: .06em; padding: 0 0 1.2mm 0; border-bottom: 0.9pt solid var(--ink);
+}
+table.record td { padding: .55mm 3mm .55mm 0; border-bottom: 0.4pt solid #e3e6e9; vertical-align: top; color: var(--ink-2); }
+table.record tr.grp td { border-top: 0.6pt solid var(--rule); }
+table.record td.d { width: 24mm; white-space: nowrap; color: var(--ink); position: relative; }
+table.record td.en { color: var(--ink-3); width: 42mm; padding-right: 0; }
+table.record .pg { width: 10mm; text-align: right; padding-right: 0; }
+table.record tr.unc td { color: var(--ink); font-weight: 600; border-bottom: 0; }
+table.record tr.unc .ug { position: absolute; left: -5mm; top: 1mm; }
+table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--ink); font-size: var(--fs-small); }
+
+.closing { margin-top: auto; padding-top: 5mm; }
+.closing-grid { display: grid; grid-template-columns: 1.25fr 1fr 22mm; gap: 6mm; padding-top: 3.5mm; border-top: 0.9pt solid var(--ink); font-size: var(--fs-small); }
+.closing h3 { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: 1.6mm; }
+.closing ol { margin: 0; padding-left: 3.6mm; color: var(--ink-2); }
+.closing ol li { margin-bottom: .5mm; line-height: 1.3; }
+.sign { color: var(--ink-2); }
+.sign .line { border-bottom: 0.6pt solid var(--ink); height: 8mm; margin-bottom: 1.2mm; }
+.important { margin-top: 2.4mm; color: var(--ink-2); line-height: 1.3; }
+.qr { text-align: center; font-size: var(--fs-micro); color: var(--ink-3); }
+.qr svg { width: 22mm; height: 22mm; display: block; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+{# ---------- glyphs: shape carries the meaning, colour only supports it ---------- #}
+{% macro glyph(status) -%}
+{%- if status == 'due' -%}
+<svg class="g" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.2" fill="var(--accent)"/></svg>
+{%- elif status == 'clarify' -%}
+<svg class="g" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.7" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="2.1 1.6"/></svg>
+{%- elif status == 'optional' -%}
+<svg class="g" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.7" fill="none" stroke="var(--ink)" stroke-width="1.3"/></svg>
+{%- elif status == 'current' -%}
+<svg class="g" viewBox="0 0 12 12"><path d="M2.2 6.4 L4.9 9 L9.9 3.4" fill="none" stroke="var(--ink-2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- elif status == 'not_recommended' -%}
+<svg class="g" viewBox="0 0 12 12"><path d="M2.8 6 H9.2" stroke="var(--ink-3)" stroke-width="1.5" stroke-linecap="round"/></svg>
+{%- elif status == 'uncertain' -%}
+<svg class="g" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.2" fill="none" stroke="var(--ink)" stroke-width="1.1"/><text x="6" y="8.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="var(--ink)" font-family="Source Sans 3, Arial">?</text></svg>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro stat(status) -%}
+<span class="stat {{ status }}">{{ glyph(status) }}{{ status_labels[status] }}</span>
+{%- endmacro %}
+
+{% macro masthead(compact=false) -%}
+<header class="masthead">
+  {% if not compact %}
+  <div>
+    <div class="org">{{ pharmacy.name }}</div>
+    <div class="muted">{{ pharmacy.address }} · {{ pharmacy.phone }}</div>
+  </div>
+  <div class="right">
+    <div class="org">{{ document.doc_type }}</div>
+    <div class="muted">Stand {{ document.date_display }}</div>
+  </div>
+  {% else %}
+  <div><span class="org">{{ person.name }}</span> <span class="muted">· geboren {{ person.birthdate }}</span></div>
+  <div class="right muted">{{ document.doc_type }}, Stand {{ document.date_display }}</div>
+  {% endif %}
+</header>
+{%- endmacro %}
+
+{% macro runfoot(n) -%}
+<footer class="runfoot">
+  <span>{{ pharmacy.name }} · {{ pharmacy.web }}</span>
+  <span>{{ document.prototype_note }}</span>
+  <span>Seite {{ n }} von {{ page_count }}</span>
+</footer>
+{%- endmacro %}
+
+{# ======================= PAGE 1: overview ======================= #}
+<section class="page">
+  {{ masthead() }}
+  <div class="page-body">
+
+    <div class="row titleblock">
+      <div></div>
+      <div>
+        <h1>{{ document.title }}</h1>
+        <p class="person"><b>{{ person.name }}</b> · geboren {{ person.birthdate }} · {{ person.age }} Jahre · Kanton {{ person.canton }}</p>
+      </div>
+    </div>
+
+    <div class="row section">
+      <div class="label">Das Wichtigste</div>
+      <div>
+        <p class="lead">{% for s in summary_sentences %}<span>{{ s }}</span>{% endfor %}</p>
+        <div class="legend">
+          {% for s in legend_order %}{% if counts[s] %}
+          <span class="it">{{ glyph(s) }}<span>{{ status_labels[s] }}</span></span>
+          {% endif %}{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row section">
+      <div class="label">Alle Impfungen<br><span style="font-weight:400;color:var(--ink-3)">nach Dringlichkeit</span></div>
+      <div>
+        <table class="overview">
+          <thead><tr><th>Status</th><th>Impfung</th><th style="padding-left:4mm">Nächster Schritt</th></tr></thead>
+          <tbody>
+          {% for it in items %}
+            <tr class="{{ it.status }}{% if it.status == 'not_recommended' %} muted{% endif %}">
+              <td class="st">{{ stat(it.status) }}</td>
+              <td>
+                <div class="vname">{{ it.name }}{% if it.name_plain %} <span class="vplain">({{ it.name_plain }})</span>{% endif %}</div>
+                <div class="vdetail">{{ it.detail }}</div>
+              </td>
+              <td class="nx">{{ it.next_step }}{% if it.detail_id and detail_page_of.get(it.detail_id) %}<br><span class="pref">Mehr auf Seite {{ detail_page_of[it.detail_id] }}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  {{ runfoot(1) }}
+</section>
+
+{# ======================= PAGE 2+: details ======================= #}
+{% for chunk in detail_pages %}
+<section class="page">
+  {{ masthead(compact=true) }}
+  <div class="page-body">
+
+    {% for d in chunk %}
+    <article class="detail {{ d.status }} {{ d.size }}">
+      <div class="row">
+        <div class="label">{{ stat(d.status) }}</div>
+        <div>
+          <h2>{{ d.title }}</h2>
+          <p class="sub">{{ d.subtitle }}</p>
+          <div class="facts">{% for f in d.facts %}<span>{{ f }}</span>{% endfor %}</div>
+          <dl class="qa">
+            {% for x in d.qa %}<dt>{{ x.q }}</dt><dd>{{ x.a }}</dd>{% endfor %}
+          </dl>
+          {% if d.proposal %}<p class="proposal"><b>Unser Vorschlag:</b> {{ d.proposal }}</p>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+
+    {% if loop.last %}
+    <div class="row section">
+      <div class="label">Was als Nächstes kommt</div>
+      <div class="timeline">
+        <div class="tl-track"></div>
+        <div class="tl-stops">
+          {% for t in timeline %}
+          <div class="tl-stop{% if loop.first %} first{% endif %}">
+            <span class="tl-dot"></span>
+            <div class="tl-when">{{ t.when }} <span class="tl-age">· {{ t.age }}</span></div>
+            <div class="tl-label">{{ t.label }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if timeline_note %}<p class="tl-note">{{ timeline_note }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if record %}
+    <div class="row section">
+      <div class="label">Was wir in Ihrem Impfausweis gelesen haben</div>
+      <div>
+        <table class="record">
+          <thead><tr><th class="d">Datum</th><th>Schutz gegen</th><th>Eintrag im Ausweis</th></tr></thead>
+          <tbody>
+          {% for r in record %}
+            <tr class="{% if r.uncertain %}unc{% endif %}">
+              <td class="d">{% if r.uncertain %}<span class="ug">{{ glyph('uncertain') }}</span>{% endif %}{{ r.date }}</td>
+              <td>{{ r.disease }}</td>
+              <td class="en">{{ r.entry }}</td>
+            </tr>
+            {% if r.note %}<tr class="unc-note"><td></td><td colspan="2">{{ r.note }}</td></tr>{% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="closing">
+      <div class="closing-grid">
+        <div>
+          <h3>Grundlagen</h3>
+          <ol>{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ol>
+        </div>
+        <div>
+          <h3>Beraten durch</h3>
+          <div class="sign"><div class="line"></div>{{ advisor.name }}, {{ advisor.role }} · {{ document.date_short }}</div>
+          <p class="important">Diese Übersicht unterstützt die Beratung und ersetzt keine ärztliche Abklärung. Bringen Sie Ihren Impfausweis zur nächsten Impfung mit.</p>
+        </div>
+        <div class="qr">{{ qr_svg|safe }}Digitale Version</div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+  {{ runfoot(loop.index + 1) }}
+</section>
+{% endfor %}
+
+</body>
+</html>
