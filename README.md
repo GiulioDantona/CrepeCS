@@ -36,10 +36,16 @@ says "Datum eintragen" with what was read, and the pharmacist checks the booklet
 
 ### Run it with uv (macOS)
 
-From the project folder. Run the install again after a pull that changes `backend/pyproject.toml`.
+From the project folder. Create `.venv` once (skip this if it exists; to replace a broken one,
+close any Finder window showing it and `rm -rf .venv` first):
 
 ```bash
 uv venv --python 3.11
+```
+
+Install, and again after a pull that changes `backend/pyproject.toml`, then start the site:
+
+```bash
 uv pip install -e "./backend[dev]"
 uv run --no-project uvicorn navigator.api:app --app-dir backend --port 8000 --no-access-log
 ```
