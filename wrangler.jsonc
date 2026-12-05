@@ -1,0 +1,23 @@
+// Cloudflare Containers: a small Worker forwards every request to ONE container instance,
+// so the in-memory phone upload sessions are shared by all requests. Needs Workers Paid.
+//   npm install
+//   npx wrangler secret put ANTHROPIC_API_KEY
+//   npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vaccine-navigator",
+  "main": "deploy/cloudflare/worker.js",
+  "compatibility_date": "2026-11-01",
+  "containers": [
+    {
+      "class_name": "Navigator",
+      "image": "./Dockerfile",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "NAVIGATOR", "class_name": "Navigator" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Navigator"] }],
+  "observability": { "enabled": true }
+}

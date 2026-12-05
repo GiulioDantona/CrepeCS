@@ -6,3 +6,5 @@ __pycache__/
 .claude/worktrees/
 .claude/settings.local.json
 .env
+node_modules/
+pdf-design/out/

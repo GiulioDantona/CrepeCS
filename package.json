@@ -1,0 +1,15 @@
+{
+  "name": "vaccine-navigator-deploy",
+  "private": true,
+  "description": "Cloudflare Containers deployment of the Python app (the app itself needs no Node).",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@cloudflare/containers": ">=0.0.25"
+  },
+  "devDependencies": {
+    "wrangler": ">=4"
+  }
+}
