@@ -157,6 +157,9 @@ a:hover { color: var(--primary-700); }
 .flag-text { margin: 4px 0 0; color: var(--warn); }
 .as-read { font-family: "Noto Sans Mono", Consolas, monospace; }
 .edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
+.edit-grid > * { min-width: 0; }
+.edit-grid .select { width: 100%; max-width: 100%; }
+.edit-grid input[type="number"] { width: 6em; }
 
 /* results */
 .table-wrap { overflow-x: auto; }

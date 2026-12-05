@@ -1,7 +1,9 @@
 """Booklet reader: one page photo -> verbatim rows (vision model, structured output).
 
 The model only transcribes. It never decides a status, a date it cannot read, or a
-vaccine it cannot see: the normaliser and the engine do that. Without credentials the
+vaccine it cannot see: the normaliser and the engine do that. A date or dose number it is
+not highly sure of is marked uncertain and left empty for the pharmacist to enter by hand.
+Credentials: ANTHROPIC_API_KEY (environment or a .env file, see envfile.py). Without them the
 reader is unavailable and the page falls back to manual entry or the B1-B5 demo data.
 """
 from __future__ import annotations
@@ -24,11 +26,18 @@ Return one entry per written or stickered row, exactly as written. Rules:
 - section: the printed header of the table the row belongs to, as printed.
 - date_text: the date exactly as written, keeping the separators ("3.4/5", "19/1.16", "1977", "?.06.2013").
   Never complete a missing day, month or year.
-- date_candidates: only when digits can honestly be read in more than one way, list each reading as \
-dd.mm.yyyy. Otherwise leave it empty.
+- date_certain: true only if you are highly confident (95 % or more) of every digit of the date as \
+written. If any digit is faded, smudged, overwritten, cut off or could be another digit, set it to false. \
+Never guess, and never correct a reading to fit the other rows, the sticker or the birth year: when \
+date_certain is false, the pharmacist checks the booklet and enters the date by hand.
+- date_candidates: only when date_certain is false and the digits can honestly be read in more than one \
+way, list each reading as dd.mm.yyyy (shown to the pharmacist as a hint, never used as the date). \
+Otherwise leave it empty.
 - product_text: the product or vaccine name exactly as written or printed on the sticker.
 - lot and sticker_expiry: as printed on a sticker, else null.
 - dose_text: dose markings such as "1/2", "1re dose", "Booster", "2x".
+- dose_certain: true if the dose marking is read with high confidence (95 % or more) or there is none; \
+false if its number could be another number. Never guess.
 - annotations: any other note on the row, verbatim (for example "lt. Pat.", "recopié", "(Reise)", "Auffrischung").
 - source: sticker, handwriting or printed.
 - legibility: clear, unsure (faded, smudged or ambiguous) or illegible.
@@ -45,17 +54,19 @@ SCHEMA = {
                 "properties": {
                     "section": {"type": "string"},
                     "date_text": {"type": "string"},
+                    "date_certain": {"type": "boolean"},
                     "date_candidates": {"type": "array", "items": {"type": "string"}},
                     "product_text": {"type": "string"},
                     "lot": {"type": ["string", "null"]},
                     "sticker_expiry": {"type": ["string", "null"]},
                     "dose_text": {"type": ["string", "null"]},
+                    "dose_certain": {"type": "boolean"},
                     "annotations": {"type": ["string", "null"]},
                     "source": {"type": "string", "enum": ["sticker", "handwriting", "printed"]},
                     "legibility": {"type": "string", "enum": ["clear", "unsure", "illegible"]},
                 },
-                "required": ["section", "date_text", "date_candidates", "product_text", "lot", "sticker_expiry",
-                             "dose_text", "annotations", "source", "legibility"],
+                "required": ["section", "date_text", "date_certain", "date_candidates", "product_text", "lot",
+                             "sticker_expiry", "dose_text", "dose_certain", "annotations", "source", "legibility"],
                 "additionalProperties": False,
             },
         }
@@ -80,13 +91,15 @@ def read_page(image: bytes, media_type: str = "image/jpeg") -> RawPage:
     except ImportError as e:  # pragma: no cover
         raise ReaderUnavailable("anthropic SDK not installed") from e
     try:
-        client = anthropic.Anthropic(timeout=60.0, max_retries=1)
+        # The SDK reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
+        client = anthropic.Anthropic(timeout=180.0, max_retries=1)
         response = client.beta.messages.create(
             model=MODEL,
             max_tokens=16000,
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            # High effort: reading every digit right matters more than speed here.
+            output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
             messages=[{
                 "role": "user",
                 "content": [

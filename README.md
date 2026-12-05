@@ -24,9 +24,15 @@ python -m venv .venv
 Open http://localhost:8000 and choose "Use a demo booklet" to try B1–B5 without a camera.
 Set the reference date in Settings to 05.12.2026 to match the golden tests.
 
-Reading real booklet photos uses Claude (`claude-opus-5-5`). Sign in with `ant auth login` or set
-`ANTHROPIC_API_KEY` before starting the server; without credentials the page offers manual entry
-and the demo booklets.
+Reading real booklet photos uses Claude Opus (`claude-opus-5-5`, high effort). Put your API key in a
+`.env` file in the project folder (copy `.env.example`; `.env` is git-ignored), or set
+`ANTHROPIC_API_KEY` in the environment, then restart the server. The server log says
+"booklet reader: Claude configured" when the key was found. A `.env` in the main checkout also
+serves its git worktrees. Without credentials the page offers manual entry and the demo booklets.
+
+Accuracy rule: Claude marks every date and dose number it is not highly sure of (about 95 %).
+Such a value is never guessed or filled from "possible readings": it stays empty, the review list
+says "Datum eintragen" with what was read, and the pharmacist checks the booklet and enters it.
 
 ## Phone upload and deployment
 

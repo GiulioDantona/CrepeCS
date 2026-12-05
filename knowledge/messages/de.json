@@ -603,5 +603,14 @@
  "ui.pharmacy_phone": "Telefon",
  "ui.pharmacy_web": "Webseite",
  "ui.advisor_name": "Beratende Person",
- "ui.advisor_role": "Funktion"
+ "ui.advisor_role": "Funktion",
+
+ "flag.date-check-manually": "Datum nicht sicher lesbar: bitte im Ausweis prüfen und von Hand eintragen",
+ "flag.dose-check-manually": "Dosisnummer nicht sicher lesbar: bitte im Ausweis prüfen und von Hand eintragen",
+ "ui.review_manual": "Nicht sicher gelesen, deshalb leer gelassen: {n}. Bitte im Ausweis prüfen und von Hand eintragen.",
+ "ui.date_enter": "Datum eintragen",
+ "ui.enter": "Eintragen",
+ "ui.read_unsure": "Unsicher gelesen: {text}",
+ "ui.edit_dose_no": "Dosisnummer",
+ "ui.edit_dose_no_hint": "Nur wenn im Ausweis eingetragen."
 }

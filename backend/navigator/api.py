@@ -22,6 +22,7 @@ from .booklet.normalise import UNCERTAIN_FLAGS, normalise_page
 from .booklet.reader import ReaderUnavailable, read_page, reader_configured
 from .engine.models import FIRST_FORM_FACTS, VACCINES, Case
 from .engine.pipeline import evaluate
+from .envfile import load_env_file
 from .knowledge.loader import load_bundle
 from .render import pdfdesign
 from .render.explainer import explainer
@@ -38,6 +39,11 @@ MAX_IMAGE = 15 * 1024 * 1024
 
 log = logging.getLogger("navigator")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+
+# ANTHROPIC_API_KEY for the booklet reader may come from a git-ignored .env file (see README).
+ENV_FILE = load_env_file(ROOT)
+log.info("booklet reader: %s%s", "Claude configured" if reader_configured() else "no credentials, manual entry only",
+         f" (.env: {ENV_FILE})" if ENV_FILE else "")
 
 app = FastAPI(title="Vaccine Navigator", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(upload_router)

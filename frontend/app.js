@@ -772,7 +772,10 @@ function renderReview() {
       h("img", { src: p.url, alt: t("ui.page_image", { name: p.name }), class: "pages__img" }),
       h("span", { class: "muted" }, p.name, p.status !== "done" ? ` – ${t(`ui.page_${p.status}`)}` : "")))));
   }
-  const uncertain = S.doses.filter(isUncertain).length;
+  // Values the reader was not highly sure of are left empty: the pharmacist enters them by hand.
+  const manual = S.doses.filter(needsEntry).length;
+  if (manual) wrap.append(h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), t("ui.review_manual", { n: manual })));
+  const uncertain = S.doses.filter((d) => isUncertain(d) && !needsEntry(d)).length;
   if (uncertain) wrap.append(h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), t("ui.review_uncertain", { n: uncertain })));
 
   const byVac = new Map();
@@ -815,20 +818,28 @@ function isUncertain(d) {
   return (d.flags || []).some((f) => set.has(f));
 }
 
+const MANUAL_FLAGS = ["date-check-manually", "dose-check-manually"];
+
+function needsEntry(d) {
+  return (d.flags || []).some((f) => MANUAL_FLAGS.includes(f));
+}
+
 function renderDoseRow(d) {
   const uncertain = isUncertain(d);
   if (S.editing === d.id) return renderDoseEdit(d);
   const flags = (d.flags || []).map((f) => t(`flag.${f}`));
+  const dateMissing = (d.flags || []).includes("date-check-manually");
   return h("div", { class: "summary-list__row" + (uncertain ? " is-uncertain" : "") },
-    h("dt", { class: "summary-list__key" }, doseDateText(d.date)),
+    h("dt", { class: "summary-list__key" }, dateMissing ? h("span", { class: "flag-text" }, h("strong", {}, t("ui.date_enter"))) : doseDateText(d.date)),
     h("dd", { class: "summary-list__value" },
       h("span", { class: "as-read" }, d.product_as_read || t(`vaccine.${d.vaccine}`)),
       d.dose_no ? h("span", { class: "muted" }, ` · ${t("ui.dose_no", { n: d.dose_no })}`) : null,
       d.provenance !== "documented" ? h("span", { class: "small muted" }, ` · ${t(`provenance_short.${d.provenance}`)}`) : null,
-      flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null),
+      flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null,
+      dateMissing && d.date_as_read ? h("p", { class: "small muted" }, t("ui.read_unsure", { text: d.date_as_read })) : null),
     h("dd", { class: "summary-list__actions" },
       h("button", { type: "button", class: "btn btn--link", onclick: () => { S.editing = d.id; render(); } },
-        t("ui.change"), h("span", { class: "visually-hidden" }, ` ${d.product_as_read || ""} ${doseDateText(d.date)}`))));
+        t(needsEntry(d) ? "ui.enter" : "ui.change"), h("span", { class: "visually-hidden" }, ` ${d.product_as_read || ""} ${doseDateText(d.date)}`))));
 }
 
 function renderDoseEdit(d) {
@@ -842,6 +853,8 @@ function renderDoseEdit(d) {
       .map((v) => h("option", { value: v, selected: v === d.vaccine }, t(`vaccine.${v}`))));
   const provSel = h("select", { id: `edit-prov-${d.id}`, class: "select" },
     ["documented", "patient-reported", "transcribed"].map((p) => h("option", { value: p, selected: p === d.provenance }, t(`provenance.${p}`))));
+  const doseIn = h("input", { type: "number", id: `edit-dose-${d.id}`, class: "input", min: 1, max: 9, inputmode: "numeric",
+    value: d.dose_no ?? "", "aria-describedby": `edit-dose-${d.id}-hint` });
   const err = h("p", { class: "error-message", hidden: true });
   const candidates = d.date.kind === "candidates" ? h("p", { class: "hint" }, t("ui.edit_candidates", { dates: doseDateText(d.date) })) : null;
   return h("div", { class: "summary-list__row is-editing" },
@@ -849,14 +862,19 @@ function renderDoseEdit(d) {
       h("div", { class: "field" }, h("label", { for: dateIn.id, class: "label" }, t("ui.edit_date")), h("p", { class: "hint", id: `edit-date-${d.id}-hint` }, t("ui.edit_date_hint")), candidates, err, dateBox),
       h("div", { class: "field" }, h("label", { for: vacSel.id, class: "label" }, t("ui.edit_vaccine")), vacSel),
       h("div", { class: "field" }, h("label", { for: provSel.id, class: "label" }, t("ui.edit_provenance")), provSel),
-      h("p", { class: "muted" }, t("ui.as_read"), ": ", d.product_as_read || "–")),
+      h("div", { class: "field" }, h("label", { for: doseIn.id, class: "label" }, t("ui.edit_dose_no")),
+        h("p", { class: "hint", id: `edit-dose-${d.id}-hint` }, t("ui.edit_dose_no_hint")), doseIn),
+      h("p", { class: "muted" }, t("ui.as_read"), ": ", d.product_as_read || "–",
+        (d.flags || []).includes("date-check-manually") && d.date_as_read ? ` · ${t("ui.read_unsure", { text: d.date_as_read })}` : "")),
     h("div", { class: "actions" },
       h("button", { type: "button", class: "btn btn--primary", onclick: () => {
         const date = dateIn.value.trim() === "" && d.date.kind === "candidates" ? d.date : parseDateInput(dateIn.value);
         if (!date) { err.hidden = false; err.textContent = t("ui.err_date_format"); dateIn.focus(); return; }
         const vaccine = vacSel.value;
         const changedVac = vaccine !== d.vaccine;
-        Object.assign(d, { date, vaccine, provenance: provSel.value, flags: date.kind === "candidates" ? d.flags : [] });
+        const doseNo = parseInt(doseIn.value, 10);
+        Object.assign(d, { date, vaccine, provenance: provSel.value, dose_no: doseNo >= 1 ? doseNo : null,
+          flags: date.kind === "candidates" ? d.flags : [] });
         if (changedVac) Object.assign(d, defaultsFor(vaccine));
         S.editing = null; render(); evaluateNow();
       } }, t("ui.save")),

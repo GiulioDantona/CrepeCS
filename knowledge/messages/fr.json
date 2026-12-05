@@ -603,5 +603,14 @@
  "ui.pharmacy_phone": "Téléphone",
  "ui.pharmacy_web": "Site web",
  "ui.advisor_name": "Personne qui conseille",
- "ui.advisor_role": "Fonction"
+ "ui.advisor_role": "Fonction",
+
+ "flag.date-check-manually": "Date pas lisible avec certitude : veuillez la vérifier dans le carnet et la saisir à la main",
+ "flag.dose-check-manually": "Numéro de dose pas lisible avec certitude : veuillez le vérifier dans le carnet et le saisir à la main",
+ "ui.review_manual": "Pas lu avec certitude, donc laissé vide : {n}. Veuillez vérifier dans le carnet et saisir à la main.",
+ "ui.date_enter": "Saisir la date",
+ "ui.enter": "Saisir",
+ "ui.read_unsure": "Lu sans certitude : {text}",
+ "ui.edit_dose_no": "Numéro de dose",
+ "ui.edit_dose_no_hint": "Seulement si elle figure dans le carnet."
 }

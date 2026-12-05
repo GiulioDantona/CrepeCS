@@ -61,6 +61,7 @@ class Dose(BaseModel):
     dose_no: int | None = None
     provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
     product_as_read: str | None = None  # shown only in the booklet review, never in results
+    date_as_read: str | None = None     # the date as written, shown in the review when it must be entered by hand
     flags: list[str] = []               # reasons a reading was uncertain (display only)
 
 

@@ -603,5 +603,14 @@
  "ui.pharmacy_phone": "Phone",
  "ui.pharmacy_web": "Website",
  "ui.advisor_name": "Advisor",
- "ui.advisor_role": "Role"
+ "ui.advisor_role": "Role",
+
+ "flag.date-check-manually": "Date not read with certainty: check it in the booklet and enter it by hand",
+ "flag.dose-check-manually": "Dose number not read with certainty: check it in the booklet and enter it by hand",
+ "ui.review_manual": "Not read with certainty, so left empty: {n}. Check the booklet and enter by hand.",
+ "ui.date_enter": "Enter date",
+ "ui.enter": "Enter",
+ "ui.read_unsure": "Read without certainty: {text}",
+ "ui.edit_dose_no": "Dose number",
+ "ui.edit_dose_no_hint": "Only if written in the booklet."
 }

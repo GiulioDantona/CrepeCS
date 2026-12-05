@@ -2,6 +2,7 @@
 
 Never invents a day: a year alone or a month and year becomes a partial date; digits that
 can be read two ways become candidate dates; anything odd is flagged for the review list.
+A date or dose number the reader marks as not certain is left empty for the pharmacist.
 """
 from __future__ import annotations
 
@@ -185,6 +186,20 @@ def normalise_entry(raw: RawEntry, idx: str, dob: dt.date, ref: dt.date, kb: Bun
     if raw.legibility != "clear":
         flags.append(f"legibility-{raw.legibility}")
 
+    # Accuracy rule: a date the reader is not highly sure of is never used, not even as a
+    # candidate. The dose gets no date and the pharmacist checks the booklet and enters it.
+    date_as_read = raw.date_text or None
+    if not raw.date_certain or raw.legibility == "illegible" or "date-unreadable" in flags:
+        hints = parse_candidates(raw.date_candidates, dob, ref)
+        if hints:
+            date_as_read = f"{raw.date_text} ({' / '.join(x.strftime('%d.%m.%Y') for x in hints)})".strip()
+        date = UnknownDate()
+        flags = [f for f in flags if f not in DATE_FLAGS] + ["date-check-manually"]
+    dose_no = dose_number(raw.dose_text, raw.annotations)
+    if not raw.dose_certain:
+        dose_no = None
+        flags.append("dose-check-manually")
+
     note = " ".join(x for x in (raw.annotations, raw.dose_text, raw.product_text) if x)
     nn = norm_text(note)
     provenance = "documented"
@@ -215,8 +230,8 @@ def normalise_entry(raw: RawEntry, idx: str, dob: dt.date, ref: dt.date, kb: Bun
     return Dose(
         id=idx, vaccine=vaccine, antigens=antigens, valency=rec.get("valency"),
         product_kind=rec.get("kind") if vaccine == "zoster" else None,
-        date=date, dose_no=dose_number(raw.dose_text, raw.annotations), provenance=provenance,
-        product_as_read=raw.product_text, flags=flags,
+        date=date, dose_no=dose_no, provenance=provenance,
+        product_as_read=raw.product_text, date_as_read=date_as_read, flags=flags,
     )
 
 
@@ -231,7 +246,12 @@ def normalise_page(entries: list[RawEntry], page: str, dob: dt.date, ref: dt.dat
     return doses
 
 
-UNCERTAIN_FLAGS = {"digits-ambiguous", "century-ambiguous", "date-unreadable", "date-missing", "product-unknown",
+# Flags about how a date was read; replaced by "date-check-manually" when the date is not used.
+DATE_FLAGS = {"year-only", "day-missing", "digits-ambiguous", "century-ambiguous", "year-digit-missing",
+              "resolved-by-sticker-expiry", "after-sticker-expiry", "date-out-of-range", "date-missing",
+              "date-unreadable"}
+
+UNCERTAIN_FLAGS = {"date-check-manually", "dose-check-manually", "digits-ambiguous", "century-ambiguous", "date-unreadable", "date-missing", "product-unknown",
                    "product-unknown-section-used", "product-fuzzy-match", "section-mismatch", "date-out-of-range",
                    "after-sticker-expiry", "legibility-unsure", "legibility-illegible", "duplicate-row",
                    "year-digit-missing"}
