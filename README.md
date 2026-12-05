@@ -34,6 +34,20 @@ Accuracy rule: Claude marks every date and dose number it is not highly sure of 
 Such a value is never guessed or filled from "possible readings": it stays empty, the review list
 says "Datum eintragen" with what was read, and the pharmacist checks the booklet and enters it.
 
+### Run it with uv (macOS)
+
+From the project folder. Run the install again after a pull that changes `backend/pyproject.toml`.
+
+```bash
+uv venv --python 3.11
+uv pip install -e "./backend[dev]"
+uv run --no-project uvicorn navigator.api:app --app-dir backend --port 8000 --no-access-log
+```
+
+Tests: `cd backend && uv run --no-project pytest`. `--no-project` makes uv use `.venv` as it is;
+the `pyproject.toml` sits in `backend/`, and `uv run --project backend` would create a second
+`backend/.venv` and a `uv.lock`.
+
 ## Phone upload and deployment
 
 Run **one** worker. The QR phone upload keeps its photos in the server's memory only, so every
