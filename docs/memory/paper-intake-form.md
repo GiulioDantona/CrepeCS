@@ -17,7 +17,7 @@ Decisions:
 - Added the explainer language choice (DE/FR/IT/EN) because the patient explainer needs it.
 - Fit check: measured page scrollHeight vs clientHeight in all 4 languages; DE is the longest and needed shorter wording ("± Polio", shorter reaction question).
 
-Later the same day (front-end refinement, see [[frontend-refinement-decisions]]): the home page prints it in the chosen language (`?print=1` opens the print dialog), `/intake-qr.html` is an A4 poster with one QR code per language, and `/api/read-intake` lets Claude read a filled sheet (only certain, valid answers fill empty fields).
+Later the same day (front-end refinement, see [[frontend-refinement-decisions]]): the home page prints it in the chosen language (`?print=1` opens the print dialog), `/intake-qr.html` was an A4 poster with one QR code per language, and `/api/read-intake` lets Claude read a filled sheet (only certain, valid answers fill empty fields). On 05.12.2026 Giulio moved the questionnaire to a header link that opens it in the page language (no automatic print dialog; Print button and tab title stay in the page language), and removed the QR poster and the in-app reading button (branch design-revamp): sheets are printed in batches, not at every visit.
 
 **Why:** Alex210604 wanted it professional but very user-friendly, one page only.
 **How to apply:** when changing questions in requirements §1.3, update all 4 language blocks in the `T` object and re-run the overflow check in every language; the intake reader's schema and prompt (`backend/navigator/intake.py`) follow the same order of boxes. Keep the notranslate markers, see [[multilingual-pages-notranslate]]. Related: [[booklet-eval-harness]]

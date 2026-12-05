@@ -58,15 +58,15 @@ Check: `grep` over `app.css` finds only the 8 palette values.
 | Open panels stay open while the results update (`S.openCalc`). | | [CLAUDE] |
 | On a narrow screen the panel sticks to the left edge and fits the screen while the wide results table scrolls sideways. | `.calc-panel` | [CLAUDE] |
 
-## 4. Paper questionnaire: print, QR poster, read a filled one
+## 4. Paper questionnaire: print, read a filled one
 
 The questionnaire itself (`frontend/intake-form.html`, one A4 page per language) came from the
 "Backend interaction plan" session; this branch only adds `?print=1`.
 
 | Decision | Where | Tag |
 |---|---|---|
-| Home page box "Paper questionnaire": language select (Deutsch, Français, Italiano, English, each in its own language) + "Print questionnaire", which opens `/intake-form.html?lang=xx&print=1` in a new tab; that page opens the print dialog once, after its fonts. | `intakeBox`, `intake-form.html` | [TEAM]; a link in a new tab rather than a pop-up: [CLAUDE] |
-| "QR codes to put up": `/intake-qr.html`, one A4 poster with 4 QR codes (`/api/intake-qr`), each labelled in its own language. Codes are built from `PUBLIC_BASE_URL` or the address the page was opened from; on localhost the page warns that phones cannot reach it. Marked `notranslate`. | `intake-qr.html`, `api.py` | poster: [TEAM]; localhost warning: [CLAUDE] |
+| Home page box "Paper questionnaire": language select (Deutsch, Français, Italiano, English, each in its own language) + "Print questionnaire", which opens `/intake-form.html?lang=xx&print=1` in a new tab; that page opens the print dialog once, after its fonts. | `intakeBox`, `intake-form.html` | [TEAM]; a link in a new tab rather than a pop-up: [CLAUDE]. Replaced on 05.12.2026 by Giulio: a header link in the page language, no automatic print dialog (branch design-revamp). |
+| The "QR codes to put up" poster (`/intake-qr.html`, `/api/intake-qr`) was removed on 05.12.2026 by Giulio, with its texts and test (branch design-revamp). | – | [TEAM] |
 | "Read a filled questionnaire": a photo goes to `POST /api/read-intake`; Claude Opus (same call as the booklet reader, high effort, structured output) transcribes the ticks, the birth date and the staff-line canton, each with a "certain" mark. | `intake.py`, `booklet/reader.py ask_claude` | [TEAM] |
 | Accuracy rule as for the booklet: only certain **and valid** values are filled in (an impossible or future birth date, an unknown canton code is not). Everything doubtful is listed "Check on the sheet and enter by hand" with what was read; empty answers are listed as blank. | `normalise_intake` | [TEAM] rule; "valid" check: [CLAUDE] |
 | Only empty fields are filled. A field the pharmacist already answered differently is not changed and is listed ("already entered differently"). The canton from the sheet replaces only the pharmacy default from Settings. | `applyIntake` | [CLAUDE] |

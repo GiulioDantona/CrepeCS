@@ -162,7 +162,7 @@ h1, h2 { margin: 0; font-weight: 600; }
   <button type="button" data-lang="it">Italiano</button>
   <button type="button" data-lang="en">English</button>
   <span class="sep" aria-hidden="true"></span>
-  <button type="button" class="print" onclick="window.print()" data-t="print"></button>
+  <button type="button" class="print" id="print-btn" onclick="window.print()"></button>
 </div>
 
 <main class="page">
@@ -455,6 +455,9 @@ const T = {
   },
 };
 
+// Language of the pharmacist's page (Settings), passed as ?ui= by the main page.
+const UI = new URLSearchParams(location.search).get("ui");
+
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -465,9 +468,15 @@ function el(tag, cls, text) {
 function render(lang) {
   const t = T[lang] || T.de;
   document.documentElement.lang = lang;
-  document.title = `${t.title} (${lang.toUpperCase()})`;
+  // The tab title is for the pharmacist too: in the main page's language, with the sheet's language code.
+  document.title = `${(T[UI] || t).title} (${lang.toUpperCase()})`;
   document.querySelectorAll("[data-t]").forEach((n) => { n.textContent = t[n.dataset.t] ?? ""; });
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  // The Print button is for the pharmacist: it stays in the main page's language (?ui=),
+  // whatever language the sheet is switched to.
+  const printBtn = document.getElementById("print-btn");
+  printBtn.textContent = (T[UI] || t).print;
+  printBtn.lang = T[UI] ? UI : lang;
 
   const v = document.getElementById("vaccines");
   v.replaceChildren();
@@ -503,17 +512,12 @@ function render(lang) {
   });
   const url = new URL(location.href);
   url.searchParams.set("lang", lang);
-  url.searchParams.delete("print");
   history.replaceState(null, "", url);
 }
 
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => render(b.dataset.lang)));
 const params = new URLSearchParams(location.search);
 render(T[params.get("lang")] ? params.get("lang") : "de");
-// Opened from the pharmacist's page with ?print=1: open the print dialog once, after the fonts.
-if (params.get("print") === "1") {
-  window.addEventListener("load", () => document.fonts.ready.then(() => setTimeout(() => window.print(), 200)));
-}
 </script>
 </body>
 </html>

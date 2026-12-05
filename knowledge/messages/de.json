@@ -635,7 +635,6 @@
  "ui.intake_hint": "Die Person füllt den Fragebogen beim Warten aus. Drucken Sie ihn in ihrer Sprache, oder lesen Sie einen ausgefüllten ein: sichere Antworten werden übernommen, unsichere bleiben leer.",
  "ui.intake_lang": "Sprache des Fragebogens",
  "ui.intake_print": "Fragebogen drucken",
- "ui.intake_qr": "QR-Codes zum Aushängen",
  "ui.intake_upload": "Ausgefüllten Fragebogen einlesen",
  "ui.intake_upload_hint": "Foto oder Scan einer Seite",
  "ui.intake_reading": "Fragebogen wird gelesen …",
@@ -657,7 +656,5 @@
  "ui.intake_f_explainer_lang": "Sprache der Erklärung",
  "ui.intake_f_booklet": "Impfausweis",
  "ui.intake_f_check_all": "«Bitte alles prüfen»",
- "ui.intake_f_requested": "Gewünscht: {name}",
- "intake.qr_label": "Fragebogen auf Deutsch",
- "intake.qr_hint": "Mit der Handykamera scannen, um den Fragebogen zu öffnen."
+ "ui.intake_f_requested": "Gewünscht: {name}"
 }

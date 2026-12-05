@@ -28,8 +28,6 @@ const S = {
   // returns only unanswered ones; keeping them here lets answered rows stay in place.
   fu: { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {}, openLists: new Set() },
   openCalc: new Set(),        // vaccines whose calculation panel is open
-  intakeLang: null,           // language of the paper questionnaire to print
-  intake: null,               // { status: "reading" | "done" | "error", result, error }
 };
 
 // ------------------------------------------------------------------ helpers
@@ -290,6 +288,8 @@ function openDatePop(wrap, input, btn, { max, defaultYear, pick }) {
 function applyStaticText() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  // The paper questionnaire opens in the page language from Settings; it prints from its own button.
+  document.getElementById("intake-print").href = `/intake-form.html?lang=${S.lang}&ui=${S.lang}`;
   document.title = (S.errors.length ? t("ui.error_prefix") + " " : "") + t("ui.app_name");
 }
 
@@ -317,18 +317,12 @@ async function boot() {
     input.value = S.handout[group][field];
     input.addEventListener("input", () => { S.handout[group][field] = input.value.trim(); });
   }
-  // Header panels (paper questionnaire, settings): one open at a time.
-  const panels = [["intake-toggle", "intake-panel"], ["settings-toggle", "settings"]];
-  for (const [toggleId, panelId] of panels) {
-    document.getElementById(toggleId).addEventListener("click", () => {
-      const open = document.getElementById(panelId).hidden;
-      for (const [tid, pid] of panels) {
-        const show = open && pid === panelId;
-        document.getElementById(pid).hidden = !show;
-        document.getElementById(tid).setAttribute("aria-expanded", String(show));
-      }
-    });
-  }
+  const toggle = document.getElementById("settings-toggle");
+  toggle.addEventListener("click", () => {
+    const panel = document.getElementById("settings");
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
   render();
 }
 
@@ -346,7 +340,6 @@ function render() {
   closeDatePop(false);
   applyStaticText();
   renderErrors();
-  document.getElementById("intake-panel-body").replaceChildren(intakeBox());
   const app = document.getElementById("app");
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
   if (S.step === "assess") lockFollowupWidths();
@@ -467,114 +460,6 @@ function renderVisit() {
   }
   form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary" }, t("ui.continue"))));
   return form;
-}
-
-// The paper questionnaire (intake-form.html): print it in the patient's language, show the QR
-// poster, or read a filled one with Claude. Only values Claude read with certainty are filled
-// in, and only into empty fields; everything else is listed for the pharmacist to check.
-const INTAKE_LANGS = [["de", "Deutsch"], ["fr", "Français"], ["it", "Italiano"], ["en", "English"]];
-
-function intakeHref(lang) {
-  return `/intake-form.html?lang=${lang}&print=1`;
-}
-
-function intakeBox() {
-  const lang = S.intakeLang || (INTAKE_LANGS.some(([l]) => l === S.lang) ? S.lang : "de");
-  const print = h("a", { class: "btn btn--secondary", id: "intake-print", href: intakeHref(lang), target: "_blank", rel: "noopener" },
-    t("ui.intake_print"));
-  const sel = h("select", { id: "intake-lang", class: "select", onchange: (e) => { S.intakeLang = e.target.value; print.href = intakeHref(e.target.value); } },
-    INTAKE_LANGS.map(([l, name]) => h("option", { value: l, lang: l, selected: l === lang }, name)));
-  const file = h("input", { type: "file", id: "intake-file", class: "visually-hidden", accept: "image/*",
-    disabled: !S.meta.reader_available || (S.intake && S.intake.status === "reading"),
-    onchange: (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) readIntake(f); } });
-  // Lives in the header panel next to Settings: printed in batches, not used at every visit.
-  // Reading a filled sheet fills the first form, so it is offered only on that step.
-  return h("section", { class: "intake-box", "aria-label": t("ui.intake_title") },
-    h("p", { class: "hint" }, t("ui.intake_hint")),
-    h("div", { class: "intake-box__row" },
-      h("label", { for: "intake-lang", class: "visually-hidden" }, t("ui.intake_lang")),
-      sel, print,
-      h("a", { class: "btn btn--link", href: "/intake-qr.html", target: "_blank", rel: "noopener" }, t("ui.intake_qr"))),
-    S.step !== "visit" ? null : h("div", { class: "intake-box__row" },
-      file,
-      h("label", { for: "intake-file", class: "btn btn--secondary intake-box__upload" + (file.disabled ? " is-disabled" : "") },
-        S.intake && S.intake.status === "reading" ? t("ui.intake_reading") : t("ui.intake_upload")),
-      S.meta.reader_available ? h("span", { class: "small muted" }, t("ui.intake_upload_hint")) :
-        h("span", { class: "small muted" }, t("ui.intake_reader_off"))),
-    S.step !== "visit" ? null : h("div", { id: "intake-result", "aria-live": "polite" }, renderIntakeResult()));
-}
-
-async function readIntake(file) {
-  S.intake = { status: "reading" };
-  render();
-  const fd = new FormData();
-  fd.append("image", file, file.name || "questionnaire.jpg");
-  fd.append("reference_date", S.ref);
-  try {
-    const res = await api("/api/read-intake", fd);
-    S.intake = { status: "done", result: applyIntake(res) };
-  } catch (e) {
-    S.intake = { status: "error", error: e.data && e.data.detail ? e.data.detail : e.message };
-  }
-  render();
-  const box = document.getElementById("intake-result");
-  if (box) box.scrollIntoView({ block: "nearest" });
-}
-
-// Fill empty fields only. A field the pharmacist already answered differently is not changed
-// and is listed under "check".
-function applyIntake(res) {
-  const v = S.visit;
-  const f = res.fill || {};
-  const filled = [];
-  const check = (res.check || []).map((c) => ({ field: c.field, as_read: c.as_read }));
-  const differs = (field) => check.push({ field, as_read: "", differs: true });
-  if (f.dob) {
-    if (!v.dob) { commitDob(fmtDate(f.dob)); filled.push("dob"); }
-    else if (v.dob !== f.dob) differs("dob");
-  }
-  if (f.canton) {
-    // The visit starts with the pharmacy's canton from Settings; the sheet's staff line wins over that default.
-    if (v.canton === f.canton) { /* nothing to change */ }
-    else if (!v.canton || v.canton === S.pharmacyCanton) { v.canton = f.canton; filled.push("canton"); }
-    else differs("canton");
-  }
-  for (const [fact, val] of Object.entries(f.facts || {})) {
-    if (!v.facts[fact]) { v.facts[fact] = val; filled.push(`facts.${fact}`); S.errors = S.errors.filter((e) => e.field !== `f-${fact}`); }
-    else if (v.facts[fact] !== val) differs(`facts.${fact}`);
-  }
-  for (const vid of f.requested || []) {
-    if (!v.requested.includes(vid)) { v.requested = [...v.requested, vid]; filled.push(`requested.${vid}`); }
-  }
-  if (f.explainer_lang) { S.explainerLang = f.explainer_lang; filled.push("explainer_lang"); }
-  return { filled, check, blank: res.blank || [], booklet: f.booklet || null, other: f.other_text || "", checkAll: !!f.check_all };
-}
-
-function intakeFieldName(field) {
-  const [kind, id] = field.split(".");
-  if (kind === "facts") return t(`fact.${id}`);
-  if (kind === "requested") return t("ui.intake_f_requested", { name: t(`vaccine.${id}`) });
-  return t(`ui.intake_f_${kind}`);
-}
-
-function renderIntakeResult() {
-  const st = S.intake;
-  if (!st || st.status === "reading") return null;
-  if (st.status === "error") return h("p", { class: "callout callout--warning" }, t("ui.intake_error", { detail: st.error || "" }));
-  const r = st.result;
-  const items = [];
-  items.push(h("p", {}, h("strong", {}, t("ui.intake_filled", { n: r.filled.length })), " ",
-    r.filled.map(intakeFieldName).join(", ") || "–"));
-  if (r.check.length) {
-    items.push(h("p", { class: "flag-text" }, h("strong", {}, t("ui.intake_check")), " "),
-      h("ul", { class: "warn-list" }, r.check.map((c) => h("li", {}, intakeFieldName(c.field),
-        c.differs ? ` – ${t("ui.intake_differs")}` : c.as_read ? ` – ${t("ui.intake_as_read", { value: c.as_read })}` : ""))));
-  }
-  if (r.blank.length) items.push(h("p", { class: "small" }, h("strong", {}, t("ui.intake_blank")), " ", r.blank.map(intakeFieldName).join(", ")));
-  if (r.booklet) items.push(h("p", { class: "small" }, t(`ui.intake_booklet_${r.booklet}`)));
-  if (r.checkAll) items.push(h("p", { class: "small" }, t("ui.intake_check_all")));
-  if (r.other) items.push(h("p", { class: "small" }, t("ui.intake_other", { text: r.other })));
-  return h("div", { class: "callout " + (r.check.length ? "callout--warning" : "callout--info") }, items);
 }
 
 function dobErrorText() {
@@ -1374,7 +1259,6 @@ function renderSource(c) {
 
 function newVisit() {
   S.visit = { dob: "", canton: S.pharmacyCanton, booklet: "", demoId: "B1", requested: [], facts: {} };
-  S.intake = null;
   closeUpload(true);   // deletes any open phone session; a fresh QR code is made for the new visit
   S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";

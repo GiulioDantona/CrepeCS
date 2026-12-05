@@ -635,7 +635,6 @@
  "ui.intake_hint": "La persona compila il questionario durante l'attesa. Stampatelo nella sua lingua, oppure leggete un questionario compilato: le risposte sicure vengono riprese, quelle incerte restano vuote.",
  "ui.intake_lang": "Lingua del questionario",
  "ui.intake_print": "Stampa il questionario",
- "ui.intake_qr": "Codici QR da esporre",
  "ui.intake_upload": "Leggi un questionario compilato",
  "ui.intake_upload_hint": "Foto o scansione di una pagina",
  "ui.intake_reading": "Lettura del questionario …",
@@ -657,7 +656,5 @@
  "ui.intake_f_explainer_lang": "Lingua della spiegazione",
  "ui.intake_f_booklet": "Libretto delle vaccinazioni",
  "ui.intake_f_check_all": "«Controllate tutto»",
- "ui.intake_f_requested": "Richiesto: {name}",
- "intake.qr_label": "Questionario in italiano",
- "intake.qr_hint": "Scansionate con la fotocamera del telefono per aprire il questionario."
+ "ui.intake_f_requested": "Richiesto: {name}"
 }

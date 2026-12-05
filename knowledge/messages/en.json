@@ -635,7 +635,6 @@
  "ui.intake_hint": "The person fills in the questionnaire while waiting. Print it in their language, or read a filled one: certain answers are filled in, uncertain ones stay empty.",
  "ui.intake_lang": "Questionnaire language",
  "ui.intake_print": "Print questionnaire",
- "ui.intake_qr": "QR codes to put up",
  "ui.intake_upload": "Read a filled questionnaire",
  "ui.intake_upload_hint": "Photo or scan of one page",
  "ui.intake_reading": "Reading the questionnaire …",
@@ -657,7 +656,5 @@
  "ui.intake_f_explainer_lang": "Explainer language",
  "ui.intake_f_booklet": "Vaccination booklet",
  "ui.intake_f_check_all": "“Please check everything”",
- "ui.intake_f_requested": "Asked for: {name}",
- "intake.qr_label": "Questionnaire in English",
- "intake.qr_hint": "Scan with your phone camera to open the questionnaire."
+ "ui.intake_f_requested": "Asked for: {name}"
 }

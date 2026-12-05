@@ -120,15 +120,6 @@ a:hover { color: var(--primary-700); }
 .status--red { border-left-color: var(--primary); color: var(--primary); }
 .status--dark { border-left-color: var(--text); color: var(--text); }
 .status--neutral { border-left-color: var(--border); color: var(--text-2); font-weight: 400; }
-/* paper questionnaire: print, QR poster, read a filled one */
-.intake-box { padding: 12px 0; }
-.intake-box > .hint { margin-top: 0; }
-.intake-box__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
-.intake-box .btn { text-decoration: none; display: inline-flex; align-items: center; }
-.intake-box__upload { margin: 0; }
-.intake-box__upload.is-disabled { color: var(--text-2); border-color: var(--border); cursor: default; }
-#intake-file:focus-visible + .intake-box__upload { outline: 3px solid var(--primary-700); outline-offset: 2px; }
-.intake-box .callout p { margin: 4px 0; }
 /* booklet box: QR code for the phone and a drop zone for files */
 .booklet-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
 .qr-box__code { display: block; width: 180px; height: 180px; margin: 4px 0 8px; }
