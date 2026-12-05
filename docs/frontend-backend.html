@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigator browser–server traffic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference for the team, sibling of the system design page
+   IDEA a wiring sheet: every wire between browser, phone and server labelled with what travels on it
+   PICTURE the traffic map (browser, phone, one FastAPI process, the vision model) and a sequence chart of the phone upload
+   COLOUR white ground, cobalt strip and engine, pale cobalt zones, vermilion for the one wire that leaves our system; night #0a0d18
+   TYPE Space Grotesk 600 for titles, Inter for text, monospace for paths
+   LAYOUT narrow title strip, map full width, ruled rules list, stacked endpoint table, flows with their payloads; phones scroll the drawings sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#b8c4ee,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--code:light-dark(#f4f6fd,#10162c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin:22px 0 8px}
+p,li{max-width:72ch}
+p{margin:0 0 12px}
+a{color:var(--co)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.top{background:var(--strip);color:#fff;padding-block:28px 24px}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{font-size:18px;max-width:80ch;margin:12px 0 0;color:#e6ebff}
+.top .meta{font-size:14px;color:#c8d3ff;margin-top:10px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:2px solid var(--co)}
+@media(max-width:900px){nav{position:static}}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:90ch}
+.dg .sv{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.dg svg{display:block;width:100%;height:auto;color:var(--ink)}
+.map svg{min-width:920px}.seq svg{min-width:820px}
+.dg .z{fill:var(--zone)}
+.dg .zl{font:600 14px "Space Grotesk",sans-serif;fill:var(--ink)}
+.dg .zs,.dg .s{font:12px Inter,sans-serif;fill:var(--mute)}
+.dg .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.dg .eng{fill:var(--strip)}
+.dg .t{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.dg .m{font:500 12.5px ui-monospace,Menlo,monospace;fill:var(--ink)}
+.dg .tw{font:600 13.5px Inter,sans-serif;fill:#fff}
+.dg .sw{font:12px Inter,sans-serif;fill:#e2e8ff}
+.dg .ar{fill:none;stroke:currentColor;stroke-width:1.5}
+.dg .rt{fill:none;stroke:currentColor;stroke-width:1.3;stroke-dasharray:5 4}
+.dg .eg{fill:none;stroke:var(--acc);stroke-width:2.4}
+.dg .ll{stroke:var(--line);stroke-width:2}
+.dg .lb{font:500 11.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.dg .lbe{fill:var(--acc)}
+.dg .hf{fill:currentColor}.dg .ha{fill:var(--acc)}
+.dg .edge{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:3 5}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 40px;margin:0;padding:0;list-style:none}
+.rules li{border-top:2px solid var(--ink);padding:12px 0 18px}
+.rules b{display:block;font:600 18px/1.25 "Space Grotesk",Inter,sans-serif;margin-bottom:6px}
+.rules p{margin:0;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td:first-child code{white-space:nowrap;font-weight:600}
+tr.grp td{border-bottom:0;padding-top:20px;font:600 15px "Space Grotesk",Inter,sans-serif;color:var(--co)}
+.meth{display:inline-block;font:600 12px Inter,sans-serif;padding:1px 6px;border-radius:4px;background:var(--zone);color:var(--co);margin-right:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.codebox{position:relative;background:var(--code);border:1px solid var(--line);border-radius:8px}
+.codebox pre{margin:0;padding:14px 16px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.codebox .lbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.steps{padding-left:22px;margin:0}.steps li{margin-bottom:10px}
+.note{color:var(--mute);font-size:15px}
+.acc{color:var(--acc);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.grp td{padding-inline-start:0}.stack tr.grp td::before{content:none}}
+@media(prefers-reduced-motion:no-preference){.dg .flow{stroke-dasharray:6 6;animation:run 1.2s linear infinite}@keyframes run{to{stroke-dashoffset:-12}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="top band"><div class="wrap">
+<h1>The browser asks, the server decides, nothing is kept</h1>
+<p>The pharmacist's screen and the phone talk to one FastAPI process over plain HTTP on the same address: JSON in and out, a photo as a multipart form, and one live event stream for the phone upload. The browser holds the visit; every request carries all the server needs, and the server forgets it when it answers.</p>
+<p class="meta">Read from <code>backend/navigator/api.py</code>, <code>upload.py</code>, <code>frontend/app.js</code> and <code>m.js</code> on branch docs/design-matches-build, 5 December 2026.</p>
+</div></header>
+
+<nav aria-label="Sections"><div class="scroll">
+<a href="#map">Map</a><a href="#rules">Rules</a><a href="#endpoints">Endpoints</a><a href="#evaluate">Evaluate</a><a href="#photos">Booklet photos</a><a href="#phone">Phone upload</a><a href="#errors">Errors</a><a href="#deploy">Deployment</a>
+</div></nav>
+
+<section class="band" id="map"><div class="wrap">
+<h2>Who talks to whom</h2>
+<figure class="dg map"><div class="sv">
+<svg viewBox="0 0 1120 500" role="img" aria-label="The desktop browser and the phone send requests to one FastAPI process on the same address; only the booklet reader sends a photo out of our system, to the Claude vision model.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hf"/></marker>
+<marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ha"/></marker>
+</defs>
+<rect class="z" x="20" y="60" width="300" height="250" rx="10"/>
+<text class="zl" x="36" y="84">Pharmacist's computer</text><text class="zs" x="36" y="102">browser tab, index.html</text>
+<rect class="bx" x="40" y="116" width="260" height="176" rx="8"/>
+<text class="m" x="56" y="142">app.js</text>
+<text class="s" x="56" y="166">state S: visit, pages, doses,</text>
+<text class="s" x="56" y="183">answers, last evaluation</text>
+<text class="s" x="56" y="207">in memory only, gone with the tab</text>
+<text class="s" x="56" y="231">one api() helper: JSON or</text>
+<text class="s" x="56" y="248">FormData in, JSON out</text>
+<text class="s" x="56" y="272">EventSource for the phone</text>
+<rect class="z" x="20" y="330" width="300" height="150" rx="10"/>
+<text class="zl" x="36" y="354">Phone</text><text class="zs" x="36" y="372">opened from the QR code</text>
+<rect class="bx" x="40" y="386" width="260" height="76" rx="8"/>
+<text class="m" x="56" y="410">m.html + m.js</text>
+<text class="s" x="56" y="432">re-encodes each photo to JPEG,</text>
+<text class="s" x="56" y="449">at most 2400 px, no EXIF or GPS</text>
+
+<line class="edge" x1="362" y1="40" x2="362" y2="490"/>
+<text class="s" x="362" y="30" text-anchor="middle">one address: localhost, a tunnel or the Worker</text>
+
+<rect class="z" x="400" y="60" width="470" height="420" rx="10"/>
+<text class="zl" x="416" y="84">One FastAPI process</text><text class="zs" x="416" y="102">uvicorn, one worker, access log: method, path, status, ms</text>
+<rect class="bx" x="420" y="116" width="210" height="40" rx="6"/><text class="m" x="434" y="141">GET /api/meta</text>
+<rect class="bx" x="420" y="168" width="210" height="58" rx="6"/><text class="m" x="434" y="192">POST /api/evaluate</text><text class="s" x="434" y="212">also /explainer, /handout</text>
+<rect class="bx" x="420" y="238" width="210" height="40" rx="6"/><text class="m" x="434" y="263">POST /api/read-booklet</text>
+<rect class="bx" x="420" y="306" width="210" height="58" rx="6"/><text class="m" x="434" y="330">/api/upload-sessions</text><text class="s" x="434" y="350">create, events, photos, done</text>
+<rect class="bx" x="420" y="398" width="210" height="58" rx="6"/><text class="t" x="434" y="422">Static files</text><text class="s" x="434" y="442">/, /m/{id}, /booklets, fonts</text>
+<rect class="bx" x="670" y="116" width="180" height="40" rx="6"/><text class="t" x="684" y="141">Knowledge bundle</text>
+<rect class="eng" x="670" y="168" width="180" height="58" rx="6"/><text class="tw" x="684" y="192">Rules engine</text><text class="sw" x="684" y="212">evaluate(case), then text</text>
+<rect class="bx" x="670" y="238" width="180" height="40" rx="6"/><text class="t" x="684" y="263">Reader + normalise</text>
+<rect class="bx" x="670" y="306" width="180" height="58" rx="6"/><text class="t" x="684" y="330">Sessions dict</text><text class="s" x="684" y="350">RAM only, 15 min at most</text>
+<line class="ar" x1="630" y1="136" x2="668" y2="136" marker-end="url(#a)"/>
+<line class="ar" x1="630" y1="197" x2="668" y2="197" marker-end="url(#a)"/>
+<line class="ar" x1="630" y1="258" x2="668" y2="258" marker-end="url(#a)"/>
+<line class="ar" x1="630" y1="335" x2="668" y2="335" marker-end="url(#a)"/>
+<line class="ar" x1="760" y1="158" x2="760" y2="166" marker-end="url(#a)"/>
+
+<line class="ar" x1="300" y1="136" x2="418" y2="136" marker-end="url(#a)"/><text class="lb" x="340" y="130" text-anchor="middle">lang</text>
+<line class="ar" x1="300" y1="197" x2="418" y2="197" marker-end="url(#a)"/><text class="lb" x="340" y="191" text-anchor="middle">Case</text>
+<line class="ar" x1="300" y1="258" x2="418" y2="258" marker-end="url(#a)"/><text class="lb" x="340" y="252" text-anchor="middle">photo</text>
+<line class="ar flow" x1="418" y1="322" x2="300" y2="280" marker-end="url(#a)"/><text class="lb" x="392" y="294" text-anchor="middle">events</text>
+<line class="ar" x1="300" y1="420" x2="418" y2="340" marker-end="url(#a)"/><text class="lb" x="342" y="392" text-anchor="middle">photos</text>
+
+<rect x="940" y="218" width="160" height="80" rx="10" fill="none" stroke="var(--acc)" stroke-width="2"/>
+<text class="t lbe" x="956" y="246">Claude API</text><text class="s" x="956" y="266">vision model, outside</text><text class="s" x="956" y="283">our system</text>
+<line class="eg" x1="850" y1="258" x2="938" y2="258" marker-end="url(#ae)"/>
+<text class="lb lbe" x="894" y="246" text-anchor="middle">photo</text>
+<text class="s" x="894" y="278" text-anchor="middle">rows back</text>
+</svg></div>
+<figcaption>Every arrow is a request from the browser or the phone, except the event stream, which the server pushes to the desktop. The one hop that leaves our system, in vermilion, carries a booklet photo to the vision model; nothing else goes out.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+<h2>Six rules every request follows</h2>
+<ul class="rules">
+<li><b>Same address, relative paths</b><p>FastAPI serves the pages too, so the browser calls <code>fetch("/api/…")</code> with no base URL, no CORS and no configuration. The only absolute URL is the phone link in the QR code, built from <code>PUBLIC_BASE_URL</code> or the address the desktop used.</p></li>
+<li><b>The browser holds the visit</b><p>No login, cookie, session id or database. Each <code>/api/evaluate</code> sends the whole case (birth date, canton, reference date, booklet doses, answers, requested vaccines), so any request can be answered on its own.</p></li>
+<li><b>The server decides, the browser shows</b><p><code>app.js</code> has no rule logic. The patient explainer and the A4 handout run the engine again on the server rather than reuse the screen's last result, so print always matches the rules.</p></li>
+<li><b>Text arrives translated</b><p><code>/api/meta</code> hands over every UI message for the language; results come back with their texts in <code>lang</code>. The browser inserts them with <code>textContent</code>, never as HTML.</p></li>
+<li><b>Nothing personal sticks</b><p>Every response carries <code>Cache-Control: no-store</code>. The access log keeps method, path, status and duration: never bodies, headers or query strings, which is where the upload token travels.</p></li>
+<li><b>One process, one memory</b><p>The only state on the server is the phone upload sessions, a dict in RAM. A second worker would not see it, so the app runs one uvicorn worker and one container.</p></li>
+</ul>
+</div></section>
+
+<section class="band" id="endpoints"><div class="wrap">
+<h2>Every endpoint and who calls it</h2>
+<table class="stack">
+<thead><tr><th>Endpoint</th><th>Called by, when</th><th>Sends</th><th>Gets back</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Set-up</td></tr>
+<tr><td><span class="meth">GET</span><code>/api/meta?lang=</code></td><td>app.js at start and on a language change; m.js at start</td><td>language</td><td>knowledge version, legal regime, cantons, vaccines, first-form facts, all UI messages, demo list, <code>reader_available</code>, today</td></tr>
+<tr><td><span class="meth">GET</span><code>/api/demo/{id}</code></td><td>app.js, demo booklet chosen</td><td><code>reference_date</code> in the query</td><td>birth date, canton, page image URLs, doses already normalised</td></tr>
+<tr class="grp"><td colspan="4">Decisions and print</td></tr>
+<tr><td><span class="meth">POST</span><code>/api/evaluate</code></td><td>app.js, 60 ms after any change on review and assess</td><td><code>{case, lang}</code></td><td>results per vaccine with texts, follow-up questions, other vaccines, warnings, <code>server_ms</code></td></tr>
+<tr><td><span class="meth">POST</span><code>/api/explainer</code></td><td>app.js, patient page opened or its language changed</td><td><code>{case, lang}</code></td><td>title, intro, four rows per vaccine with source lines, reminders with calendar data</td></tr>
+<tr><td><span class="meth">POST</span><code>/api/handout</code></td><td>app.js, Handout button</td><td><code>{case, lang, pharmacy, advisor}</code></td><td>A4 page as HTML, header <code>X-Handout-Pages</code></td></tr>
+<tr><td><span class="meth">POST</span><code>/api/handout.pdf</code></td><td>no screen calls it; for servers with Playwright</td><td>same as handout</td><td>PDF file, or 501 <code>playwright-not-installed</code></td></tr>
+<tr class="grp"><td colspan="4">Booklet</td></tr>
+<tr><td><span class="meth">POST</span><code>/api/read-booklet</code></td><td>app.js, once per photo, once the birth date is known</td><td>multipart: <code>image</code>, <code>dob</code>, <code>reference_date</code>, <code>page</code></td><td><code>raw</code> rows as read and <code>doses</code> normalised; 503 <code>reader-unavailable</code></td></tr>
+<tr class="grp"><td colspan="4">Phone upload (every call but the first carries <code>?t=</code> token)</td></tr>
+<tr><td><span class="meth">POST</span><code>/api/upload-sessions</code></td><td>app.js, when the QR box shows</td><td>empty JSON</td><td><code>id</code>, <code>token</code>, <code>upload_url</code>, <code>qr_svg</code>, <code>expires_at</code></td></tr>
+<tr><td><span class="meth">GET</span><code>…/{id}/events</code></td><td>app.js, EventSource</td><td><code>Last-Event-ID</code> on reconnect</td><td>stream: <code>hello</code>, <code>phone_connected</code>, <code>image</code>, <code>done</code>, <code>expired</code></td></tr>
+<tr><td><span class="meth">GET</span><code>…/{id}</code></td><td>app.js, every 1.5 s if events do not get through</td><td></td><td><code>connected</code>, <code>count</code>, <code>done</code></td></tr>
+<tr><td><span class="meth">POST</span><code>…/{id}/connect</code></td><td>m.js on load</td><td></td><td><code>count</code>, <code>max</code> (12)</td></tr>
+<tr><td><span class="meth">POST</span><code>…/{id}/images</code></td><td>m.js, each photo as soon as it is taken</td><td>multipart <code>file</code>, JPEG, PNG or HEIC, 10 MB at most</td><td><code>n</code>, <code>count</code></td></tr>
+<tr><td><span class="meth">POST</span><code>…/{id}/done</code></td><td>m.js, Done button</td><td></td><td><code>ok</code></td></tr>
+<tr><td><span class="meth">GET</span><code>…/{id}/images/{n}</code></td><td>app.js, on each <code>image</code> event</td><td></td><td>the photo bytes, once; 410 after that</td></tr>
+<tr><td><span class="meth">DELETE</span><code>…/{id}</code></td><td>app.js after done, or on leaving the page (keepalive)</td><td></td><td><code>ok</code></td></tr>
+<tr class="grp"><td colspan="4">Other</td></tr>
+<tr><td><span class="meth">GET</span><code>/api/health</code></td><td>monitoring</td><td></td><td><code>{"ok": true}</code></td></tr>
+<tr><td><span class="meth">GET</span><code>/api/docs</code></td><td>developers</td><td></td><td>OpenAPI page generated from the Pydantic models</td></tr>
+</tbody></table>
+<p class="note" style="margin-top:14px">The request and response shapes are the Pydantic models in <code>engine/models.py</code> (<code>Case</code>, <code>Dose</code>, the four date kinds) and the dicts built in <code>render/text.py</code>. FastAPI checks every body against them and answers 422 before any rule runs.</p>
+</div></section>
+
+<section class="band" id="evaluate"><div class="wrap">
+<h2>Evaluate: the whole case, every time</h2>
+<div class="two">
+<div>
+<ol class="steps">
+<li>Any change on the review or assess step (a dose edited, a question answered, the reference date moved) calls <code>evaluateNow()</code>.</li>
+<li>It waits 60 ms so a burst of clicks makes one request, then <code>buildCase()</code> packs the visit from state S.</li>
+<li>Each request takes a number from <code>evalSeq</code>. An answer that comes back after a newer request was sent is dropped, so a slow reply never overwrites a fresher one.</li>
+<li>The server validates the case, runs the engine on the knowledge bundle, turns codes into text in the chosen language and returns it with the time it took.</li>
+<li>If the patient explainer is open, it is fetched again so it follows the screen.</li>
+</ol>
+<p class="note">Patient-entered or misread doses stay in the case with their <code>provenance</code> and <code>flags</code>; the screen-only <code>manual</code> marker is stripped before sending.</p>
+</div>
+<div class="codebox">
+<div class="lbl"><span>POST /api/evaluate, sample body</span><button type="button" data-copy="evbody">Copy</button></div>
+<pre id="evbody">{
+  "case": {
+    "dob": "1958-04-02",
+    "canton": "ZH",
+    "reference_date": "2027-03-10",
+    "history": [
+      { "id": "p1-3", "vaccine": "dtp",
+        "date": { "kind": "partial", "year": 2009 },
+        "provenance": "transcribed" }
+    ],
+    "facts": { "pregnant": "no", "fever": "unknown" },
+    "requested": ["influenza", "zoster"]
+  },
+  "lang": "de"
+}</pre>
+</div>
+</div>
+<p class="note" style="margin-top:12px">Sample values, made up for this page. <code>history</code> may also be the string <code>"no-booklet"</code>; a dose date is <code>exact</code>, <code>partial</code>, <code>candidates</code> or <code>unknown</code>, never a guessed day.</p>
+<h3>Explainer and handout</h3>
+<p>Both send the same <code>{case, lang}</code>; the handout adds the pharmacy and advisor from the Settings panel, which live in the page's memory only. The Handout button opens the new tab synchronously on the click so pop-up blockers let it through, then fills it with the HTML the server returns and prints it: Save as PDF gives the A4 file. The browser checks each page for overflow, the same check the PDF renderer runs.</p>
+</div></section>
+
+<section class="band" id="photos"><div class="wrap">
+<h2>A booklet photo, from file to doses</h2>
+<ol class="steps">
+<li>A photo arrives by file picker, drag and drop or the phone. All three call <code>addPhotos()</code>, so they share one path from here on.</li>
+<li>Reading waits until the birth date is entered, because the server needs it to resolve two-digit years and ages.</li>
+<li>The browser scales the photo to 2000 px on the long edge, re-encodes it as JPEG 0.85 and posts it as multipart form data with <code>dob</code>, <code>reference_date</code> and the page number.</li>
+<li>The server refuses anything over 15 MB, then sends the image to the vision model. <span class="acc">This is the only data that leaves our system.</span> The model only transcribes rows; it decides nothing.</li>
+<li>The server normalises the rows into <code>Dose</code> objects against the knowledge bundle and returns both, so the review screen can show what was read next to what it became.</li>
+<li>No credentials, a timeout, a refusal or an unreadable answer all come back as 503 <code>reader-unavailable</code> with a reason; the page is marked and the pharmacist enters the doses by hand.</li>
+</ol>
+</div></section>
+
+<section class="band" id="phone"><div class="wrap">
+<h2>Phone upload: the one conversation with memory</h2>
+<p>The phone and the desktop never talk to each other. The server holds a session for at most 15 minutes in between: the phone pushes photos in, the desktop is told about each one and takes it out.</p>
+<figure class="dg seq"><div class="sv">
+<svg viewBox="0 0 1040 620" role="img" aria-label="Sequence of the phone upload: the desktop creates a session and listens for events, the phone connects and posts photos, the desktop fetches each photo once, and deletes the session when the phone says done.">
+<defs>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hf"/></marker>
+</defs>
+<rect class="z" x="70" y="16" width="140" height="40" rx="8"/><text class="zl" x="140" y="41" text-anchor="middle">Desktop</text>
+<rect class="eng" x="450" y="16" width="140" height="40" rx="8"/><text class="tw" x="520" y="41" text-anchor="middle">Server</text>
+<rect class="z" x="830" y="16" width="140" height="40" rx="8"/><text class="zl" x="900" y="41" text-anchor="middle">Phone</text>
+<line class="ll" x1="140" y1="56" x2="140" y2="560"/><line class="ll" x1="520" y1="56" x2="520" y2="560"/><line class="ll" x1="900" y1="56" x2="900" y2="560"/>
+
+<line class="ar" x1="140" y1="92" x2="518" y2="92" marker-end="url(#b)"/><text class="lb" x="330" y="85" text-anchor="middle">POST /api/upload-sessions</text>
+<line class="rt" x1="520" y1="120" x2="142" y2="120" marker-end="url(#b)"/><text class="lb" x="330" y="113" text-anchor="middle">id, token, QR code as SVG</text>
+<line class="ar" x1="140" y1="158" x2="518" y2="158" marker-end="url(#b)"/><text class="lb" x="330" y="151" text-anchor="middle">GET …/events (stream stays open)</text>
+<line class="rt" x1="520" y1="184" x2="142" y2="184" marker-end="url(#b)"/><text class="lb" x="330" y="177" text-anchor="middle">event hello (none in 4 s: poll every 1.5 s)</text>
+
+<line class="ar" x1="900" y1="226" x2="522" y2="226" marker-end="url(#b)"/><text class="lb" x="710" y="219" text-anchor="middle">scan: GET /m/{id}?t=…, then POST /connect</text>
+<line class="rt flow" x1="520" y1="254" x2="142" y2="254" marker-end="url(#b)"/><text class="lb" x="330" y="247" text-anchor="middle">event phone_connected</text>
+
+<line class="ar" x1="900" y1="300" x2="522" y2="300" marker-end="url(#b)"/><text class="lb" x="710" y="293" text-anchor="middle">POST /images, one per photo</text>
+<rect class="bx" x="540" y="310" width="150" height="24" rx="4"/><text class="s" x="615" y="326" text-anchor="middle">photo n in RAM</text>
+<line class="rt flow" x1="520" y1="352" x2="142" y2="352" marker-end="url(#b)"/><text class="lb" x="330" y="345" text-anchor="middle">event image, n</text>
+<line class="ar" x1="140" y1="388" x2="518" y2="388" marker-end="url(#b)"/><text class="lb" x="330" y="381" text-anchor="middle">GET …/images/{n}</text>
+<line class="rt" x1="520" y1="416" x2="142" y2="416" marker-end="url(#b)"/><text class="lb" x="330" y="409" text-anchor="middle">photo bytes, then dropped (read once)</text>
+<text class="s" x="150" y="440">addPhotos(): read like a dropped file</text>
+
+<line class="ar" x1="900" y1="472" x2="522" y2="472" marker-end="url(#b)"/><text class="lb" x="710" y="465" text-anchor="middle">POST /done</text>
+<line class="rt flow" x1="520" y1="498" x2="142" y2="498" marker-end="url(#b)"/><text class="lb" x="330" y="491" text-anchor="middle">event done</text>
+<line class="ar" x1="140" y1="532" x2="518" y2="532" marker-end="url(#b)"/><text class="lb" x="330" y="525" text-anchor="middle">DELETE session (after the last photo is in)</text>
+
+<rect x="70" y="572" width="900" height="36" rx="6" fill="none" stroke="var(--acc)" stroke-width="1.5"/>
+<text class="t lbe" x="520" y="595" text-anchor="middle">15 minutes after creation, at any step: the sweep drops the session, the desktop gets expired, every call gets 410</text>
+</svg></div>
+<figcaption>Solid arrows are requests; dashed arrows are answers and pushed events. Each photo crosses the server once: it is held only until the desktop has fetched it.</figcaption>
+</figure>
+<h3>Why it holds up behind proxies</h3>
+<ul>
+<li><b>Events first, polling as a fallback.</b> The stream starts with <code>hello</code>. A Cloudflare quick tunnel holds the stream back without an error, so if <code>hello</code> has not arrived within 4 seconds, or the stream errors, the desktop closes it and asks <code>GET …/{id}</code> every 1.5 seconds instead. Both paths end in the same <code>fetchUploadImage(n)</code>, which skips photos it already has.</li>
+<li><b>Reconnects resume.</b> Every event has an id; the browser sends <code>Last-Event-ID</code> when it reconnects and the server replays only what came after. The server asks for a 2 s retry and sends a comment every 15 s of quiet so proxies keep the line open.</li>
+<li><b>The token is the key.</b> 32 random bytes in the link, compared in constant time on every call: 403 for a wrong token, 410 for a session that is gone. Only the path is logged, never the query string.</li>
+<li><b>Expiry does not wait for traffic.</b> A background task sweeps every 30 seconds, so a session outlives 15 minutes by 30 seconds at most, even if the desktop crashed. When the desktop learns of expiry before any photo arrived, it swaps the QR code quietly.</li>
+<li><b>Limits.</b> 12 photos a session, 10 MB each, JPEG, PNG or HEIC; the phone sends its own re-encoded JPEG, which also strips location data.</li>
+</ul>
+</div></section>
+
+<section class="band" id="errors"><div class="wrap">
+<h2>What an error looks like to the screen</h2>
+<p>The <code>api()</code> helper parses the body even on failure and throws an error carrying the status and the server's <code>detail</code>; each caller decides what the pharmacist sees.</p>
+<table class="stack">
+<thead><tr><th>Status</th><th>From</th><th>Means</th><th>Screen does</th></tr></thead>
+<tbody>
+<tr><td><code>422</code></td><td>any JSON endpoint</td><td>body does not match the model</td><td>assess shows the evaluation error callout</td></tr>
+<tr><td><code>413</code></td><td>read-booklet, images</td><td>photo over 15 MB / 10 MB</td><td>page or phone shot marked with the file error</td></tr>
+<tr><td><code>415</code></td><td>images</td><td>not JPEG, PNG or HEIC</td><td>phone shows the file error</td></tr>
+<tr><td><code>503</code></td><td>read-booklet</td><td>vision model unavailable or declined</td><td>page marked, doses entered by hand</td></tr>
+<tr><td><code>403</code></td><td>upload sessions</td><td>wrong token</td><td>phone: invalid link; desktop: treat as expired</td></tr>
+<tr><td><code>409</code></td><td>images</td><td>13th photo</td><td>phone: too many photos</td></tr>
+<tr><td><code>410</code></td><td>upload sessions</td><td>session expired, or photo already handed over</td><td>desktop makes a new QR code or counts the photo as lost; phone stops</td></tr>
+<tr><td><code>501</code></td><td>handout.pdf</td><td>Playwright not installed</td><td>not called by the screen</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="deploy"><div class="wrap">
+<h2>The same wiring, wherever it runs</h2>
+<p>Because the pages and the API share one origin, nothing in the browser code changes between environments. What changes is only how the phone reaches the server.</p>
+<table class="stack">
+<thead><tr><th>Setup</th><th>Address</th><th>Phone upload</th></tr></thead>
+<tbody>
+<tr><td>Local</td><td><code>http://localhost:8000</code></td><td>the QR code points at localhost, which a phone cannot reach; the screen warns about it</td></tr>
+<tr><td>Cloudflare quick tunnel</td><td>random <code>*.trycloudflare.com</code> over HTTPS</td><td>works; the tunnel holds the event stream back, so the desktop falls back to polling. Set <code>PUBLIC_BASE_URL</code> if the QR code still shows localhost</td></tr>
+<tr><td>Cloudflare Worker + container</td><td><code>*.workers.dev</code></td><td>the Worker forwards every request to one container named <code>navigator</code>, so all calls reach the same memory; it sleeps after 20 minutes idle, longer than a session lives</td></tr>
+</tbody></table>
+</div></section>
+
+<script>
+{
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const text = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+    });
+  }
+}
+</script>
+</body>
+</html>
