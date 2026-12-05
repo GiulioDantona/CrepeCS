@@ -9,6 +9,7 @@ START Hack 2026 (GSK case). A counter assistant for Swiss pharmacies: it reads a
 - `requirements.md` – what we build. This is the primary goal.
 - `design.md` – how we build it. Follow it. `design-review.md` (repo root) is the review of it.
 - If the design can't meet a requirement, requirements win: say so and update `design.md` (open decisions go in its §12). Don't quietly drift from it in code.
+- Keep the docs in step with the code. Every change to the design or the system (architecture, data flow, endpoints, privacy, storage, a product rule) updates the docs it affects in the same commit. That means `requirements.md` if what we build changes, `design.md`, and the explainer pages in `docs/` (`system-design.html`, `counter-visit.html`, `frontend-backend.html`, `phone-upload-and-tunnel.md`). For run or deploy changes, it also means `README.md`. If you leave a doc out, name it in the commit message. Some explainer pages are also published as claude.ai artifacts; only their owner republishes those.
 - If a memory disagrees with `requirements.md` or `design.md`, ask which one is current.
 
 ## Layout
