@@ -74,8 +74,22 @@ a:hover { color: var(--primary-700); }
 .radios { display: flex; flex-direction: column; gap: 8px; }
 .radios--inline { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .radios__divider { color: var(--text-2); }
-.radio, .checkbox { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-.radio input, .checkbox input { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+/* the whole row is the click target; the visible control keeps its size */
+.radio, .checkbox { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px 8px 4px; cursor: pointer; border-radius: var(--radius); }
+.radio:hover, .checkbox:hover { background: var(--bg-2); }
+.radio input, .checkbox input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
+/* shared date field with calendar popover */
+.date-field { position: relative; display: flex; align-items: center; gap: 4px; }
+.date-field__btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 0; text-decoration: none; }
+.datepop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; width: 300px; }
+.datepop__head { display: flex; gap: 8px; margin-bottom: 8px; }
+.datepop__head .select { flex: 1; }
+.datepop__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.datepop__dow { font-size: .75rem; color: var(--text-2); padding: 2px 0; }
+.datepop__day { font: inherit; font-size: .9rem; height: 36px; border: 0; border-radius: var(--radius); background: none; color: var(--text); cursor: pointer; }
+.datepop__day:hover { background: var(--bg-2); }
+.datepop__day.is-selected { background: var(--primary); color: #fff; font-weight: 700; }
+.datepop__day:disabled { color: var(--border); cursor: default; background: none; }
 .checkboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; }
 .conditional { border-left: 4px solid var(--border); padding: 8px 0 8px 16px; margin-top: 12px; }
 .has-error { border-left: 4px solid var(--err); padding-left: 12px; }

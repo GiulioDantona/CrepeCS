@@ -418,5 +418,12 @@
  "ui.ics_one": "Ajouter au calendrier",
  "ui.close": "Fermer",
  "ui.footer_privacy": "Rien n’est enregistré : fermer cet onglet termine la visite. Données fictives uniquement.",
- "ui.footer_version": "Règles {version} · données au {frozen} · {regime}"
+ "ui.footer_version": "Règles {version} · données au {frozen} · {regime}",
+
+ "ui.date_placeholder": "JJ.MM.AAAA",
+ "ui.open_calendar": "Ouvrir le calendrier",
+ "ui.calendar": "Choisir une date",
+ "ui.month": "Mois",
+ "ui.year": "Année",
+ "ui.err_dob_format": "Saisir la date de naissance au format JJ.MM.AAAA, par exemple 14.03.1992"
 }

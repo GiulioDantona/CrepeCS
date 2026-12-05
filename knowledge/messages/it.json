@@ -418,5 +418,12 @@
  "ui.ics_one": "Aggiungi al calendario",
  "ui.close": "Chiudi",
  "ui.footer_privacy": "Niente viene salvato: chiudendo questa scheda la visita termina. Solo dati fittizi.",
- "ui.footer_version": "Regole {version} · dati al {frozen} · {regime}"
+ "ui.footer_version": "Regole {version} · dati al {frozen} · {regime}",
+
+ "ui.date_placeholder": "GG.MM.AAAA",
+ "ui.open_calendar": "Apri il calendario",
+ "ui.calendar": "Scegli una data",
+ "ui.month": "Mese",
+ "ui.year": "Anno",
+ "ui.err_dob_format": "Inserire la data di nascita come GG.MM.AAAA, per esempio 14.03.1992"
 }

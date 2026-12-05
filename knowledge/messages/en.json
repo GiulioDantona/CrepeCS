@@ -418,5 +418,12 @@
  "ui.ics_one": "Add to calendar",
  "ui.close": "Close",
  "ui.footer_privacy": "Nothing is stored: closing this tab ends the visit. Fictional data only.",
- "ui.footer_version": "Rules {version} · data frozen {frozen} · {regime}"
+ "ui.footer_version": "Rules {version} · data frozen {frozen} · {regime}",
+
+ "ui.date_placeholder": "DD.MM.YYYY",
+ "ui.open_calendar": "Open calendar",
+ "ui.calendar": "Choose a date",
+ "ui.month": "Month",
+ "ui.year": "Year",
+ "ui.err_dob_format": "Enter the date of birth as DD.MM.YYYY, for example 14.03.1992"
 }

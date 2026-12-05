@@ -94,6 +94,188 @@ async function api(path, body) {
   return data;
 }
 
+// ------------------------------------------------------------------ date field (shared)
+// Text input with a TT.MM.JJJJ mask plus a small calendar popover. Typing never
+// re-renders the page: the value is committed on blur, Enter, 8 digits or a calendar pick.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function calendarIcon() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "24"); svg.setAttribute("height", "24");
+  svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  for (const [tag, a] of [["rect", { x: 3, y: 5, width: 18, height: 16, rx: 2 }], ["path", { d: "M3 10h18M8 3v4M16 3v4" }]]) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(a)) el.setAttribute(k, v);
+    el.setAttribute("fill", "none"); el.setAttribute("stroke", "currentColor"); el.setAttribute("stroke-width", "2");
+    svg.append(el);
+  }
+  return svg;
+}
+
+// Pasted ISO dates (1992-03-14) become 14.03.1992; "/" and "-" become ".".
+function isoPaste(raw) {
+  const m = raw.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  return m ? `${m[3].padStart(2, "0")}.${m[2].padStart(2, "0")}.${m[1]}` : null;
+}
+
+function maskDate(raw, deleting) {
+  const iso = isoPaste(raw);
+  if (iso) return iso;
+  const parts = raw.split(/[./\-\s]/);
+  let digits = "";
+  parts.forEach((p, i) => {
+    let ds = p.replace(/\D/g, "");
+    if (i < parts.length - 1 && digits.length < 4 && ds.length === 1) ds = "0" + ds; // "1." -> "01."
+    digits += ds;
+  });
+  digits = digits.slice(0, 8);
+  let out = digits.slice(0, 2);
+  if (digits.length > 2) out += "." + digits.slice(2, 4);
+  if (digits.length > 4) out += "." + digits.slice(4);
+  if (!deleting && (digits.length === 2 || digits.length === 4) && /[./\-]$/.test(raw)) out += ".";
+  return out;
+}
+
+function normaliseSeparators(raw) {
+  return isoPaste(raw) || raw.replace(/[/\-]/g, ".");
+}
+
+// Caret position in `out` after the same number of digits as before the caret in `raw`.
+function caretAfter(raw, out, sel) {
+  const n = raw.slice(0, sel).replace(/\D/g, "").length;
+  if (!n) return 0;
+  let seen = 0;
+  for (let i = 0; i < out.length; i++) if (/\d/.test(out[i]) && ++seen === n) return i + 1;
+  return out.length;
+}
+
+function dateField({ id, value, onCommit, onDraft, max, partial = false, autocomplete, defaultYear, describedBy }) {
+  const input = h("input", { type: "text", id, class: "input input--date", value: value || "",
+    inputmode: partial ? "text" : "numeric", autocomplete: autocomplete || "off", spellcheck: "false",
+    placeholder: partial ? "" : t("ui.date_placeholder"), "aria-describedby": describedBy || false });
+  let last = (value || "").trim();
+  const commit = () => {
+    const txt = input.value.trim();
+    if (txt === last) return;
+    last = txt;
+    if (onCommit) onCommit(txt);
+  };
+  input.addEventListener("input", (e) => {
+    const raw = input.value;
+    const out = partial ? normaliseSeparators(raw) : maskDate(raw, (e.inputType || "").startsWith("delete"));
+    if (out !== raw) {
+      const pos = partial ? Math.min(input.selectionStart, out.length) : caretAfter(raw, out, input.selectionStart);
+      input.value = out;
+      input.setSelectionRange(pos, pos);
+    }
+    if (onDraft) onDraft(input.value);
+    if (!partial && input.value.replace(/\D/g, "").length === 8) commit();
+  });
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  const wrap = h("div", { class: "date-field" }, input);
+  const btn = h("button", { type: "button", class: "btn btn--link date-field__btn", "aria-label": t("ui.open_calendar"),
+    "aria-haspopup": "dialog", "aria-expanded": "false",
+    onclick: () => openDatePop(wrap, input, btn, { max, defaultYear,
+      pick: (text) => { input.value = text; if (onDraft) onDraft(text); commit(); } }) }, calendarIcon());
+  wrap.append(btn);
+  return wrap;
+}
+
+let datePop = null;
+
+function closeDatePop(focusButton) {
+  if (!datePop) return;
+  const p = datePop;
+  datePop = null;
+  p.el.remove();
+  p.btn.setAttribute("aria-expanded", "false");
+  document.removeEventListener("mousedown", p.outside, true);
+  if (focusButton) p.btn.focus();
+}
+
+function isoOf(y, m, d) { return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
+
+function openDatePop(wrap, input, btn, { max, defaultYear, pick }) {
+  if (datePop && datePop.wrap === wrap) { closeDatePop(true); return; }
+  closeDatePop(false);
+  const maxIso = max || S.ref;
+  const maxYear = +maxIso.slice(0, 4);
+  const cur = parseDateInput(input.value);
+  const selected = cur && cur.kind === "exact" ? cur.date : null;
+  let focusIso = selected || isoOf(defaultYear || 1980, cur && cur.kind === "partial" && cur.month ? cur.month : 1, 1);
+  if (cur && cur.kind === "partial" && !selected) focusIso = isoOf(cur.year, cur.month || 1, 1);
+  if (focusIso > maxIso) focusIso = maxIso;
+
+  const locale = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" }[S.lang] || "en-GB";
+  const monthName = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
+  const dayName = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const fullName = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+  const monthSel = h("select", { class: "select select--small", "aria-label": t("ui.month") },
+    Array.from({ length: 12 }, (_, i) => h("option", { value: i + 1 }, monthName.format(new Date(Date.UTC(2000, i, 1))))));
+  const yearSel = h("select", { class: "select select--small", "aria-label": t("ui.year") },
+    Array.from({ length: maxYear - 1899 }, (_, i) => h("option", { value: maxYear - i }, String(maxYear - i))));
+  const grid = h("div", { class: "datepop__grid", role: "grid" });
+  const el = h("div", { class: "datepop", role: "dialog", "aria-label": t("ui.calendar") },
+    h("div", { class: "datepop__head" }, monthSel, yearSel), grid);
+
+  const draw = (focus) => {
+    focusIso = focus;
+    const [y, m] = focus.split("-").map(Number);
+    monthSel.value = String(m); yearSel.value = String(y);
+    const first = new Date(Date.UTC(y, m - 1, 1));
+    const lead = (first.getUTCDay() + 6) % 7; // Monday first
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const cells = [];
+    for (let i = 0; i < 7; i++) cells.push(h("span", { class: "datepop__dow", "aria-hidden": "true" }, dayName.format(new Date(Date.UTC(2024, 0, 1 + i)))));
+    for (let i = 0; i < lead; i++) cells.push(h("span", {}));
+    for (let d = 1; d <= days; d++) {
+      const iso = isoOf(y, m, d);
+      cells.push(h("button", { type: "button", class: "datepop__day" + (iso === selected ? " is-selected" : ""),
+        "data-iso": iso, tabindex: iso === focus ? "0" : "-1", disabled: iso > maxIso,
+        "aria-label": fullName.format(new Date(iso + "T00:00:00Z")), "aria-pressed": iso === selected ? "true" : "false",
+        onclick: () => { closeDatePop(false); pick(fmtDate(iso)); input.focus(); } }, String(d)));
+    }
+    grid.replaceChildren(...cells);
+  };
+  const move = (delta) => {
+    const d = new Date(focusIso + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + delta);
+    let iso = d.toISOString().slice(0, 10);
+    if (iso > maxIso) iso = maxIso;
+    if (iso < "1900-01-01") iso = "1900-01-01";
+    draw(iso);
+    const b = grid.querySelector(`[data-iso="${iso}"]`);
+    if (b) b.focus();
+  };
+  const fromSelects = () => {
+    const y = +yearSel.value, m = +monthSel.value;
+    const day = Math.min(+focusIso.slice(8, 10), new Date(Date.UTC(y, m, 0)).getUTCDate());
+    let iso = isoOf(y, m, day);
+    if (iso > maxIso) iso = maxIso;
+    draw(iso);
+  };
+  monthSel.addEventListener("change", fromSelects);
+  yearSel.addEventListener("change", fromSelects);
+  grid.addEventListener("keydown", (e) => {
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (delta) { e.preventDefault(); move(delta); }
+  });
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); closeDatePop(true); } });
+  el.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && !el.contains(e.relatedTarget) && e.relatedTarget !== btn) closeDatePop(false);
+  });
+  const outside = (e) => { if (!el.contains(e.target) && !btn.contains(e.target)) closeDatePop(false); };
+  document.addEventListener("mousedown", outside, true);
+  datePop = { el, btn, wrap, outside };
+  draw(focusIso);
+  wrap.append(el);
+  btn.setAttribute("aria-expanded", "true");
+  const target = grid.querySelector(`[data-iso="${focusIso}"]`) || monthSel;
+  target.focus();
+}
+
 function applyStaticText() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -145,12 +327,18 @@ function renderFooter() {
 // ------------------------------------------------------------------ render
 
 function render() {
-  const focusId = document.activeElement && document.activeElement.id;
+  const active = document.activeElement;
+  const focusId = active && active.id;
+  const sel = active && active.tagName === "INPUT" && active.type === "text" ? [active.selectionStart, active.selectionEnd] : null;
+  closeDatePop(false);
   applyStaticText();
   renderErrors();
   const app = document.getElementById("app");
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
-  if (focusId) { const el = document.getElementById(focusId); if (el) el.focus({ preventScroll: true }); }
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]); }
+  }
 }
 
 function renderSteps() {
@@ -175,14 +363,18 @@ function errorFor(field) {
   return e ? h("p", { class: "error-message", id: `${field}-error` }, h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), e.text) : null;
 }
 
+// A radio or checkbox whose whole row is the click target (input inside its label).
+function choice(type, attrs, label) {
+  return h("label", { class: type === "radio" ? "radio" : "checkbox", for: attrs.id },
+    h("input", { type, ...attrs }), h("span", { class: "choice__label" }, label));
+}
+
 function triFieldset(id, legend, value, onChange, opts = {}) {
   const name = `tri-${id}`;
   const err = errorFor(`f-${id}`);
   const opt = (v, label) => {
     const rid = v === "yes" ? `f-${id}` : `f-${id}-${v}`;
-    return h("div", { class: "radio" },
-      h("input", { type: "radio", id: rid, name, value: v, checked: value === v, onchange: () => onChange(v) }),
-      h("label", { for: rid }, label));
+    return choice("radio", { id: rid, name, value: v, checked: value === v, onchange: () => onChange(v) }, label);
   };
   return h("fieldset", { class: "fieldset" + (err ? " has-error" : ""), "aria-describedby": err ? `f-${id}-error` : false },
     h("legend", { class: "fieldset__legend" }, legend),
@@ -205,16 +397,15 @@ function renderVisit() {
   form.append(h("h1", { class: "h1" }, t("ui.visit_title")),
     h("p", { class: "lead" }, t("ui.visit_lead")));
 
-  // 1 date of birth
-  const dobErr = errorFor("dob");
-  form.append(h("div", { class: "field" + (dobErr ? " has-error" : "") },
+  // 1 date of birth: typed text is kept in v.dobText, the ISO date in v.dob
+  const dobMsg = dobErrorText();
+  form.append(h("div", { class: "field" + (dobMsg ? " has-error" : ""), id: "dob-field" },
     h("label", { for: "dob", class: "label" }, t("ui.q_dob")),
-    h("p", { class: "hint" }, t("ui.q_dob_hint")),
-    dobErr,
-    h("input", { type: "date", id: "dob", class: "input input--date", value: v.dob, max: S.ref,
-      onchange: (e) => { v.dob = e.target.value; render(); startReads(); } }),
-    age !== null && age >= 0 ? h("p", { class: "muted" }, t("ui.age_on", { age, date: fmtDate(S.ref) })) : null,
-    age !== null && age >= 0 && age < 16 ? h("div", { class: "callout callout--warning" }, h("strong", {}, t("ui.under_16_title")), " ", t("ui.under_16_text")) : null));
+    h("p", { class: "hint", id: "dob-hint" }, t("ui.q_dob_hint")),
+    h("p", { class: "error-message", id: "dob-error", hidden: !dobMsg }, h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), dobMsg || ""),
+    dateField({ id: "dob", value: v.dobText !== undefined ? v.dobText : fmtDate(v.dob), max: S.ref, autocomplete: "bday",
+      describedBy: "dob-hint dob-error", onDraft: (txt) => { v.dobText = txt; }, onCommit: commitDob }),
+    h("div", { id: "dob-extra" }, dobExtras())));
 
   // 2 canton
   const cantonSel = h("select", { id: "canton", class: "select", onchange: (e) => { v.canton = e.target.value; } },
@@ -254,10 +445,9 @@ function renderVisit() {
   form.append(h("fieldset", { class: "fieldset" },
     h("legend", { class: "fieldset__legend" }, t("ui.q_requested")),
     h("p", { class: "hint" }, t("ui.q_requested_hint")),
-    h("div", { class: "checkboxes" }, S.meta.vaccines.map((vid) => h("div", { class: "checkbox" },
-      h("input", { type: "checkbox", id: `req-${vid}`, checked: v.requested.includes(vid),
-        onchange: (e) => { v.requested = e.target.checked ? [...v.requested, vid] : v.requested.filter((x) => x !== vid); } }),
-      h("label", { for: `req-${vid}` }, t(`vaccine.${vid}`)))))));
+    h("div", { class: "checkboxes" }, S.meta.vaccines.map((vid) => choice("checkbox", { id: `req-${vid}`, checked: v.requested.includes(vid),
+      onchange: (e) => { v.requested = e.target.checked ? [...v.requested, vid] : v.requested.filter((x) => x !== vid); } },
+    t(`vaccine.${vid}`))))));
 
   // 5-10 health questions
   form.append(h("h2", { class: "h2" }, t("ui.health_title")), h("p", { class: "hint" }, t("ui.health_hint")));
@@ -267,6 +457,50 @@ function renderVisit() {
   }
   form.append(h("div", { class: "actions" }, h("button", { type: "submit", class: "btn btn--primary" }, t("ui.continue"))));
   return form;
+}
+
+function dobErrorText() {
+  if (S.visit.dobError) return S.visit.dobError;
+  const e = S.errors.find((x) => x.field === "dob");
+  return e ? e.text : "";
+}
+
+function dobExtras() {
+  const age = ageOn(S.visit.dob, S.ref);
+  if (age === null || age < 0) return [];
+  return [h("p", { class: "muted" }, t("ui.age_on", { age, date: fmtDate(S.ref) })),
+    age < 16 ? h("div", { class: "callout callout--warning" }, h("strong", {}, t("ui.under_16_title")), " ", t("ui.under_16_text")) : null]
+    .filter(Boolean);
+}
+
+// Commit the typed birth date: validate, then update only the age line, the
+// under-16 callout and the error in place (no full render while the field is in use).
+function commitDob(text) {
+  const v = S.visit;
+  v.dobText = text;
+  v.dobError = "";
+  if (!text) v.dob = "";
+  else {
+    const p = parseDateInput(text);
+    if (!p || p.kind !== "exact") { v.dob = ""; v.dobError = t("ui.err_dob_format"); }
+    else if (p.date > S.ref) { v.dob = ""; v.dobError = t("ui.err_dob_future"); }
+    else v.dob = p.date;
+  }
+  if (v.dob) S.errors = S.errors.filter((e) => e.field !== "dob");
+  updateDobField();
+  renderErrors();
+  startReads();
+}
+
+function updateDobField() {
+  const field = document.getElementById("dob-field");
+  if (!field) return;
+  const msg = dobErrorText();
+  field.classList.toggle("has-error", !!msg);
+  const err = document.getElementById("dob-error");
+  err.hidden = !msg;
+  err.replaceChildren(h("span", { class: "visually-hidden" }, t("ui.error_prefix") + " "), msg);
+  document.getElementById("dob-extra").replaceChildren(...dobExtras());
 }
 
 function renderPageStatus() {
@@ -279,7 +513,7 @@ function renderPageStatus() {
 function validateVisit() {
   const v = S.visit;
   const errs = [];
-  if (!v.dob) errs.push({ field: "dob", text: t("ui.err_dob") });
+  if (!v.dob) errs.push({ field: "dob", text: v.dobError || t("ui.err_dob") });
   else if (v.dob > S.ref) errs.push({ field: "dob", text: t("ui.err_dob_future") });
   if (!v.booklet) errs.push({ field: "booklet-photos", text: t("ui.err_booklet") });
   if (v.booklet === "demo" && !S.doses.length) errs.push({ field: "demo-id", text: t("ui.err_demo") });
@@ -340,7 +574,7 @@ async function readPage(p, i) {
 
 async function loadDemo() {
   const d = await api(`/api/demo/${S.visit.demoId}?reference_date=${S.ref}`);
-  S.visit.dob = d.dob; S.visit.canton = d.canton;
+  S.visit.dob = d.dob; S.visit.dobText = fmtDate(d.dob); S.visit.dobError = ""; S.visit.canton = d.canton;
   S.pages = d.pages.map((p, i) => ({ name: `${d.id} · ${i + 1}`, url: p.image, status: "done", doses: [] }));
   S.doses = d.doses;
   S.errors = S.errors.filter((e) => !["dob", "demo-id", "booklet-photos"].includes(e.field));
@@ -406,7 +640,11 @@ function renderDoseRow(d) {
 }
 
 function renderDoseEdit(d) {
-  const dateIn = h("input", { id: `edit-date-${d.id}`, class: "input input--short", value: d.date.kind === "candidates" ? "" : doseDateText(d.date), placeholder: "dd.mm.yyyy" });
+  // Free text here (MM.JJJJ, JJJJ and "?" are valid too), same field and calendar as the birth date.
+  const dateBox = dateField({ id: `edit-date-${d.id}`, value: d.date.kind === "candidates" || d.date.kind === "unknown" ? "" : doseDateText(d.date),
+    partial: true, max: S.ref, describedBy: `edit-date-${d.id}-hint`,
+    defaultYear: d.date.kind === "candidates" ? +d.date.dates[0].slice(0, 4) : +S.ref.slice(0, 4) });
+  const dateIn = dateBox.querySelector("input");
   const vacSel = h("select", { id: `edit-vac-${d.id}`, class: "select" },
     [...ENGINE(), "mmr", "hepb", "hepa", "hepab", "hpv", "varicella", "yellow-fever", "typhoid", "rabies", "cholera", "unknown"]
       .map((v) => h("option", { value: v, selected: v === d.vaccine }, t(`vaccine.${v}`))));
@@ -416,7 +654,7 @@ function renderDoseEdit(d) {
   const candidates = d.date.kind === "candidates" ? h("p", { class: "hint" }, t("ui.edit_candidates", { dates: doseDateText(d.date) })) : null;
   return h("div", { class: "summary-list__row is-editing" },
     h("div", { class: "edit-grid" },
-      h("div", { class: "field" }, h("label", { for: dateIn.id, class: "label" }, t("ui.edit_date")), h("p", { class: "hint" }, t("ui.edit_date_hint")), candidates, err, dateIn),
+      h("div", { class: "field" }, h("label", { for: dateIn.id, class: "label" }, t("ui.edit_date")), h("p", { class: "hint", id: `edit-date-${d.id}-hint` }, t("ui.edit_date_hint")), candidates, err, dateBox),
       h("div", { class: "field" }, h("label", { for: vacSel.id, class: "label" }, t("ui.edit_vaccine")), vacSel),
       h("div", { class: "field" }, h("label", { for: provSel.id, class: "label" }, t("ui.edit_provenance")), provSel),
       h("p", { class: "muted" }, t("ui.as_read"), ": ", d.product_as_read || "–")),
