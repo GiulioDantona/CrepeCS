@@ -95,3 +95,37 @@ def test_expiry_drops_session():
 def test_phone_page_served():
     r = client.get("/m/some-id")
     assert r.status_code == 200 and "m.js" in r.text
+
+
+def test_photo_size_limit_and_heic():
+    s, base = _new()
+    t = s["token"]
+    big = b"\xff\xd8\xff" + b"0" * upload.MAX_BYTES
+    assert client.post(f"{base}/images?t={t}", files={"file": ("p.jpg", big, "image/jpeg")}).status_code == 413
+    assert client.get(f"{base}?t={t}").json()["count"] == 0
+    r = client.post(f"{base}/images?t={t}", files={"file": ("p.heic", b"\x00\x00\x00\x18ftypheic", "image/heic")})
+    assert r.status_code == 200
+
+
+def test_event_stream_and_resume():
+    """The laptop's event stream: hello first, then each phone event once, then expired when the session goes.
+    With Last-Event-ID the stream resumes after the last event it saw."""
+    s, base = _new()
+    t = s["token"]
+    client.post(f"{base}/connect?t={t}")
+    client.post(f"{base}/images?t={t}", files={"file": ("p.jpg", JPEG, "image/jpeg")})
+    client.post(f"{base}/done?t={t}")
+
+    def events(headers=None):
+        upload._sessions[s["id"]].expires = time.time() + 0.3     # ends the stream on its second pass
+        body = client.get(f"{base}/events?t={t}", headers=headers or {}).text
+        return [line.split(": ", 1)[1] for line in body.splitlines() if line.startswith("event: ")]
+
+    assert events() == ["hello", "phone_connected", "image", "done", "expired"]
+    s, base = _new()
+    t = s["token"]
+    client.post(f"{base}/connect?t={t}")
+    client.post(f"{base}/images?t={t}", files={"file": ("p.jpg", JPEG, "image/jpeg")})
+    client.post(f"{base}/done?t={t}")
+    assert events({"last-event-id": "1"}) == ["hello", "done", "expired"]
+    assert client.get(f"{base}/events?t=wrong").status_code in (403, 410)

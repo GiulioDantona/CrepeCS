@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigator test suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report for the team, sibling of the system design and browser–server pages
+   IDEA a lab's test register: each file a row, its count drawn to scale, what it proves beside it
+   PICTURE stacked bars per test file, grouped by layer: tests that existed in cobalt, tests added today in vermilion
+   COLOUR white ground, cobalt strip and marks, vermilion for what is new or still missing; night #0a0d18
+   TYPE Space Grotesk 600 for titles and figures, Inter for text, monospace for file names
+   LAYOUT title strip with the three figures, register chart full width, then added tests, gaps, file reference; phones stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf7);--mute:light-dark(#4b5270,#a0a9c8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#d3daf3,#2e3963);--co:light-dark(#1240e0,#8aa0ff);--strip:light-dark(#1240e0,#1838c9);--acc:light-dark(#d93d0b,#ff7d4a);--code:light-dark(#f4f6fd,#10162c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin:0 0 6px}
+p,li{max-width:74ch}
+p{margin:0 0 12px}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.top{background:var(--strip);color:#fff;padding-block:28px 26px}
+.top h1{font-size:clamp(30px,4.2vw,46px);max-width:22ch}
+.top p{font-size:18px;max-width:78ch;margin:12px 0 0;color:#e6ebff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px 32px;margin-top:22px;max-width:760px}
+.figs b{display:block;font:600 clamp(30px,4vw,42px)/1 "Space Grotesk",Inter,sans-serif}
+.figs span{font-size:14px;color:#d4dcff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:2px solid var(--co)}
+@media(max-width:900px){nav{position:static}}
+.scroll{overflow-x:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--mute);margin:0 0 16px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.reg{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.layer{font:600 15px "Space Grotesk",Inter,sans-serif;color:var(--co);padding:18px 0 6px;border-bottom:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:13.5em minmax(0,1fr) minmax(0,1.25fr);gap:6px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row code{font-weight:600;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .t{display:flex;height:18px;flex:none}
+.bar .o{background:var(--co);border-radius:3px 0 0 3px}
+.bar .n{background:var(--acc);border-radius:0 3px 3px 0}
+.bar .o:last-child{border-radius:3px}.bar .n:first-child{border-radius:3px}
+.bar .v{font:600 14px Inter,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .v em{font-style:normal;color:var(--acc)}
+.row .w{font-size:15px;color:var(--mute)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.row .w{grid-column:auto}}
+.added{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 40px;margin:0;padding:0;list-style:none}
+.added li{border-top:2px solid var(--ink);padding:12px 0 18px}
+.added h3 small{font:500 13px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.added ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
+.added ul li{border:0;padding:2px 0}
+.gaps{counter-reset:g;margin:0;padding:0;list-style:none}
+.gaps>li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.gaps>li::before{counter-increment:g;content:counter(g);font:600 22px/1 "Space Grotesk",Inter,sans-serif;color:var(--acc)}
+.gaps p{margin:4px 0 0;color:var(--mute)}
+.codebox{background:var(--code);border:1px solid var(--line);border-radius:8px;max-width:760px}
+.codebox .lbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+.codebox pre{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--co)}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="wrap">
+    <h1>131 tests, all passing: 57 added for rules nobody checked</h1>
+    <p>The suite already pinned the five fictional booklets, the handout and the phone upload. It did not check most per-vaccine schedule rules, the gates across all vaccines, the cantonal warnings, API errors and privacy, or the frontend's texts. Those tests are now written and run. No engine bug turned up.</p>
+    <div class="figs">
+      <div><b>74</b><span>tests before</span></div>
+      <div><b>+57</b><span>tests added today</span></div>
+      <div><b>6 s</b><span>whole suite on a laptop</span></div>
+    </div>
+  </div>
+</header>
+<nav><div class="scroll">
+  <a href="#register">What each file tests</a>
+  <a href="#added">What was added</a>
+  <a href="#gaps">Still not tested</a>
+  <a href="#run">How to run</a>
+</div></nav>
+
+<section class="band" id="register">
+  <div class="wrap">
+    <h2>What each file tests</h2>
+    <p class="key"><span><i style="background:var(--co)"></i>existing tests</span><span><i style="background:var(--acc)"></i>added 05.12.2026</span><span>Bar length is the number of test cases pytest collects (parametrised cases counted separately).</span></p>
+    <div class="reg" id="reg"></div>
+  </div>
+</section>
+
+<section class="band" id="added">
+  <div class="wrap">
+    <h2>What was added, by requirement</h2>
+    <p>Each new test states its expected value worked out by hand from the rule text in <code>requirements.md</code> §5, not copied from what the engine returns. Reference date 05.12.2026 unless a test says otherwise.</p>
+    <ul class="added" id="add"></ul>
+    <p class="note">One new test failed on the first run, and the test was wrong, not the engine: it expected requested vaccines in the order they were typed. The requirements say only that requested ones come first, and the engine sorts them by verdict. The test now checks that.</p>
+  </div>
+</section>
+
+<section class="band" id="gaps">
+  <div class="wrap">
+    <h2>Still not tested</h2>
+    <p>These need a decision, money or hardware, so they were not added today.</p>
+    <ol class="gaps" id="gap"></ol>
+  </div>
+</section>
+
+<section class="band" id="run">
+  <div class="wrap">
+    <h2>How to run</h2>
+    <div class="codebox">
+      <div class="lbl"><span>From the repository root (macOS; on Windows use <code>.venv\Scripts\python.exe</code>)</span><button type="button" id="cp">Copy</button></div>
+      <pre id="cmd">cd backend &amp;&amp; ../.venv/bin/python -m pytest</pre>
+    </div>
+    <p class="note">Expected: <code>131 passed</code>. If <code>test_bundle_is_current</code> fails, a knowledge source changed without a rebuild, or the installed pypdf is not the pinned version. <code>test_scripts_parse</code> is skipped where Node.js is not installed, and <code>test_handout_pdf_needs_playwright</code> where Playwright is.</p>
+  </div>
+</section>
+
+<script>
+{
+const FILES = [
+  ["Rules engine", [
+    ["test_golden.py", 21, 0, "Booklets B1–B5 worked by hand, plus edge cases: under 16, GR follow-up doses only, NE shingles from 65, AR autoimmune, FR polio combination, no booklet, Ticino TBE, an uncertain entry that is asked"],
+    ["test_rules.py", 0, 29, "One test per schedule rule of requirements §5.2 the booklets did not pin, and Show calculation for dT, TBE and shingles"],
+    ["test_gates_cantons.py", 0, 11, "Gates for every vaccine, the under-16 boundary, the cantonal table and its warnings, requested ordering, the 2027 legal regime"],
+    ["test_dates.py", 4, 0, "Day before the 65th birthday, 29 February, year-only dates, the flu and COVID-19 season window"],
+    ["test_invariants.py", 3, 0, "150 random cases: under 16 gives doctor, every fired rule is cited, a tetanus-only dose counts, every \"don't know\" names what decides it"],
+    ["test_citations.py", 2, 0, "Every citation id in the engine exists; the knowledge bundle matches its sources"],
+    ["test_speed.py", 0, 1, "Eight vaccines with probing in under 50 ms (measured 3 to 6 ms)"]]],
+  ["Reading booklets and the paper form", [
+    ["test_booklet.py", 5, 0, "Date parsing, patient-reported and transcribed doses, brand to valency, sticker expiry, uncertain readings never used as values"],
+    ["test_intake.py", 6, 0, "Paper questionnaire: only certain, valid readings are filled in; impossible dates and blanks are listed; no name field"]]],
+  ["Texts and the handout", [
+    ["test_render.py", 6, 0, "Every reason code renders in DE, FR, EN and IT; no brand names; explainer has four sourced rows per vaccine"],
+    ["test_handout.py", 14, 0, "A4 handout matches the reference layout, one language per handout, the template holds no words, official titles stay untranslated"]]],
+  ["Server and screens", [
+    ["test_api.py", 4, 8, "Endpoints, error codes, the same decision in four languages, no caching, no personal data in the access log"],
+    ["test_upload.py", 8, 2, "Phone upload: token, limits, read once, expiry sweep, shutdown, the event stream and its resume"],
+    ["test_frontend.py", 0, 6, "Every message key app.js and m.js look up exists in all four languages; both scripts parse"],
+    ["test_envfile.py", 1, 0, "The .env loader: BOM, comments, real environment variables win"]]]
+];
+const ADDED = [
+  ["Schedule rules", "§5.2 · test_rules.py · 29", [
+    "Influenza: a dose this season is up to date until 15.10.2027; outside the window it is \"not yet\"; contacts and work indications are never reimbursed",
+    "COVID-19: next dose = later of last dose + 6 months and the season window; a recent infection counts; under 65 without risk is not recommended",
+    "TBE: doses at 0, 1 and 6 months; booster 10 years after the last dose, with its calculation",
+    "Shingles: two subunit doses complete; 2 months after a live vaccine; an unclear product is not guessed; 50–64 only with immunodeficiency, which needs a doctor",
+    "dT: last dose at 16–24 or from 65 gives +10 years; dTpa for infant contacts is not reimbursed; incomplete basic immunisation needs a doctor",
+    "Pneumococcal: higher-valent PCV from 65 is done; PCV13/15 + 1 year, covered only if given 2023–2025; unknown valency stays open",
+    "Meningococcal: teen catch-up is covered and ends on the 20th birthday; adult risk group goes to a doctor with the MenB off-label warning; ACWY booster after 5 years",
+    "RSV: one dose, never reimbursed, from 75 for everyone; a canton without RSV in its list sends to a doctor"]],
+  ["Show calculation", "§4.3 · test_rules.py", [
+    "dT, TBE and shingles each carry the last dose date, a cited rule and a result equal to the next dose shown"]],
+  ["Gates", "§1.2 · test_gates_cantons.py", [
+    "In 150 random cases, \"give here\" appears only when every applicable gate is answered no",
+    "Each gate alone, answered yes or \"don't know\": never \"give here\"; pregnancy, immunodeficiency and contraindication give doctor, fever gives postpone",
+    "The day before the 16th birthday is out of scope; the birthday itself is in"]],
+  ["Cantonal table", "§4.5 · test_gates_cantons.py", [
+    "Autoimmune disease is excluded in exactly AR, SG and ZH, checked across all 26 cantons",
+    "RSV is missing from 15 cantonal lists",
+    "GE and TI pre-2027 payment statements show a warning while OKP stays covered under KLV 2027",
+    "pharmaSuisse-only and older cantonal rows warn; healthy-only cantons leave a risk indication open",
+    "A 2026 or 2027 reference date gives the same insurance answers"]],
+  ["API and privacy", "§4.7, §4.10 · test_api.py · 8", [
+    "Health, the five demo booklets and a 404 for an unknown one; an invalid canton or answer is refused (422)",
+    "B1–B5 give the same statuses, verdicts and questions in DE, FR, EN and IT",
+    "Every response says Cache-Control: no-store; the access log holds no birth date, canton or upload token",
+    "A booklet photo over 15 MB is refused before it is read; the PDF endpoint answers 501 without Playwright"]],
+  ["Phone upload and screens", "test_upload.py · 2, test_frontend.py · 6", [
+    "Photos over 10 MB are refused; HEIC is accepted",
+    "The event stream sends hello, then each phone event once, then expired; Last-Event-ID resumes after the last event seen",
+    "Every message key the screens look up exists in all four languages, so no raw key or English word shows on a French screen"]]
+];
+const GAPS = [
+  ["No CI", "design.md §9 says the tests run in CI on every push, but the repository has no workflow. They run only when someone starts them, while several people and agents commit to main at once."],
+  ["Booklet reader accuracy", "The eval in design.md §9 (hand-labelled B1–B5 entries, exact-match rate, \"uncertain instead of wrong\" rate) is not written. Each run calls the Claude API and costs money, so the team should decide when it runs."],
+  ["Time to answer with reading", "Requirements 4.6 asks for 30 seconds from submission, booklet reading included. Only the engine is timed. The reader's 180 s timeout is above the 60 s hard limit (design.md §8)."],
+  ["Screens in a browser", "Clicks, the follow-up screen and editing the booklet review have no browser tests. Only message keys and script syntax are checked."],
+  ["Real phones and the PDF download", "Upload from real iOS and Android phones (design.md §12), and the Playwright PDF path, are checked by hand only."],
+  ["Two cantonal flags the engine never reads", "ZH no_off_label, and no_live for AR and ZH, are in the bundle but unused. Today the answers are the same (adult MenB risk already goes to a doctor; live vaccines are never given in pharmacies), but a rule change there would be ignored without any error."]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const max = Math.max(...FILES.flatMap(([, fs]) => fs.map(f => f[1] + f[2])));
+document.getElementById("reg").innerHTML = FILES.map(([layer, fs]) =>
+  `<div class="layer">${esc(layer)}</div>` + fs.map(([f, o, n, w]) => {
+    const pct = v => (v / max * 100).toFixed(1);
+    const val = n ? (o ? `${o} <em>+${n}</em>` : `<em>${n} new</em>`) : `${o}`;
+    return `<div class="row"><code>${esc(f)}</code><div class="bar"><div class="t" style="width:${pct(o + n)}%">${o ? `<span class="o" style="flex:${o}"></span>` : ""}${n ? `<span class="n" style="flex:${n}"></span>` : ""}</div><span class="v">${val}</span></div><div class="w">${esc(w)}</div></div>`;
+  }).join("")).join("");
+document.getElementById("add").innerHTML = ADDED.map(([h, ref, items]) =>
+  `<li><h3>${esc(h)}<small>${esc(ref)}</small></h3><ul>${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></li>`).join("");
+document.getElementById("gap").innerHTML = GAPS.map(([h, p]) => `<li><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></li>`).join("");
+const cp = document.getElementById("cp");
+cp.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); cp.textContent = "Copied"; }
+  catch (e) { cp.textContent = "Select and copy"; }
+  setTimeout(() => { cp.textContent = "Copy"; }, 1800);
+});
+}
+</script>
+</body>
+</html>
