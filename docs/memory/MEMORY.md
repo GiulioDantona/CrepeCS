@@ -15,5 +15,7 @@ Committed project memories for coding agents (Claude Code, Codex), shared by the
 - [Locked columns squeeze expanders](locked-columns-squeeze-expanders.md) — mistake: open long content in a full-width row, not a narrow cell
 - [Paper intake form](paper-intake-form.md) — why the one-page pen questionnaire looks and asks the way it does; print from the header; QR poster removed
 - [No auto-translate on multilingual pages](multilingual-pages-notranslate.md) — mistake: browser translation overrode the form's language switch; use translate="no" + meta google
+- [Don't swap tunnel mid-test](dont-swap-tunnel-mid-test.md) — mistake: one quick tunnel only; never stop it or reload the demo page while someone tests
 - [Official texts never translated](official-texts-never-translated.md) — Marek's rule: quotes, official lists, document titles stay word for word (translate="no"); other languages only from official versions
 - [Handout in one language](handout-one-language.md) — PDF words: content from the catalog, template words from pdf-design/labels/<lang>.json; template holds no text
+- [Quick tunnel dies on network change](quick-tunnel-dies-on-network-change.md) — mistake: hotspot → Wi-Fi deletes the quick tunnel ("Tunnel not found"); restart cloudflared, new address
