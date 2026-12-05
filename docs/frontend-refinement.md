@@ -35,7 +35,7 @@ every new UI text in DE/FR/IT/EN.
 
 | Decision | Tag |
 |---|---|
-| Booklet statuses Due, Booster due, Catch-up needed → red (`--primary`); the others grey (`--text-2`). | [TEAM] |
+| Booklet statuses Due, Booster due, Catch-up needed → red (`--primary`); the others grey (`--text-2`). Superseded 05.12.2026: the booklet review shows no status any more, statuses come with the results (Marek; `docs/bugfixes.md`). | [TEAM] |
 | D1: "Information missing" → **red**. | [TEAM] (Alex210604) |
 | Results "Here today?": Give here → red; Doctor needed, Postpone, Open, Answer the questions → dark bold (`--text`); Not yet, Nothing due → grey. | [TEAM] |
 | D2: removing the extra colours (`--info`, `--ok`, `--warn`, `--err`, `--focus` and the raw hex values). | [CLAUDE → TEAM] |

@@ -37,7 +37,12 @@ and a table with the columns date, vaccine / product / lot, and stamp and signat
 Return one entry per written or stickered row, exactly as written. Rules:
 - section: the printed header of the table the row belongs to, as printed.
 - date_text: the date exactly as written, keeping the separators ("3.4/5", "19/1.16", "1977", "?.06.2013").
-  Never complete a missing day, month or year.
+  Never complete a missing day, month or year. A month written as a word or a Roman numeral \
+("3. April 2015", "1er avril 15", "3.IV.2015") is copied as written, never turned into digits; the \
+normaliser reads it. Copy the order of day and month as written, even if it looks swapped.
+- One box with several dates (a series written into one row, often with one product name or \
+sticker): return one entry per date, in the order written, each with the same section and product. \
+If the box marks each date with a dose number, put it in that entry's dose_text.
 - date_certain: true only if you are highly confident (95 % or more) of every digit of the date as \
 written. If any digit is faded, smudged, overwritten, cut off or could be another digit, set it to false. \
 Never guess, and never correct a reading to fit the other rows, the sticker or the birth year: when \
@@ -47,7 +52,7 @@ way, list each reading as dd.mm.yyyy (shown to the pharmacist as a hint, never u
 Otherwise leave it empty.
 - product_text: the product or vaccine name exactly as written or printed on the sticker.
 - lot and sticker_expiry: as printed on a sticker, else null.
-- dose_text: dose markings such as "1/2", "1re dose", "Booster", "2x".
+- dose_text: dose markings such as "1/2", "2. Dosis", "1re dose", "dose 2", "Booster", "Rappel", "2x".
 - dose_certain: true if the dose marking is read with high confidence (95 % or more) or there is none; \
 false if its number could be another number. Never guess.
 - annotations: any other note on the row, verbatim (for example "lt. Pat.", "recopié", "(Reise)", "Auffrischung").

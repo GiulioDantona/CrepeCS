@@ -59,6 +59,8 @@ class Dose(BaseModel):
     product_kind: str | None = None     # zoster: subunit | live | unknown
     date: DoseDate
     dose_no: int | None = None
+    dose_of: int | None = None          # series length as written ("1/3" -> 3); display only
+    booster: bool = False               # marked "Booster", "Rappel", "Auffrischung"... ; display only
     provenance: Literal["documented", "patient-reported", "transcribed"] = "documented"
     product_as_read: str | None = None  # shown only in the booklet review, never in results
     date_as_read: str | None = None     # the date as written, shown in the review when it must be entered by hand

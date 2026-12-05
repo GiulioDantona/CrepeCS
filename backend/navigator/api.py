@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from .booklet.demo import DEMO_IDS, demo_history, load_demo
 from .booklet.normalise import UNCERTAIN_FLAGS, normalise_page
 from .booklet.reader import ReaderUnavailable, read_page, reader_configured
+from .booklet.series import series_labels
 from .engine.models import FIRST_FORM_FACTS, VACCINES, Case
 from .engine.pipeline import evaluate
 from .envfile import load_env_file
@@ -101,6 +102,8 @@ def api_evaluate(req: EvaluateRequest):
     t0 = time.perf_counter()
     ev = evaluate(req.case, kb)
     out = Renderer(kb, _lang(req.lang)).evaluation(ev)
+    # Dose numbering for the booklet review (display only, see booklet/series.py).
+    out["series"] = [] if req.case.history == "no-booklet" else series_labels(req.case.history)
     out["server_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     return out
 

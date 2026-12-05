@@ -140,7 +140,7 @@ Layout: one row per vaccine, readable at a glance (due or not → which vaccine 
 - The tool extracts every entry: vaccine, date, and dose number if present. It handles handwriting, French and German entries, and **brand names**, which a coded brand → vaccine table maps to the generic vaccine.
 - Entries that can't be read with certainty are **marked as uncertain**, never guessed.
 - The result is shown as an **editable list** for the pharmacist to check and correct. The confirmed list becomes the vaccination history for the counter assistant.
-- Status per vaccine: up to date / booster due / catch-up needed / information missing (computed by the rules engine, not by the image-reading model).
+- Status per vaccine: up to date / booster due / catch-up needed / information missing (computed by the rules engine, not by the image-reading model). It is shown with the results, after the follow-up questions; the booklet review shows only what was read, with each dose's number in its series (Marek, 05.12.2026).
 
 ---
 

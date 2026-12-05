@@ -18,19 +18,17 @@
         </span>
       </div>
       <div class="top-bar__tools">
+        <label for="lang" class="visually-hidden" data-t="ui.language">Language</label>
+        <select id="lang" class="select select--small top-bar__lang" translate="no">
+          <option value="de">Deutsch</option><option value="fr">Français</option>
+          <option value="en">English</option><option value="it">Italiano</option>
+        </select>
         <a class="btn btn--link" id="intake-print" href="/intake-form.html?lang=en&amp;ui=en" target="_blank" rel="noopener" data-t="ui.intake_title">Paper questionnaire</a>
         <button type="button" class="btn btn--link" id="settings-toggle" aria-expanded="false" aria-controls="settings" data-t="ui.settings">Settings</button>
       </div>
     </div>
     <div id="settings" class="settings" hidden>
       <div class="container settings__inner">
-        <div class="field">
-          <label for="lang" data-t="ui.language">Language</label>
-          <select id="lang" class="select">
-            <option value="de">Deutsch</option><option value="fr">Français</option>
-            <option value="en">English</option><option value="it">Italiano</option>
-          </select>
-        </div>
         <div class="field">
           <label for="pharmacy-canton" data-t="ui.pharmacy_canton">Pharmacy canton</label>
           <select id="pharmacy-canton" class="select"></select>

@@ -800,15 +800,14 @@ function renderReview() {
   const byVac = new Map();
   for (const d of S.doses) { const k = d.vaccine; if (!byVac.has(k)) byVac.set(k, []); byVac.get(k).push(d); }
   const order = [...ENGINE(), ...[...byVac.keys()].filter((k) => !ENGINE().includes(k))];
-  const res = S.evaluation ? Object.fromEntries(S.evaluation.results.map((r) => [r.vaccine, r])) : {};
+  // The booklet step only shows what was read: no status and no recommendation here. Those
+  // come after the follow-up questions (Marek, 05.12.2026). Entries in date order.
   for (const vac of order) {
     const list = byVac.get(vac);
     if (!list && !ENGINE().includes(vac)) continue;
-    const r = res[vac];
+    if (list) list.sort((a, b) => doseSortKey(a).localeCompare(doseSortKey(b)));
     wrap.append(h("section", { class: "summary-group" },
-      h("h2", { class: "h3 summary-group__title" }, t(`vaccine.${vac}`),
-        r ? statusMark(STATUS_TONE[r.status] || "neutral", r.text.status) : null,
-        !ENGINE().includes(vac) ? statusMark("neutral", t("ui.no_status")) : null),
+      h("h2", { class: "h3 summary-group__title" }, t(`vaccine.${vac}`)),
       list ? h("dl", { class: "summary-list" }, list.map(renderDoseRow)) : h("p", { class: "muted" }, t("ui.no_entries"))));
   }
   wrap.append(h("div", { class: "actions" },
@@ -821,11 +820,6 @@ function renderReview() {
 // One status style everywhere: bold text with a left rule, in the palette only. Red marks what
 // needs action today; dark marks what needs a person to decide; grey is the rest. The text always
 // carries the meaning, the colour only helps scanning.
-const STATUS_TONE = {
-  due: "red", "booster-due": "red", "catch-up": "red", "info-missing": "red",
-  "up-to-date": "neutral", "series-in-progress": "neutral", "on-request": "neutral",
-  "not-recommended": "neutral", "outside-scope": "neutral",
-};
 const VERDICT_TONE = {
   "give-here": "red",
   doctor: "dark", postpone: "dark", "dont-know": "dark", pending: "dark",
@@ -847,6 +841,31 @@ function needsEntry(d) {
   return (d.flags || []).some((f) => MANUAL_FLAGS.includes(f));
 }
 
+// Sort key for the review list: the date as written (exact, month, year, first candidate);
+// entries without a date last.
+function doseSortKey(d) {
+  const k = d.date.kind;
+  if (k === "exact") return d.date.date;
+  if (k === "partial") return `${d.date.year}-${String(d.date.month || 0).padStart(2, "0")}`;
+  if (k === "candidates" && d.date.dates.length) return d.date.dates[0];
+  return "9999";
+}
+
+// "Dose 2 of 3" or "Booster": from the booklet itself, or from the dates and the documented
+// schedule (backend/navigator/booklet/series.py). Display only; the engine counts doses itself.
+function doseLabel(d) {
+  const l = S.evaluation && (S.evaluation.series || []).find((x) => x.id === d.id);
+  const n = l ? l.n : d.dose_no;
+  const of = l ? l.of : d.dose_of;
+  const booster = l ? l.booster : d.booster;
+  if (!n && !booster) return null;
+  const text = booster ? t("ui.booster") : of ? t("ui.dose_of", { n, of }) : t("ui.dose_no", { n });
+  const fromDates = l && l.source === "dates";
+  return h("span", { class: "dose-label" }, " · ", h("strong", {}, text),
+    fromDates ? h("span", { class: "small muted" }, ` (${t("ui.dose_from_dates")})`) : null,
+    l && l.late ? h("span", { class: "small muted" }, ` · ${t("ui.dose_late")}`) : null);
+}
+
 function renderDoseRow(d) {
   const uncertain = isUncertain(d);
   if (S.editing === d.id) return renderDoseEdit(d);
@@ -856,7 +875,7 @@ function renderDoseRow(d) {
     h("dt", { class: "summary-list__key" }, dateMissing ? h("span", { class: "flag-text" }, h("strong", {}, t("ui.date_enter"))) : doseDateText(d.date)),
     h("dd", { class: "summary-list__value" },
       h("span", { class: "as-read" }, d.product_as_read || t(`vaccine.${d.vaccine}`)),
-      d.dose_no ? h("span", { class: "muted" }, ` · ${t("ui.dose_no", { n: d.dose_no })}`) : null,
+      doseLabel(d),
       d.provenance !== "documented" ? h("span", { class: "small muted" }, ` · ${t(`provenance_short.${d.provenance}`)}`) : null,
       flags.length ? h("p", { class: uncertain ? "flag-text" : "muted" }, uncertain ? h("strong", {}, t("ui.check") + ": ") : null, flags.join(" · ")) : null,
       dateMissing && d.date_as_read ? h("p", { class: "small muted" }, t("ui.read_unsure", { text: d.date_as_read })) : null,
@@ -915,6 +934,7 @@ function renderDoseEdit(d) {
         const changedVac = vaccine !== d.vaccine;
         const doseNo = parseInt(doseIn.value, 10);
         Object.assign(d, { date, vaccine, provenance: provSel.value, dose_no: doseNo >= 1 ? doseNo : null,
+          booster: doseNo >= 1 ? false : d.booster,
           flags: date.kind === "candidates" ? d.flags : [] });
         if (changedVac) Object.assign(d, defaultsFor(vaccine));
         S.editing = null; render(); evaluateNow();

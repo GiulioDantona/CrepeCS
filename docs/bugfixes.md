@@ -6,6 +6,84 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-05 · Booklet step: language picker in the header, no recommendations before the questions
+
+**Reported by:** Marek.
+
+**Problem.** The interface language was hidden in Settings. The booklet review showed a status
+next to each vaccine ("Booster due", "Up to date"), so the page made a recommendation before the
+follow-up questions had been answered.
+
+**Fix.**
+- `frontend/index.html`: the language select moved from Settings into the header, left of
+  "Paper questionnaire" (same `id="lang"`, so `app.js` is unchanged; label visually hidden,
+  `translate="no"`). `.top-bar__tools` wraps on narrow screens.
+- `renderReview()` in `app.js`: no status mark on the vaccine headings (`STATUS_TONE` and the
+  "No status" mark removed); entries are sorted by date (`doseSortKey()`). Statuses and
+  recommendations appear only on the results page, after the follow-up questions.
+- Docs: `requirements.md` (status shown with the results), `design.md` §5 step 4 and §6,
+  `docs/counter-visit.html` (review mock without statuses), `docs/frontend-refinement.md`
+  (booklet status colours superseded).
+
+**Checked.** Browser, demo B3: header shows the language picker next to "Paper questionnaire" at
+1280 px and wraps at the pane width; switching to Deutsch translates the page; the review page
+has no status mark; Continue still shows the follow-ups and results.
+
+---
+
+## 2026-12-05 · Booklet reader: month words, swapped day and month, several dates in one box, dose numbers
+
+**Reported by:** Marek: "the case can always look differently".
+
+**Problem.** The normaliser only knew digit dates (`3.4.15`, `1977`, `06.2013`). A month written
+as a word ("3. April 2015", "1er avril 15") or as a Roman numeral ("3.IV.2015") became
+"Date not readable" and had to be typed in. A date with day and month swapped ("4.15.2016") was
+dropped. A box holding a whole series ("12.3.15 / 14.4.15 / 20.10.15") was one unreadable row. And
+the review only showed a dose number when the booklet wrote one, so a TBE series without
+"1/3" markings showed three unnumbered rows.
+
+**Fix.**
+- `booklet/normalise.py` `parse_date()`: month words in DE/FR/IT/EN with short forms
+  (`MONTH_WORDS`), Roman months, year-first dates, ordinals ("1er", "1°"). Day and month are
+  swapped only when the date as written cannot exist and the swapped one can (`_day_month_year`);
+  the dose gets `day-month-swapped`, an uncertain flag, so the pharmacist confirms it. A date
+  neither way can be read stays unreadable.
+- `split_dates()` + `normalise_page()`: a box with several full dates becomes one dose per date
+  (`several-dates-in-box`), ids `p1-3.1`, `p1-3.2`, ...
+- `dose_marking()` (replaces the body of `dose_number()`): "1/3" (number and series length),
+  "2. Dosis", "1re dose", "dose 2", "2ª dose", "zweite Dosis", "seconda dose"; "Booster", "Rappel",
+  "Auffrischung", "richiamo" → booster, also when written in the product field ("rappel
+  Tétanos"). New display-only `Dose` fields `dose_of` and `booster` (`engine/models.py`).
+- New `booklet/series.py` `series_labels()`, returned as `series` by `/api/evaluate`: each dose's
+  place in its series, display only (the engine counts doses itself and never reads it). Rules,
+  decided by Marek with the sources: a number or booster written in the booklet wins and the
+  count continues from it; otherwise doses are numbered in date order up to the documented series
+  length (TBE 3, D01 p.22; shingles subunit 2, D01 p.15 / D02 p.19; MenB 2, D01 p.14 / D02 p.13;
+  dT basic immunisation 3, D01 p.15) and later doses are boosters. A larger gap than the schedule
+  does not restart the count, because D01 p.21 says an interrupted series is not restarted: the
+  dose is numbered on and, for TBE (window 0–12 months), marked "late". dT doses count as the
+  basic series only when 12 months or less apart, so lone adult boosters get no guessed number
+  (Claude's choice: the 12-month window is not in the sources). Flu, COVID-19, pneumococci, RSV
+  and live zoster are not numbered unless the booklet says so.
+- Review row (`doseLabel()` in `app.js`): "dose 2 of 3", "booster", "(from the dates)" when
+  inferred, "later than the schedule, the series continues" when late.
+- Reader prompt (`booklet/reader.py`): copy month words and Roman numerals as written, keep the
+  written order of day and month, one entry per date when a box holds several.
+- New texts `ui.dose_of`, `ui.booster`, `ui.dose_from_dates`, `ui.dose_late`,
+  `flag.day-month-swapped`, `flag.several-dates-in-box` in DE/EN/FR/IT; bundle rebuilt.
+- Docs: `design.md` §5 steps 2–4.
+
+**Checked.** New `tests/test_series.py` (33 tests): month words, Roman and ISO dates, the swap
+rule (swapped only when nothing else fits), box splitting, dose markings, TBE series then
+booster, interrupted TBE marked late, written number wins, written booster completes the series,
+lone dT doses unnumbered, flu and live zoster unnumbered, demo B3, `/api/evaluate` returns
+`series`. `pytest`: 177 passed. Browser, demo B3: TBE "dose 1 of 3 (from the dates)" to "dose 3 of
+3", then "booster" (written in the booklet); shingles "dose 1 of 2", "dose 2 of 2"; in German
+"Dosis 1 von 3 (aus den Daten)". Not checked with a live read of a real photo: the prompt change
+only takes effect on the next paid read.
+
+---
+
 ## 2026-12-05 · Post-exposure reason read as a ban; it is an insurance rule plus a risk assessment
 
 **Reported by:** Marek, on a TBE result answered "yes" to injury or exposure: "isn't it that a

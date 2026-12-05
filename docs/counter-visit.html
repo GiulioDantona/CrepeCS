@@ -172,20 +172,20 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <section class="step stage" id="booklet" data-t="20 s" data-tl="entries back from both photos">
 <div class="win"><div class="wbar"><b>Booklet review</b><span>13 entries</span><span>2 dates to enter</span><span>Confirm or edit</span></div>
 <div class="wbody">
-<div class="grp"><h4>Diphtheria-tetanus <span class="st" style="color:var(--warn)">Booster due</span></h4>
-<div class="row"><span class="d">18.04.1962</span><span>Di-Te</span></div>
-<div class="row"><span class="d">23.05.1962</span><span>Di-Te</span></div>
-<div class="row"><span class="d">27.06.1962</span><span>Di-Te</span></div>
-<div class="row"><span class="d">10.09.1977</span><span>Di-Te</span></div>
-<div class="row"><span class="d">11.03.2004</span><span>Td</span></div></div>
-<div class="grp"><h4>TBE <span class="st" style="color:var(--ok)">Up to date</span></h4>
-<div class="row"><span class="d">02.05.2006</span><span>FSME-Immun</span></div>
-<div class="row"><span class="d">06.06.2006</span><span>FSME-Immun</span></div>
-<div class="row"><span class="d">12.04.2007</span><span>FSME-Immun</span></div>
+<div class="grp"><h4>Diphtheria-tetanus</h4>
+<div class="row"><span class="d">18.04.1962</span><span>Di-Te · <b>dose 1 of 3</b></span></div>
+<div class="row"><span class="d">23.05.1962</span><span>Di-Te · <b>dose 2 of 3</b></span></div>
+<div class="row"><span class="d">27.06.1962</span><span>Di-Te · <b>dose 3 of 3</b></span></div>
+<div class="row"><span class="d">10.09.1977</span><span>Di-Te · <b>booster</b></span></div>
+<div class="row"><span class="d">11.03.2004</span><span>Td · <b>booster</b></span></div></div>
+<div class="grp"><h4>TBE</h4>
+<div class="row"><span class="d">02.05.2006</span><span>FSME-Immun · <b>dose 1 of 3</b></span></div>
+<div class="row"><span class="d">06.06.2006</span><span>FSME-Immun · <b>dose 2 of 3</b></span></div>
+<div class="row"><span class="d">12.04.2007</span><span>FSME-Immun · <b>dose 3 of 3</b></span></div>
 <div class="row unsure"><span class="d">14.05.2017</span><span>FSME-Immun<small class="note" style="display:block;margin:0">Entered by the pharmacist. Read: "14.5.1?" (14.05.2017 / 14.05.2011)</small></span><span class="s st" style="color:var(--acc)">date entered</span></div></div>
-<div class="grp"><h4>Influenza <span class="st" style="color:var(--mute)">No dose this season</span></h4>
+<div class="grp"><h4>Influenza</h4>
 <div class="row"><span class="d">20.10.2021</span><span>Grippe</span></div></div>
-<div class="grp"><h4>Hepatitis B, bonus <span class="st" style="color:var(--mute)">listed only</span></h4>
+<div class="grp"><h4>Hepatitis B, bonus</h4>
 <div class="row"><span class="d">14.03.1996</span><span>Hep B</span></div>
 <div class="row"><span class="d">18.04.1996</span><span>Hep B</span></div>
 <div class="row unsure"><span class="d">–</span><span>Hep B<small class="note" style="display:block;margin:0">Read: illegible</small></span><span class="s st" style="color:var(--acc)">Enter date</span></div></div>
@@ -195,7 +195,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <li>In the same request, the backend's normaliser maps "Di-Te" and "Td" to antigens d and T, and "FSME-Immun" to TBE; the page header "Frühsommer-Meningoenzephalitis" agrees.</li>
 <li>Claude Opus reads at high effort and marks every date as certain (about 95 % or more) or not. "14.5.1?" has an unclear last digit, so it is marked not certain. The date is <b>left empty</b>, never filled from the possible readings: the row says "Enter date" and shows what was read as a hint.</li>
 <li>The pharmacist checks the booklet, sees 2017 and enters 14.05.2017. The illegible hepatitis B date stays empty; as a bonus vaccine it decides nothing.</li>
-<li>The status marks come from /api/evaluate, refreshed after each edit. The model never sees a rule.</li>
+<li>No status and no recommendation on this screen: they come with the results, after the follow-up questions. Each dose shows its place in the series ("dose 2 of 3", "booster"), from the booklet's own marking or else from the dates and the documented schedule (/api/evaluate, display only). The model never sees a rule.</li>
 </ul>
 <pre>{ "page": 2, "section": "Frühsommer-Meningoenzephalitis (FSME)",
   "date_text": "14.5.1?", "product_text": "FSME-Immun",
