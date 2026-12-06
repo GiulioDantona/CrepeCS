@@ -6,6 +6,24 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · Photo picker label follows the interface language
+
+**Reported by:** Sabrina Baloul.
+
+**Problem.** The booklet photo picker showed “Elegir archivo” on Spanish Chrome even
+after switching PointVaccin to another language.
+
+**Cause.** Chrome renders the visible label of a native file input in its own language.
+
+**Fix.** `dropZone()` in `frontend/app.js` displays a translated label for the native file
+input, which still handles multiple images and keyboard activation. `frontend/app.css`
+shows keyboard focus on the visible control. The drop zone still accepts dragged photos.
+
+**Checked.** Switched between all four interface languages in Chrome and verified the
+visible labels. All 16 frontend and upload tests passed.
+
+---
+
 ## 2026-12-06 · Pharmacist briefing: handover note, more room, better titles in all languages
 
 **Reported by:** Marek: "two pages is ok for the pharmacist thing. it shouldn't be completely

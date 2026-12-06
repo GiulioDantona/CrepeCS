@@ -5,6 +5,12 @@
 "use strict";
 
 const FIRST = ["pregnant", "immunodeficient", "autoimmune", "contraindication", "post_exposure", "fever"];
+const CHOOSE_PHOTOS_TEXT = {
+  de: "Dateien auswählen",
+  en: "Choose files",
+  fr: "Choisir des fichiers",
+  it: "Scegli file",
+};
 const RESULT_UI_TEXT = {
   de: { moreInformation: "Weitere Informationen", calculationTime: "Berechnet in {ms} ms" },
   en: { moreInformation: "More information", calculationTime: "Calculated in {ms} ms" },
@@ -614,9 +620,12 @@ function refreshPages() {
 function dropZone() {
   const zone = h("label", { class: "dropzone", for: "photos" },
     h("span", { class: "label" }, t("ui.drop_label")),
-    h("span", { class: "hint" }, t("ui.drop_hint")),
-    h("input", { type: "file", id: "photos", accept: "image/*", multiple: true,
-      onchange: (e) => { addPhotos([...e.target.files]); e.target.value = ""; } }));
+    h("span", { class: "hint", id: "photos-hint" }, t("ui.drop_hint")),
+    h("input", { type: "file", id: "photos", class: "visually-hidden", accept: "image/*", multiple: true,
+      "aria-labelledby": "photos-picker", "aria-describedby": "photos-hint",
+      onchange: (e) => { addPhotos([...e.target.files]); e.target.value = ""; } }),
+    h("span", { class: "btn btn--secondary dropzone__picker", id: "photos-picker" },
+      CHOOSE_PHOTOS_TEXT[S.lang] || CHOOSE_PHOTOS_TEXT.en));
   zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("is-over"); });
   zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
   zone.addEventListener("drop", (e) => {
