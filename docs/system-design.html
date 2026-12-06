@@ -139,7 +139,7 @@ footer{color:var(--mute);font-size:14px}
 <rect class="bx" x="492" y="62" width="136" height="60" rx="8"/><text class="t" x="506" y="87">Follow-up screen</text><text class="s" x="506" y="106">decisive only</text>
 <rect class="bx" x="644" y="62" width="136" height="60" rx="8"/><text class="t" x="658" y="87">Results table</text><text class="s" x="658" y="106">row per vaccine</text>
 <rect class="bx" x="796" y="62" width="136" height="60" rx="8"/><text class="t" x="810" y="87">Patient explainer</text><text class="s" x="810" y="106">patient's language</text>
-<rect class="bx" x="948" y="62" width="136" height="60" rx="8"/><text class="t" x="962" y="87">Handout, .ics</text><text class="s" x="962" y="106">printed in browser</text>
+<rect class="bx" x="948" y="62" width="136" height="60" rx="8"/><text class="t" x="962" y="87">Handout</text><text class="s" x="962" y="106">printed in browser</text>
 
 <rect class="bx" x="30" y="236" width="144" height="100" rx="8"/><text class="t" x="42" y="260">Claude Opus 5.5</text><text class="s" x="42" y="282">reads verbatim</text><text class="s" x="42" y="300">marks unsure digits</text><text class="s" x="42" y="318">never decides</text>
 <rect class="bx" x="224" y="236" width="160" height="100" rx="8"/><text class="t" x="240" y="260">Booklet reader</text><text class="s" x="240" y="281">/read-booklet</text><text class="s" x="240" y="299">normalises dates;</text><text class="s" x="240" y="317">unsure ones left empty</text>
@@ -370,7 +370,7 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 <li>The backend handles each request in memory and keeps nothing afterwards. Logs hold method, path, status and duration, never bodies.</li>
 <li>Phone photos: never on disk or in a log; on the server only until the laptop fetched them, at most about 15 min 30 s (15-minute expiry, swept every 30 s). Stopping the server drops all.</li>
 <li>Health answers travel only between the browser and our backend, over HTTPS. Page images are the only data that leave our system (a photo of a filled questionnaire would too, through <code>/api/read-intake</code>, which the app no longer links to).</li>
-<li>The backend renders the A4 handout; the browser prints it to PDF and builds the .ics files. The paper questionnaire has no name field.</li>
+<li>The backend renders the A4 handout; the browser prints it to PDF. The paper questionnaire has no name field.</li>
 <li>Not met yet: Anthropic keeps API inputs for a limited time without a zero-retention agreement; Cloudflare decrypts tunnel traffic at its edge; the tunnel address is public and the app has no login.</li>
 <li>In a real pharmacy: backend hosted in Switzerland, a model provider agreement with zero data retention and Swiss or EU processing, or an on-premise model behind the same booklet reader.</li>
 <li>Hackathon: the fictional data pack only.</li>
@@ -442,7 +442,7 @@ document.getElementById('kb').innerHTML=kb.map(r=>`<tr><td><code>${r[0]}</code><
 const tt=[
 ['Unit','pytest before each commit (no CI yet): age boundaries (the day before the 65th birthday), interval maths across 29 February, each rule type'],
 ['Golden cases','B1–B5 with results written by the team from the documents, plus about 20 edge cases: under 16, pregnant, GR follow-up doses only, NE shingles over 65, AR autoimmune, FR polio combination, RSV not reimbursed, unknown basic immunisation, no booklet, fever; and one case per review fix: fever with nothing due, a series in progress, year-only dates, a dose reported by the patient, last dT before 16, a first vs a follow-up dose'],
-['Rules per vaccine','One test per schedule rule in requirements §5.2 that B1–B5 do not pin down: flu season window, COVID-19 six months and season, TBE and dT intervals, shingles products, pneumococcal valency, meningococcal catch-up to 20, RSV never reimbursed; Show calculation for dT, TBE and shingles'],
+['Rules per vaccine','One test per schedule rule in requirements §5.2 that B1–B5 do not pin down: flu season window, COVID-19 six months and season, TBE and dT intervals, shingles products, pneumococcal valency, meningococcal catch-up to 20, RSV never reimbursed; calculation details for dT, TBE and shingles'],
 ['Gates and cantons','Give here only when every gate is no; gate levels; the 16th birthday; the 8 vaccines always listed, requested ones first; autoimmune excluded in AR, SG, ZH only; RSV not allowed in 15 cantons; pre-2027 reimbursement and old rows only warn; healthy-only cantons; the reference date never changes the legal regime'],
 ['Citations','Every quote is found in its PDF; every fired rule has at least one citation'],
 ['Languages','The engine has no language input; every reason code renders in German and French'],
@@ -457,11 +457,11 @@ const tt=[
 document.getElementById('tt').innerHTML=tt.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('');
 const bp=[
 ['Skeleton','E U','FastAPI app with /api/meta and a static frontend, one container: first hour'],
-['Thin slice: dT and TBE end to end','K E U','Rules with quotes, engine, results row and Show calculation pass golden tests'],
+['Thin slice: dT and TBE end to end','K E U','Rules with quotes, engine, results row and calculation details pass golden tests'],
 ['Booklet reader on B1–B5','B','Review list shows every entry, unsure ones flagged; eval numbers recorded'],
 ['Six more vaccines as data','K E','All 8 vaccines, canton conditions and OKP pass golden tests'],
 ['Probing and the live follow-up screen','E U','Only decisive questions shown; "I don\'t know" paths covered'],
-['Patient explainer','U','DE and FR text, print to PDF, .ics; then EN and IT'],
+['Patient explainer','U','DE and FR text and print to PDF; then EN and IT'],
 ['Demo run','All','B1–B5 scripted, timed under 30 s, warnings reviewed']];
 document.getElementById('bp').innerHTML=bp.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td style="white-space:nowrap">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
 const cp=document.getElementById('cp');

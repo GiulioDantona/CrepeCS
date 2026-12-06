@@ -5,6 +5,30 @@
 "use strict";
 
 const FIRST = ["pregnant", "immunodeficient", "autoimmune", "contraindication", "post_exposure", "fever"];
+const RESULT_UI_TEXT = {
+  de: { moreInformation: "Weitere Informationen", calculationTime: "Berechnet in {ms} ms" },
+  en: { moreInformation: "More information", calculationTime: "Calculated in {ms} ms" },
+  fr: { moreInformation: "Plus d’informations", calculationTime: "Calculé en {ms} ms" },
+  it: { moreInformation: "Più informazioni", calculationTime: "Calcolato in {ms} ms" },
+};
+const FUTURE_DOSES_TEXT = {
+  de: {
+    title: "Voraussichtliche Daten für weitere Impfungen",
+    note: "Die Daten gehen davon aus, dass frühere Dosen wie geplant gegeben werden. Lassen Sie sich den passenden Zeitpunkt in Ihrer Apotheke bestätigen, bevor Sie einen Termin vereinbaren.",
+  },
+  en: {
+    title: "Estimated dates for future doses",
+    note: "These dates assume that any earlier doses are given as planned. Confirm the timing with your pharmacist before booking.",
+  },
+  fr: {
+    title: "Dates estimées des prochaines doses",
+    note: "Ces dates supposent que les doses prévues avant seront administrées comme prévu. Demandez à votre pharmacien de confirmer la date avant de prendre rendez-vous.",
+  },
+  it: {
+    title: "Date previste per le prossime dosi",
+    note: "Queste date presuppongono che le dosi precedenti vengano somministrate come previsto. Chieda al farmacista di confermare la data prima di fissare un appuntamento.",
+  },
+};
 const S = {
   meta: null,
   lang: "en",
@@ -26,7 +50,7 @@ const S = {
   explainerLang: null,
   // Follow-up questions of this visit, in the order the server first showed them. The server
   // returns only unanswered ones; keeping them here lets answered rows stay in place.
-  fu: { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {}, openLists: new Set() },
+  fu: { seen: [], collapsed: false, hidden: [], widths: {}, openLists: new Set() },
   openCalc: new Set(),        // vaccines whose calculation panel is open
 };
 
@@ -341,8 +365,13 @@ function render() {
   applyStaticText();
   renderErrors();
   const app = document.getElementById("app");
+  const resultsScroll = app.querySelector(".results-wrap")?.scrollLeft || 0;
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
-  if (S.step === "assess") lockFollowupWidths();
+  if (S.step === "assess") {
+    lockFollowupWidths();
+    const results = app.querySelector(".results-wrap");
+    if (results) results.scrollLeft = resultsScroll;
+  }
   if (focusId) {
     const el = document.getElementById(focusId);
     if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]); }
@@ -995,8 +1024,7 @@ function evaluateNow() {
       S.evalError = e.message;
     }
     render();
-    if (S.fu.justFolded) { S.fu.justFolded = false; bringFollowupsIntoView(); }
-    if (!document.getElementById("explainer").hidden) openExplainer(S.explainerLang);
+    if (!document.getElementById("explainer").hidden) openExplainer(S.explainerLang, { scroll: false });
   }, 60);
 }
 
@@ -1020,13 +1048,13 @@ function renderAssess() {
     wrap.append(h("p", { class: "callout callout--info" }, t("ui.no_followups")));
   }
 
-  // results table
+  // A fixed colgroup keeps results aligned as answers and verdicts change.
+  const columns = ["due_q", "today", "vaccine", "where", "insurance", "why"];
   const table = h("table", { class: "table results" },
     h("caption", { class: "visually-hidden" }, t("ui.results_caption")),
+    h("colgroup", {}, columns.map((col) => h("col", { class: `results__col--${col}` }))),
     h("thead", {}, h("tr", {},
-      h("th", { scope: "col" }, t("ui.col_due_q")), h("th", { scope: "col" }, t("ui.col_today")), h("th", { scope: "col" }, t("ui.col_vaccine")),
-      h("th", { scope: "col" }, t("ui.col_where")), h("th", { scope: "col" }, t("ui.col_insurance")),
-      h("th", { scope: "col" }, t("ui.col_why")))));
+      columns.map((col) => h("th", { scope: "col" }, t(`ui.col_${col}`))))));
   const body = h("tbody", {});
   for (const r of ev.results) {
     // Dev check: an open ("dont-know") result must always name what decides it.
@@ -1034,7 +1062,7 @@ function renderAssess() {
     renderResultRows(r).forEach((row) => body.append(row));
   }
   table.append(body);
-  wrap.append(h("h2", { class: "h2" }, t("ui.results_title")), h("div", { class: "table-wrap" }, table));
+  wrap.append(h("h2", { class: "h2" }, t("ui.results_title")), h("div", { class: "table-wrap results-wrap" }, table));
 
   if (ev.bonus.length) {
     wrap.append(h("section", { class: "bonus" }, h("h2", { class: "h3" }, t("ui.bonus_title")), h("p", { class: "hint" }, t("ui.bonus_hint")),
@@ -1046,7 +1074,8 @@ function renderAssess() {
     S.visit.booklet !== "none" ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => { S.step = "review"; render(); } }, t("ui.back_to_booklet")) : null,
     h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.change_answers")),
     h("button", { type: "button", class: "btn btn--link", onclick: newVisit }, t("ui.new_visit"))));
-  wrap.append(h("p", { class: "muted small" }, t("ui.timing", { ms: ev.server_ms, version: ev.knowledge_version })));
+  const { calculationTime } = RESULT_UI_TEXT[S.lang] || RESULT_UI_TEXT.en;
+  wrap.append(h("p", { class: "muted small" }, calculationTime.replace("{ms}", ev.server_ms)));
   return wrap;
 }
 
@@ -1054,9 +1083,8 @@ function warningCallout(text) {
   return h("div", { class: "callout callout--warning" }, h("span", { class: "visually-hidden" }, t("ui.important") + ": "), text);
 }
 
-// Remember every question the server has shown in this visit. New ones go to the bottom,
-// so answering never moves a row above the mouse. When the last one is answered, the
-// section folds into its bar.
+// Keep questions in their original order. A question that becomes relevant again
+// leaves the manually hidden set and stays visible when it is answered again.
 function trackQuestions(ev) {
   const seen = S.fu.seen;
   for (const q of ev.questions) {
@@ -1064,10 +1092,7 @@ function trackQuestions(ev) {
     if (i >= 0) seen[i] = q; else seen.push(q);
   }
   const open = new Set(ev.questions.map((q) => q.id));
-  const allDone = seen.length > 0 && seen.every((q) => !open.has(q.id));
-  if (allDone && !S.fu.wasAllDone) { S.fu.collapsed = true; S.fu.hidden = seen.map((q) => q.id); S.fu.justFolded = true; }
-  if (!allDone && S.fu.wasAllDone) { S.fu.collapsed = false; S.fu.hidden = []; }
-  S.fu.wasAllDone = allDone;
+  S.fu.hidden = S.fu.hidden.filter((id) => !open.has(id));
 }
 
 // open: the server still asks it; answered: the pharmacist answered it; moot: no longer
@@ -1088,6 +1113,7 @@ function renderFollowups(ev) {
   const done = S.fu.seen.filter((q) => state.get(q.id) !== "open").length;
   const allDone = done === S.fu.seen.length;
   const folded = S.fu.collapsed;
+  const isHidden = (q) => folded && S.fu.hidden.includes(q.id);
   // The bar is there from the start (disabled until something is answered), so its
   // appearance never pushes the rows down.
   const bar = h("button", { type: "button", class: "fu-bar", "aria-expanded": String(!folded), "aria-controls": "fu-body",
@@ -1109,7 +1135,7 @@ function renderFollowups(ev) {
       row.classList.add("fu-row--moot");
       row.querySelector(".fu-table__affects").textContent = t("ui.fu_not_needed");
     }
-    if (folded && S.fu.hidden.includes(q.id)) row.hidden = true;
+    if (isHidden(q)) row.hidden = true;
     const listRow = row.listRow;   // the official list, in a full-width row under the question
     if (listRow && row.hidden) listRow.hidden = true;
     return listRow ? [row, listRow] : [row];
@@ -1122,7 +1148,7 @@ function renderFollowups(ev) {
     if (!tables.length || tables[tables.length - 1].kind !== kind) tables.push({ kind, rows: [] });
     tables[tables.length - 1].rows.push(...rowFor(q));
   }
-  const body = h("div", { id: "fu-body", hidden: folded && allDone },
+  const body = h("div", { id: "fu-body", hidden: S.fu.seen.every(isHidden) },
     h("p", { class: "hint" }, t("ui.followups_hint")),
     tables.map((x) => questionTable(x.kind, t(x.kind === "entries" ? "ui.fu_entry_stem" : "ui.fu_stem"), x.rows)));
   return h("section", { class: "followups", "aria-labelledby": "fu-title" },
@@ -1238,8 +1264,8 @@ function renderResultRows(r) {
   const toggle = h("button", { type: "button", class: "btn btn--link row-toggle", "aria-expanded": "false", "aria-controls": `${id}-details`,
     onclick: (e) => { const det = document.getElementById(`${id}-details`); det.hidden = !det.hidden; e.currentTarget.setAttribute("aria-expanded", String(!det.hidden)); } },
     t("ui.details"), h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`));
-  const main = h("tr", { class: `results__row verdict-${r.verdict}` + (r.requested ? " is-requested" : "") },
-    h("td", {}, h("div", {}, r.text.status), dueCell(r)),
+  const main = h("tr", { class: `results__row verdict-${r.verdict}` },
+    h("td", {}, h("div", {}, h("strong", {}, r.text.status)), dueCell(r)),
     h("td", {}, statusMark(VERDICT_TONE[r.verdict] || "neutral", r.text.verdict)),
     h("th", { scope: "row" }, r.text.vaccine,
       r.text.dose_kind && r.verdict !== "nothing-due" ? h("div", { class: "small muted" }, r.text.dose_kind) : null,
@@ -1260,18 +1286,21 @@ function hasWhy(r) {
 }
 
 function dueCell(r) {
-  if (!hasWhy(r)) return h("div", { class: "small muted" }, r.text.next_dose);
+  const date = r.next_dose.kind === "now"
+    ? h("div", { class: "small" }, h("strong", {}, r.text.next_dose))
+    : h("div", { class: "small muted" }, r.text.next_dose);
+  if (!hasWhy(r)) return date;
   const open = S.openCalc.has(r.vaccine);
-  return h("button", { type: "button", class: "calc-toggle", "aria-expanded": String(open), "aria-controls": `res-${r.vaccine}-calc`,
+  const { moreInformation } = RESULT_UI_TEXT[S.lang] || RESULT_UI_TEXT.en;
+  const button = h("button", { type: "button", class: "btn btn--link calc-toggle", "aria-expanded": String(open), "aria-controls": `res-${r.vaccine}-calc`,
     onclick: (e) => {
       const row = document.getElementById(`res-${r.vaccine}-calc`);
       row.hidden = !row.hidden;
       if (row.hidden) S.openCalc.delete(r.vaccine); else S.openCalc.add(r.vaccine);
       e.currentTarget.setAttribute("aria-expanded", String(!row.hidden));
     } },
-  h("span", { class: "calc-toggle__date" }, r.text.next_dose),
-  h("span", { class: "calc-toggle__hint" }, t(r.calculation ? "ui.calc_hint" : "ui.why_hint"),
-    h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`)));
+  moreInformation, h("span", { class: "visually-hidden" }, ` ${r.text.vaccine}`));
+  return h("div", {}, date, button);
 }
 
 function sourcesFor(r, ids) {
@@ -1344,7 +1373,7 @@ function newVisit() {
   closeUpload(true);   // deletes any open phone session; a fresh QR code is made for the new visit
   S.pages.forEach((p) => p.file && URL.revokeObjectURL(p.url));
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
-  S.fu = { seen: [], collapsed: false, hidden: [], wasAllDone: false, widths: {}, openLists: new Set() };
+  S.fu = { seen: [], collapsed: false, hidden: [], widths: {}, openLists: new Set() };
   S.openCalc = new Set();
   closeExplainer();
   render();
@@ -1353,16 +1382,16 @@ function newVisit() {
 
 // ------------------------------------------------------------------ patient explainer (Part A)
 
-async function openExplainer(lang) {
+async function openExplainer(lang, { scroll = true } = {}) {
   S.explainerLang = lang || S.lang;
   const panel = document.getElementById("explainer");
   panel.hidden = false;
   let ex;
   try { ex = await api("/api/explainer", { case: buildCase(), lang: S.explainerLang }); }
   catch (e) { panel.replaceChildren(h("p", { class: "callout callout--error" }, e.message)); return; }
+  const futureDoses = FUTURE_DOSES_TEXT[ex.lang] || FUTURE_DOSES_TEXT.en;
   const langSel = h("select", { id: "ex-lang", class: "select select--small", onchange: (e) => openExplainer(e.target.value) },
     ["de", "fr", "en", "it"].map((l) => h("option", { value: l, selected: l === S.explainerLang }, l.toUpperCase())));
-  const allIcs = ex.reminders.filter((i) => i.ics);
   panel.replaceChildren(h("div", { class: "explainer__inner container" },
     h("div", { class: "explainer__tools no-print" },
       h("label", { for: "ex-lang" }, t("ui.patient_language")), " ", langSel,
@@ -1380,13 +1409,13 @@ async function openExplainer(lang) {
         h("dl", { class: "ex-rows" }, i.rows.flatMap((row) => [
           h("dt", {}, row.label),
           h("dd", {}, h("p", {}, row.text), h("p", { class: "small muted" }, row.source_line))])))),
-      allIcs.length ? h("section", { class: "ex-group" }, h("h3", { class: "h3" }, t("explainer.reminders")),
-        h("ul", { class: "ex-list" }, allIcs.map((i) => h("li", {}, `${i.name}: ${i.date} `,
-          h("button", { type: "button", class: "btn btn--link no-print", onclick: () => downloadIcs([i]) }, t("ui.ics_one")))))) : null,
+      ex.reminders.length ? h("section", { class: "ex-group" }, h("h3", { class: "h3" }, futureDoses.title),
+        h("p", {}, futureDoses.note),
+        h("ul", { class: "ex-list" }, ex.reminders.map((i) => h("li", {}, `${i.name}: ${i.date}`)))) : null,
       h("p", { class: "small" }, ex.disclaimer),
       h("p", { class: "small muted" }, ex.footer))));
   document.body.classList.add("has-explainer");
-  panel.scrollIntoView({ behavior: "smooth" });
+  if (scroll) panel.scrollIntoView({ behavior: "smooth" });
 }
 
 // ------------------------------------------------------------------ A4 handout (pdf-design/ template)
@@ -1474,24 +1503,6 @@ function closeExplainer() {
   panel.hidden = true;
   panel.replaceChildren();
   document.body.classList.remove("has-explainer");
-}
-
-function icsEscape(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
-
-function downloadIcs(items) {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PointVaccin prototype//EN", "CALSCALE:GREGORIAN"];
-  for (const i of items) {
-    const d = i.ics.date.replace(/-/g, "");
-    const next = new Date(i.ics.date + "T00:00:00Z"); next.setUTCDate(next.getUTCDate() + 1);
-    lines.push("BEGIN:VEVENT", `UID:${d}-${i.vaccine}-${Math.random().toString(36).slice(2)}@vaccine-navigator`, `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, "")}`,
-      `SUMMARY:${icsEscape(i.ics.title)}`, `DESCRIPTION:${icsEscape(i.ics.description)}`, "END:VEVENT");
-  }
-  lines.push("END:VCALENDAR");
-  const blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar" });
-  const a = h("a", { href: URL.createObjectURL(blob), download: "vaccination-dates.ics" });
-  document.body.append(a); a.click(); a.remove();
 }
 
 boot().catch((e) => {

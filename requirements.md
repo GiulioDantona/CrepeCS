@@ -115,7 +115,7 @@ The booklet is asked first so the photos can be taken and read while the rest is
 |---|---|
 | Vaccine | Generic name only, no brand |
 | Status | Up to date · Booster due · Catch-up needed · Information missing · Postpone · Not recommended |
-| Next dose date | Date, or "now". Has a "Show calculation" button (see 4.3). |
+| Next dose date | Plain text date or "now", with a separate "More information" button when a calculation or reason is available (see 4.3). |
 | Pharmacy permission | Allowed here · Follow-up doses only · Doctor needed |
 | Insurance (OKP) | Covered · Medical order needed · Not reimbursed · Unknown |
 | Why | 1–2 plain sentences |
@@ -133,7 +133,7 @@ Layout: one row per vaccine, readable at a glance (due or not → which vaccine 
 - **Language chosen separately** from the pharmacist interface (the patient's language may differ): DE, FR, EN, IT.
 - Show it on screen, plus a **PDF with a print option**. The PDF is generated on the fly and never stored.
 - No brand names, no promotion, no diagnosis. Include no personal data beyond what the pharmacist chooses to add.
-- Optional (bonus): next-dose reminder as a downloadable calendar file (.ics), generated on the device and not stored on the server.
+- List estimated future doses in the patient explanation and explain that the dates assume earlier doses are given as planned.
 
 ---
 
@@ -155,7 +155,7 @@ Every coded rule carries a citation: document ID (from `Sources_metadata.xlsx`),
 If the data doesn't answer the question, say so explicitly and tell the pharmacist where to check (document and section, cantonal office, or doctor). A wrong answer is worse than no answer.
 
 ### 4.3 Show calculation
-At least two vaccines (planned: **dT(pa) booster** and **TBE booster**; **shingles** if time allows) get a "Show calculation" button. It shows the last dose date, the interval rule applied and its source, and the resulting next dose date.
+At least two vaccines (planned: **dT(pa) booster** and **TBE booster**; **shingles** if time allows) show a calculation under "More information". It shows the last dose date, the interval rule applied and its source, and the resulting next dose date.
 
 ### 4.4 Explicit rules
 Age limits, intervals, cantonal permissions and insurance rules are coded as explicit, traceable rules (data tables + rules engine), not left to a language model. Plain RAG over the PDFs is not enough. A language model may only be used to:
@@ -181,7 +181,7 @@ No brand recommendations, no promotion. The tool informs, the pharmacist decides
 No diagnosis, and no medical referral decision beyond "a doctor is needed for this case".
 
 ### 4.10 Privacy
-Work only with the fictional data provided. Nothing is stored: no database of patients, no logs with personal data, PDFs and calendar files generated on the fly.
+Work only with the fictional data provided. Nothing is stored: no database of patients, no logs with personal data, and PDFs are generated on the fly.
 
 ---
 

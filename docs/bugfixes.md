@@ -93,6 +93,106 @@ a second. In the app (B2 demo, test server on port 8001): button shown on the re
 request returns the page; the pane blocks pop-ups from automated clicks, so the print dialog
 itself was not opened by me.
 
+---
+
+## 2026-12-06 · Separate the status and vaccination columns in the PDF
+
+**Requested by:** Sabrina Baloul.
+
+**Problem.** The French label "À faire maintenant" reached the next column, making
+it look attached to the vaccine name.
+
+**Fix.** The A4 overview template widens the status column, adds right padding, and
+lets long labels wrap beside their symbol. All status labels share the same left edge.
+
+**Checked.** Printed B1 through Chrome and inspected the French A4 PDF. The full label
+fits on one line with roughly 6 mm of space before the vaccine name. All four language
+versions retain column spacing, and all 14 handout tests pass.
+
+---
+
+## 2026-12-06 · Emphasise vaccine status and doses due now
+
+**Requested by:** Sabrina Baloul.
+
+**Problem.** The status and "Now" date in the "Due?" column were hard to pick out.
+
+**Fix.** `renderResultRows()` shows each vaccine status in bold. `dueCell()` also puts
+the date text in bold when the server reports a dose due now. Future dates use the
+existing muted text style.
+
+**Checked.** In Chrome at 1280 px and 390 px, B5 showed bold status and due-now text,
+regular future dates, and the same column positions after an answer changed.
+
+---
+
+## 2026-12-06 · Separate the information button from the dose date
+
+**Requested by:** Sabrina Baloul.
+
+**Problem.** The dose date was underlined inside the button, and the patient's "Later
+dates" list gave no context for how to use those dates.
+
+**Fix.** `dueCell()` and `frontend/app.css` display the date as plain text and underline
+the separate "More information" button. `openExplainer()` labels future dates as
+estimates, explains the assumption about earlier doses, and tells the patient who to
+ask about timing. The heading and note follow the selected patient language.
+
+**Checked.** Chrome at 1280 px and 390 px: the date has no underline, the button is
+underlined and opens its panel, and the future-dose note follows the patient language
+in DE, EN, FR and IT even with the pharmacist interface in English.
+
+---
+
+## 2026-12-06 · Results labels and manual folding of follow-ups
+
+**Reported by:** Sabrina Baloul.
+
+**Problem.** Requested vaccines had a red stripe beside the vaccine name. The last
+follow-up answer folded the questions automatically, and updating an open patient
+explanation could scroll the browser away from the questions. The results footer also
+showed the internal rule bundle version beside the calculation time.
+
+**Fix.** `renderFollowups()` folds only on a pharmacist click. `trackQuestions()` keeps
+reopened questions visible, and `evaluateNow()` refreshes an open patient explanation
+without scrolling to it. In the results, requested vaccines have their text label, the
+dose-date control reads "More information" for either reasons or calculations, and the
+footer displays the calculation time. These labels are set in `frontend/app.js` for all
+four interface languages. The source and version remain available in the evaluation data.
+
+**Checked.** In Chrome at 1280 px and 390 px, the last answer stayed visible, manual
+folding and reopening still worked, and the live explainer did not scroll the page.
+Checked the requested label, dose information panel and timing footer in the same flow.
+
+---
+
+## 2026-12-06 · Stable results columns while answers change
+
+**Reported by:** Sabrina Baloul, after switching between "No" and "I don't know".
+
+**Problem.** Result cells with longer verdicts or explanations changed the widths of the
+six columns, moving their headings. Updating the table also reset its horizontal scroll.
+
+**Fix.** `renderAssess()` declares the result columns; `frontend/app.css` gives them fixed
+proportions and aligns each heading with its text. `render()` restores the table's horizontal
+scroll position after an update, and the details and calculation panels still fit on narrow screens.
+
+**Checked.** Chrome at 1280 px and 390 px: the headings stayed in place through "No" to
+"I don't know" in the initial form and follow-up questions. The mobile table retained its scroll
+position, and the details panel fit inside the visible area.
+
+## 2026-12-06 · Remove patient calendar download buttons
+
+**Requested by:** Sabrina Baloul.
+
+**Fix.** `openExplainer()` in `frontend/app.js` lists upcoming dates as text and the browser no
+longer builds `.ics` downloads. The explainer API still returns its existing reminder data.
+
+**Checked.** Chrome with demo booklet B2 showed future dates on desktop and mobile without
+calendar download buttons. The calendar picker next to the date of birth remained available.
+
+---
+
 ## 2026-12-06 · PointVaccin logo in the headers and on the slides
 
 **Reported by:** Marek: "Logo is pushed now" (Sabrina's `output/branding/logo-pointvaccin.png`,

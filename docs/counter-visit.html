@@ -245,14 +245,14 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>One compact table, not rounds: the stem once, one row per fact with a short label, inline answers, the vaccines it affects and the official list. The full question stays as the row's accessible description.</li>
-<li>Each click posts the case to /api/evaluate again (under 150 ms round trip) and the rows update from the answer.</li>
+<li>Each click posts the case to /api/evaluate again (under 150 ms round trip) and the rows update from the answer. Answered questions remain visible until the pharmacist folds them.</li>
 <li>Questions keep the order of the follow-up table: risk conditions, TBE residence, COVID-19, exposure, then uncertain booklet entries.</li>
 <li>"Don't know" is always allowed. A result it leaves open reads "Open: risk condition" (never a bare "I don't know"), with whom to clarify it and the source.</li>
 </ul></div>
 </section>
 
 <section class="step stage" id="results" data-t="29 s" data-tl="answer on screen">
-<div class="win"><div class="wbar"><b>Results</b><span>requested first</span><span>Knowledge bundle 2027.1</span></div>
+<div class="win"><div class="wbar"><b>Results</b><span>requested first</span></div>
 <div class="wbody">
 <div class="sum"><div><b>Give today:</b> diphtheria-tetanus-pertussis booster, influenza.</div><div><b>Up to date:</b> TBE, next booster 14.05.2027.</div><div><b>From 14.02.2027:</b> shingles, pneumococcal.</div></div>
 <div class="scroll"><table class="stack">
@@ -287,7 +287,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 </section>
 
 <section class="step stage" id="calculation" data-t="29 s" data-tl="calculations open on demand">
-<div class="win"><div class="wbar"><b>Show calculation</b><span>from the engine's trace</span></div>
+<div class="win"><div class="wbar"><b>More information</b><span>from the engine's trace</span></div>
 <div class="wbody">
 <div class="calc"><h3>Diphtheria-tetanus-pertussis</h3><ol>
 <li>Basic immunisation: 3 doses in 1962, plus 1977 → complete.</li>
@@ -327,22 +327,20 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <dt>Risques</dt><dd>Douleur, rougeur ou gonflement au point d’injection sont fréquents. Les complications graves sont extrêmement rares.<small>Source : Schweizerischer Impfplan 2026, p. 43</small></dd>
 <dt>…</dt><dd>Est-ce que cela en vaut la peine ? et Déroulement suivent de la même façon, chacun avec sa source.</dd>
 </dl>
-<h4>Rendez-vous ultérieurs</h4>
+<h4>Dates estimées des prochaines doses</h4>
+<p>Ces dates supposent que les doses prévues avant seront administrées comme prévu. Demandez à votre pharmacien de confirmer la date avant de prendre rendez-vous.</p>
 <ul><li>Zona, pneumocoques : dès le 14.02.2027</li><li>Encéphalite à tiques : 14.05.2027</li></ul>
 <p class="note">Ce résumé est une information, pas un diagnostic. Il ne remplace pas les conseils de votre médecin ou de votre pharmacien·ne.</p>
 </div></div>
 <div class="inside"><h3>Inside the system</h3><ul>
 <li>The patient's language is chosen apart from the interface: here French for the patient, English at the counter.</li>
 <li>Only vaccines that are due and recommended get a block (give here, postpone, doctor), each with exactly four rows: Benefit, Risks, Worth it?, Process. Every row cites its own document and page.</li>
-<li>The backend's text renderer writes it from fixed French catalogue texts (/api/explainer). No model writes it, so it cannot drift from the decision. Later dates are listed with a calendar file each.</li>
+<li>The backend's text renderer writes it from fixed French catalogue texts (/api/explainer). No model writes it, so it cannot drift from the decision. Later doses are shown as estimated dates in the patient language. The note explains that earlier doses are assumed to be given as planned and asks the patient to confirm the timing with their pharmacist.</li>
 <li>No brand, no diagnosis, no name unless the pharmacist adds one.</li>
-<li>"Drucken oder als PDF speichern", the one print button, posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, a timeline from the engine's dose plan in two lanes, here at the pharmacy and at the doctor's, with every dose of a series and the booster after it, every booklet entry as read, sources with dates). The browser prints it to PDF; the on-screen explainer itself is never printed. The calendar file is built in the browser. "Send by e-mail" is a mock-up: the address never leaves the page. Nothing is kept on the backend or after the tab closes.</li>
+<li>"Drucken oder als PDF speichern", the one print button, posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, a timeline from the engine's dose plan in two lanes, here at the pharmacy and at the doctor's, with every dose of a series and the booster after it, every booklet entry as read, sources with dates). The browser prints it to PDF; the on-screen explainer itself is never printed. "Send by e-mail" is a mock-up: the address never leaves the page. Nothing is kept on the backend or after the tab closes.</li>
 <li>If an assistant ran the visit, "Pharmacist briefing" prints one page for the pharmacist who takes over: what to check first, the decision for each vaccine with its reason, every question with its choices and the answer given, and the booklet as read, in the app's own look. Same print path, screen language, never stored.</li>
 </ul>
-<pre>BEGIN:VEVENT
-DTSTART;VALUE=DATE:20270514
-SUMMARY:Vaccination à faire : Encéphalite à tiques
-END:VEVENT</pre></div>
+</div>
 </section>
 
 <p class="foot">Use Previous and Next, the arrow keys, or the stations above. Fictional data only, as required by the data pack.</p>
@@ -352,7 +350,7 @@ END:VEVENT</pre></div>
 {
 const steps=[...document.querySelectorAll('.step')];
 const names=['First form','Booklet','Engine','Follow-ups','Results','Calculation','Patient'];
-const titles=['First form','Booklet read and reviewed','Engine, first pass','Follow-up screen','Results','Show calculation','Patient explainer'];
+const titles=['First form','Booklet read and reviewed','Engine, first pass','Follow-up screen','Results','More information','Patient explainer'];
 const route=document.getElementById('route'),fill=document.getElementById('fill');
 route.innerHTML=names.map((n,i)=>`<li><button type="button" data-i="${i}" aria-label="${n}"><span class="dot"></span><span class="l">${n}</span></button></li>`).join('');
 const btns=[...route.querySelectorAll('button')];

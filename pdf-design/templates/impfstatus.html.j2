@@ -112,7 +112,7 @@ table.overview th {
   padding: 0 0 1.6mm 0; border-bottom: 0.9pt solid var(--ink);
 }
 table.overview td { padding: 2.1mm 0 2.2mm 0; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
-table.overview td.st { width: 28mm; white-space: nowrap; font-size: var(--fs-small); padding-top: 2.7mm; }
+table.overview td.st { width: 36mm; padding: 2.7mm 4mm 2.2mm 0; font-size: var(--fs-small); }
 table.overview td.nx { width: 44mm; padding-left: 4mm; font-size: var(--fs-small); color: var(--ink-2); padding-top: 2.6mm; }
 table.overview tr.due td.nx { color: var(--accent); font-weight: 600; }
 .vname { font-weight: 600; }
@@ -122,7 +122,9 @@ table.overview tr.due td.nx { color: var(--accent); font-weight: 600; }
 tr.muted .vname, tr.muted .vdetail { color: var(--ink-3); }
 
 /* status chip: glyph + word, never colour alone (prints in black and white) */
-.stat { display: inline-flex; align-items: center; gap: 1.8mm; font-weight: 600; }
+.stat { display: inline-flex; max-width: 100%; align-items: flex-start; gap: 1.8mm; font-weight: 600; }
+.stat > span { min-width: 0; overflow-wrap: anywhere; }
+.stat > .g { margin-top: .4mm; }
 .stat.due { color: var(--accent); }
 .stat.clarify, .stat.optional { color: var(--ink); }
 .stat.current, .stat.not_recommended { color: var(--ink-2); font-weight: 400; }
@@ -223,7 +225,7 @@ table.record tr.unc-note td { padding-top: 0; padding-bottom: 1mm; color: var(--
 {%- endmacro %}
 
 {% macro stat(status) -%}
-<span class="stat {{ status }}">{{ glyph(status) }}{{ status_labels[status] }}</span>
+<span class="stat {{ status }}">{{ glyph(status) }}<span>{{ status_labels[status] }}</span></span>
 {%- endmacro %}
 
 {% macro masthead(compact=false) -%}
