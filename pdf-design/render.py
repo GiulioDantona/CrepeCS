@@ -141,7 +141,7 @@ def build_briefing_context(case):
     own words (brief.*) come from labels/<lang>.json.
     """
     ctx = dict(case)
-    ctx.update(t=translator(load_labels(case["document"]["lang"])), font_dir="../fonts")
+    ctx.update(t=translator(load_labels(case["document"]["lang"])), base="")
     return ctx
 
 

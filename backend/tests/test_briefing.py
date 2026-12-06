@@ -74,6 +74,20 @@ def test_all_answers_safety_first(kb):
     assert len(answers) == len(case.facts) and not any(a["first"] for a in answers[len(FIRST):])
 
 
+def test_answers_show_every_choice_and_the_chosen_one(kb):
+    a = next(x for x in brief(kb, demo_case(kb, fever="unknown"))["answers"] if x["question"] == "Fever, acute illness")
+    assert [(o["text"], o["chosen"]) for o in a["options"]] == [("Yes", False), ("No", False), ("I don't know", True)]
+    html = pdfdesign.render_briefing(brief(kb, demo_case(kb, fever="unknown")), "")
+    assert "Fever, acute illness?" in html and '<span class="choice is-chosen flag">I don&#39;t know</span>' in html
+
+
+def test_one_open_reason_lists_every_vaccine_it_holds(kb):
+    check = brief(kb, demo_case(kb, fever="unknown"))["check"]
+    open_ = [c["text"] for c in check if c["kind"] == "open"]
+    assert len(open_) == len(set(t.split(": ", 1)[1] for t in open_))   # each reason once
+    assert any(t.startswith("Flu, Covid-19") for t in open_)
+
+
 def test_no_booklet(kb):
     case = Case(dob="1960-01-01", canton="ZH", reference_date=REF, history="no-booklet", facts=FIRST_NO)
     data = brief(kb, case)
@@ -102,7 +116,7 @@ def test_briefing_is_one_language(kb, lang):
     foreign = foreign_fragments(kb, lang)
     for cid in DEMO_IDS:
         case = demo_case(kb, cid)
-        html = pdfdesign.render_briefing(brief(kb, case, lang, confirmed=[case.history[0].id]), "/handout-fonts")
+        html = pdfdesign.render_briefing(brief(kb, case, lang, confirmed=[case.history[0].id]), "")
         text = visible_text(html)
         assert f'<html lang="{lang}">' in html and labels["brief.section.check"] in text
         mixed = sorted(f for f in foreign if f in text)
@@ -117,4 +131,4 @@ def test_api(kb):
             "confirmed": [case.history[0].id]}
     r = TestClient(app).post("/api/briefing", json=body)
     assert r.status_code == 200 and "Apotheke Test" in r.text and "Zuerst prüfen" in r.text
-    assert "/handout-fonts/SourceSans3.ttf" in r.text
+    assert 'src="http://testserver/brand/logo-pointvaccin.png"' in r.text     # the app's logo, absolute

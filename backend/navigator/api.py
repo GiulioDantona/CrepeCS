@@ -169,7 +169,7 @@ def api_briefing(req: BriefingRequest, request: Request):
     kb = load_bundle()
     ev = evaluate(req.case, kb)
     data = briefing(ev, Renderer(kb, _lang(req.lang)), req.case, req.pharmacy, req.confirmed, req.manual)
-    return HTMLResponse(pdfdesign.render_briefing(data, f"{_base_url(request)}/handout-fonts"))
+    return HTMLResponse(pdfdesign.render_briefing(data, _base_url(request)))
 
 
 @app.post("/api/read-booklet")

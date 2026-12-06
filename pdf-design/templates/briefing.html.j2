@@ -4,167 +4,190 @@
 <meta charset="utf-8">
 <title>{{ t("brief.title") }}</title>
 <style>
-/* Pharmacist briefing: same tokens as impfstatus.html.j2, one flowing page (it may run onto a
-   second sheet for a long booklet; nothing is cut off). The template holds no words. */
-@font-face { font-family: "Source Sans 3"; src: url("{{ font_dir }}/SourceSans3.ttf") format("truetype"); font-weight: 200 900; font-style: normal; }
-@font-face { font-family: "Source Sans 3"; src: url("{{ font_dir }}/SourceSans3-Italic.ttf") format("truetype"); font-weight: 200 900; font-style: italic; }
-
+/* Pharmacist briefing. It looks like the app's own screens (frontend/app.css), not like the
+   client's handout: same font stack, colours, logo, status marks with a left rule, callout,
+   table heads and uncertain rows (Marek, 06.12.2026). One flowing page; a long booklet runs
+   onto a second sheet, nothing is cut off. The template holds no words. */
 :root {
-  --ink: #15191d; --ink-2: #545c64; --ink-3: #8a9198;
-  --rule: #c9ced3; --rule-strong: #15191d; --fill: #f1f3f4; --accent: #0b4f6c;
-  --fs-title: 17pt; --fs-h2: 10.5pt; --fs-body: 9pt; --fs-small: 8pt; --fs-micro: 7pt;
+  --text: #1f2937; --text-2: #6b7280; --primary: #d8232a; --primary-700: #b81e24; --primary-50: #fef2f2;
+  --border: #d1d5db; --bg: #ffffff; --bg-2: #f3f4f6; --radius: 4px;
 }
-@page { size: A4; margin: 11mm 14mm 10mm 14mm; }
+@page { size: A4; margin: 12mm 14mm 11mm 14mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: "Source Sans 3", "Frutiger", "Helvetica Neue", Arial, sans-serif;
-  font-size: var(--fs-body); line-height: 1.35; color: var(--ink);
-  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-family: "Noto Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  font-size: 8.5pt; line-height: 1.35; color: var(--text); background: var(--bg-2);
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  background: #dfe2e5;
 }
 p { margin: 0; }
-h1, h2 { margin: 0; font-weight: 600; }
+ul { margin: 0; }
 .sheet {
-  width: 210mm; min-height: 297mm; margin: 10mm auto; padding: 11mm 14mm 10mm 14mm;
-  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 24px rgba(0,0,0,.08);
+  width: 210mm; min-height: 297mm; margin: 8mm auto; padding: 12mm 14mm 11mm 14mm;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
 }
 @media print {
-  body { background: #fff; }
-  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  body { background: var(--bg); }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; }
 }
+.muted { color: var(--text-2); }
+.small { font-size: 8.5pt; }
 
-.masthead {
-  display: flex; justify-content: space-between; align-items: flex-end;
-  padding-bottom: 2mm; border-bottom: 0.9pt solid var(--rule-strong); font-size: var(--fs-small); line-height: 1.3;
-}
-.masthead .org { font-weight: 600; font-size: 9.5pt; }
-.masthead .muted, .muted { color: var(--ink-2); }
-.masthead .right { text-align: right; }
+/* header: the app's top bar (logo, prototype tag) with the pharmacy on the right */
+.top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6mm;
+  padding-bottom: 2mm; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 3mm; }
+.brand__logo { display: block; height: 8mm; width: auto; margin-left: -2mm; }
+.brand__tag { font-size: 8pt; color: var(--text-2); }
+.top-bar__right { text-align: right; font-size: 8pt; line-height: 1.3; }
+.top-bar__right b { font-size: 9.5pt; }
 
-.label { font-size: var(--fs-h2); font-weight: 600; margin-bottom: 1mm; }
-.section { margin-top: 3.5mm; break-inside: avoid-page; }
+.titleblock { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; margin-top: 3.5mm; }
+.titleblock.end { justify-content: flex-end; margin-top: 3mm; }
+h1 { font-size: 16pt; line-height: 1.2; margin: 0 0 1mm; font-weight: 700; }
+.lead { font-size: 9.5pt; color: var(--text-2); }
+.sign { font-size: 8pt; color: var(--text-2); width: 48mm; flex: none; }
+.signatures { display: flex; gap: 6mm; }
+.sign .line { border-bottom: 2px solid var(--text); height: 7mm; margin-bottom: 1mm; }
+
+/* section heading: the review list's group title (bold, 2 px rule under it) */
+.section { margin-top: 3mm; break-inside: avoid-page; }
 .section.long { break-inside: auto; }
+h2 { font-size: 10.5pt; font-weight: 700; margin: 0 0 1mm; padding-bottom: 1mm; border-bottom: 2px solid var(--text); }
+h2.plain { border: 0; padding: 0; }
 
-.titleblock { margin-top: 3mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; }
-.titleblock h1 { font-size: var(--fs-title); line-height: 1.1; }
-.person { margin-top: 1mm; font-size: 10pt; color: var(--ink-2); }
-.sign { font-size: var(--fs-small); color: var(--ink-2); min-width: 62mm; }
-.sign .line { border-bottom: 0.6pt solid var(--ink); height: 6mm; margin-bottom: 1mm; }
+/* check first: the app's warning callout (red rule, light red ground) */
+.callout { border-left: 6px solid var(--primary); background: var(--primary-50); padding: 2mm 4mm;
+  border-radius: 0 var(--radius) var(--radius) 0; margin-top: 3.5mm; break-inside: avoid; }
+.callout--info { border-color: var(--text-2); background: var(--bg-2); }
+.callout h2 { border: 0; padding: 0; margin-bottom: 1mm; }
+.callout ul { padding-left: 5mm; }
+.callout li { margin: .3mm 0; }
+.callout li.confirmed { color: var(--text-2); list-style: none; margin-left: -4mm; }
+.callout li.confirmed::before { content: "✓"; display: inline-block; width: 4mm; font-weight: 700; color: var(--text); }
 
-/* Check first: the one box with a frame, so it is read before anything else */
-.check { border: 1.1pt solid var(--ink); padding: 1.8mm 3mm; }
-.check ul { list-style: none; margin: 0; padding: 0; }
-.check li { display: grid; grid-template-columns: 5mm 1fr; padding: .4mm 0; }
-.check li.confirmed { color: var(--ink-2); }
-.check .none { color: var(--ink-2); }
-.mark { font-weight: 700; }
-.mark.stop { color: var(--accent); }
+/* status: the app's left-rule marker, always with text, never colour alone */
+.status { display: inline-block; font-weight: 700; padding-left: 1.8mm; border-left: 4px solid var(--border); color: var(--text-2); line-height: 1.25; }
+.status--red { border-left-color: var(--primary); color: var(--primary); }
+.status--dark { border-left-color: var(--text); color: var(--text); }
+.status--neutral { font-weight: 400; }
 
+/* tables: the results table */
 table { width: 100%; border-collapse: collapse; }
-th {
-  text-align: left; font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3);
-  text-transform: uppercase; letter-spacing: .06em; padding: 0 2mm 1mm 0; border-bottom: 0.9pt solid var(--ink);
-}
-td { padding: .8mm 2mm .9mm 0; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
+th { text-align: left; font-size: 7.5pt; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em;
+  padding: 0 2.5mm 1mm 0; border-bottom: 2px solid var(--text); }
+td { text-align: left; vertical-align: top; padding: 1.1mm 2.5mm 1.1mm 0; border-bottom: 1px solid var(--border); line-height: 1.3; }
 tr { break-inside: avoid; }
-.decisions td.v { width: 26mm; white-space: nowrap; font-weight: 600; }
-.decisions tr.act td.v { color: var(--accent); }
-.decisions td.n { font-weight: 600; width: 58mm; }
-.decisions tr.later td { color: var(--ink-2); }
+.decisions td { font-size: 8pt; padding-top: .9mm; padding-bottom: .9mm; }
+.decisions td.v { width: 27mm; }
+.decisions td.n { width: 40mm; font-weight: 700; }
 .decisions tr.later td.n { font-weight: 400; }
-.decisions td.c { width: 38mm; font-size: var(--fs-small); color: var(--ink-2); }
-.decisions td.w { font-size: var(--fs-small); }
-.small { font-size: var(--fs-small); }
-.tag { font-weight: 400; font-size: var(--fs-micro); color: var(--ink-3); }
+.decisions tr.requested td:first-child { box-shadow: inset 4px 0 0 var(--primary); padding-left: 2.5mm; }
+.decisions td.c { width: 27mm; color: var(--text-2); }
+.decisions tr.later td.w { color: var(--text-2); }
+.tag { font-weight: 400; font-size: 8pt; color: var(--text-2); }
+.tag--red { color: var(--primary); font-weight: 700; }
 
-.answers { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
-.answers h3 { font-size: var(--fs-micro); font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em;
-  margin: 0 0 1mm 0; padding-bottom: 1mm; border-bottom: 0.9pt solid var(--ink); }
-.answers dl { margin: 0; display: grid; grid-template-columns: 1fr auto; }
-.answers dt, .answers dd { margin: 0; padding: .5mm 0; border-bottom: 0.5pt solid var(--rule); }
-.answers dd { text-align: right; padding-left: 3mm; color: var(--ink-2); }
-.answers dd.yes, .answers dd.unknown { color: var(--ink); font-weight: 700; }
+/* questions and answers: each question as a bullet, its choices as the app's radios */
+.answers h3 + ul { margin-bottom: 1.5mm; }
+.answers h3 { font-size: 7.5pt; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 1mm; }
+.answers ul { padding-left: 4mm; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8mm; }
+.answers li { margin: 0 0 .7mm; break-inside: avoid; }
+.answers .row { display: block; }
+.answers .q { font-weight: 700; font-size: 8pt; line-height: 1.25; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 2.5mm; font-size: 7.5pt; }
+.choice { display: inline-flex; align-items: center; gap: 1.2mm; color: var(--text-2); }
+.choice::before { content: ""; width: 2.6mm; height: 2.6mm; border-radius: 50%; border: 1.5px solid var(--border); flex: none; }
+.choice.is-chosen { color: var(--text); font-weight: 700; }
+.choice.is-chosen::before { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 45%, var(--bg) 52%); }
+.choice.is-chosen.flag { color: var(--primary-700); }
 
-.record td { font-size: var(--fs-small); }
-.record td.d { width: 24mm; white-space: nowrap; }
-.record td.e { color: var(--ink-2); }
-.record td.s { width: 58mm; }
-.record .note { font-weight: 400; }
-.record tr.uncertain td.s { font-weight: 700; }
-.record .note { color: var(--ink-2); }
+/* booklet as read: the review list; an uncertain row has the red rule and light red ground */
+.record td { font-size: 8pt; padding-top: .8mm; padding-bottom: .8mm; }
+.record td.d { width: 22mm; }
+.record td.e { width: 36mm; }
+.record td.e { font-family: "Noto Sans Mono", Consolas, "SF Mono", Menlo, monospace; font-size: 7.5pt; color: var(--text-2); }
+.record td.s { width: 40mm; }
+.record tr.uncertain td { background: var(--primary-50); }
+.record tr.uncertain td:first-child { box-shadow: inset 4px 0 0 var(--primary); padding-left: 2.5mm; }
+.record tr.uncertain .state { color: var(--primary-700); font-weight: 700; }
+.record .note { display: block; color: var(--primary-700); }
+.record tr:not(.uncertain) .note { color: var(--text-2); }
 
-.foot {
-  margin-top: 3mm; padding-top: 2mm; border-top: 0.5pt solid var(--rule);
-  display: flex; justify-content: space-between; gap: 6mm; font-size: var(--fs-micro); color: var(--ink-3);
-}
-.foot b { color: var(--ink); font-weight: 600; }
+.foot { margin-top: 2.5mm; padding-top: 2mm; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; gap: 6mm; font-size: 7.5pt; color: var(--text-2); }
+.foot b { color: var(--text); }
+.foot .nowrap { white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="sheet">
 
-<header class="masthead">
-  <div>
-    <div class="org">{{ pharmacy.name }}</div>
-    <div class="muted">{{ t("brief.internal") }}</div>
+<header class="top-bar">
+  <div class="brand">
+    <img class="brand__logo" src="{{ base }}/brand/logo-pointvaccin.png" alt="PointVaccin" translate="no">
+    <span class="brand__tag">{{ document.prototype_tag }}</span>
   </div>
-  <div class="right">
-    <div class="muted">{{ t("as_of", date=document.date_display) }}</div>
+  <div class="top-bar__right">
+    <b>{{ pharmacy.name }}</b><br>
+    <span class="muted">{{ t("brief.internal") }}</span>
   </div>
 </header>
 
 <div class="titleblock">
   <div>
     <h1>{{ t("brief.title") }}</h1>
-    <p class="person">{{ t("born", date=person.birthdate) }} · {{ t("age_years", age=person.age) }} · {{ t("canton", canton=person.canton) }}{% if person.no_booklet %} · {{ t("brief.no_booklet") }}{% endif %}</p>
-  </div>
-  <div class="sign"><div class="line"></div>{{ t("brief.prepared_by") }}</div>
-</div>
-
-<div class="section">
-  <div class="label">{{ t("brief.section.check") }}</div>
-  <div class="check">
-    {% if check %}
-    <ul>
-      {% for c in check %}
-      <li class="{{ c.kind }}"><span class="mark{% if c.kind != 'confirmed' %} stop{% endif %}">{% if c.kind == 'confirmed' %}✓{% else %}!{% endif %}</span><span>{{ c.text }}</span></li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="none">{{ t("brief.nothing_open") }}</p>
-    {% endif %}
+    <p class="lead">{{ t("born", date=person.birthdate) }} · {{ t("age_years", age=person.age) }} · {{ t("canton", canton=person.canton) }}{% if person.no_booklet %} · {{ t("brief.no_booklet") }}{% endif %} · {{ t("as_of", date=document.date_display) }}</p>
   </div>
 </div>
 
+{% set to_check = check|rejectattr("kind", "equalto", "confirmed")|list %}
+{% set confirmed = check|selectattr("kind", "equalto", "confirmed")|list %}
+<div class="callout{% if not to_check %} callout--info{% endif %}">
+  <h2>{{ t("brief.section.check") }}</h2>
+  {% if check %}
+  <ul>
+    {% for c in to_check %}<li class="{{ c.kind }}">{{ c.text }}</li>{% endfor %}
+    {% for c in confirmed %}<li class="confirmed">{{ c.text }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">{{ t("brief.nothing_open") }}</p>
+  {% endif %}
+</div>
+
+{% set tone = {"give-here": "red", "doctor": "dark", "postpone": "dark", "dont-know": "dark", "pending": "dark"} %}
 <div class="section">
-  <div class="label">{{ t("brief.section.today") }}</div>
-  <div>
-    <table class="decisions">
-      <thead><tr><th>{{ t("brief.col.decision") }}</th><th>{{ t("brief.col.vaccine") }}</th><th>{{ t("brief.col.why") }}</th><th>{{ t("brief.col.cost") }}</th></tr></thead>
-      <tbody>
-      {% for d in decisions %}
-        <tr class="{% if d.act %}act{% else %}later{% endif %}">
-          <td class="v">{{ d.verdict_text }}</td>
-          <td class="n">{{ d.vaccine }}{% if d.dose.of %} · {{ t("tl.dose", n=d.dose.dose, of=d.dose.of) }}{% elif d.dose.booster %} · {{ t("tl.booster") }}{% endif %}{% if d.dose.until %} <span class="tag">({{ t("tl.until", date=d.dose.until) }})</span>{% endif %}{% if d.requested %}<br><span class="tag">{{ t("brief.requested") }}</span>{% endif %}</td>
-          <td class="w">{{ d.why }}</td>
-          <td class="c">{{ d.insurance or d.next }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <h2>{{ t("brief.section.today") }}</h2>
+  <table class="decisions">
+    <thead><tr><th>{{ t("brief.col.decision") }}</th><th>{{ t("brief.col.vaccine") }}</th><th>{{ t("brief.col.why") }}</th><th>{{ t("brief.col.cost") }}</th></tr></thead>
+    <tbody>
+    {% for d in decisions %}
+      <tr class="{% if d.act %}act{% else %}later{% endif %}{% if d.requested %} requested{% endif %}">
+        <td class="v"><span class="status status--{{ tone.get(d.verdict, 'neutral') }}">{{ d.verdict_text }}</span></td>
+        <td class="n">{{ d.vaccine }}{% if d.dose.of %}<br><span class="tag">{{ t("tl.dose", n=d.dose.dose, of=d.dose.of) }}</span>{% elif d.dose.booster %}<br><span class="tag">{{ t("tl.booster") }}</span>{% endif %}{% if d.dose.until %} <span class="tag">({{ t("tl.until", date=d.dose.until) }})</span>{% endif %}{% if d.requested %}<br><span class="tag tag--red">{{ t("brief.requested") }}</span>{% endif %}</td>
+        <td class="w">{{ d.why }}</td>
+        <td class="c">{{ d.insurance or d.next }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 
 {% if answers %}
 <div class="section">
-  <div class="label">{{ t("brief.section.answers") }}</div>
+  <h2>{{ t("brief.section.answers") }}</h2>
   <div class="answers">
     {% for group, items in answers|groupby("first")|reverse %}
     <div>
       <h3>{{ t("brief.answers_first") if group else t("brief.answers_followups") }}</h3>
-      <dl>{% for a in items %}<dt>{{ a.question }}</dt><dd class="{{ a.value }}">{{ a.answer }}</dd>{% endfor %}</dl>
+      <ul>
+        {% for a in items %}
+        <li><div class="row">
+          <span class="q">{% if a.ask %}{{ t("brief.question", question=a.question) }}{% else %}{{ a.question }}{% endif %}</span>
+          <span class="choices">{% for o in a.options %}<span class="choice{% if o.chosen %} is-chosen{% if a.first and o.value != 'no' %} flag{% endif %}{% endif %}">{{ o.text }}</span>{% endfor %}</span>
+        </div></li>
+        {% endfor %}
+      </ul>
     </div>
     {% endfor %}
   </div>
@@ -173,33 +196,33 @@ tr { break-inside: avoid; }
 
 {% if record %}
 <div class="section long">
-  <div class="label">{{ t("brief.section.record") }}</div>
-  <div>
-    <table class="record">
-      <thead><tr><th>{{ t("brief.col.date") }}</th><th>{{ t("brief.col.vaccine") }}</th><th>{{ t("brief.col.entry") }}</th><th>{{ t("brief.col.state") }}</th></tr></thead>
-      <tbody>
-      {% for r in record %}
-        <tr class="{{ r.state }}">
-          <td class="d">{{ r.date }}</td>
-          <td>{{ r.vaccine }}{% if r.dose %} <span class="tag">· {{ r.dose }}</span>{% endif %}</td>
-          <td class="e" translate="no">{{ r.entry }}</td>
-          <td class="s">{% if r.state %}{{ t("brief.state." ~ r.state) }}{% endif %}{% if r.note %}{% if r.state %}<br>{% endif %}<span class="note">{{ r.note }}</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <h2>{{ t("brief.section.record") }}</h2>
+  <table class="record">
+    <thead><tr><th>{{ t("brief.col.date") }}</th><th>{{ t("brief.col.vaccine") }}</th><th>{{ t("brief.col.entry") }}</th><th>{{ t("brief.col.state") }}</th></tr></thead>
+    <tbody>
+    {% for r in record %}
+      <tr class="{{ r.state }}">
+        <td class="d">{{ r.date }}</td>
+        <td>{{ r.vaccine }}{% if r.dose %} <span class="tag">· {{ r.dose }}</span>{% endif %}</td>
+        <td class="e" translate="no">{{ r.entry }}</td>
+        <td class="s">{% if r.state %}<span class="state">{{ t("brief.state." ~ r.state) }}</span>{% endif %}{% if r.note %}<span class="note">{{ r.note }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endif %}
 
-<div class="titleblock">
-  <p class="small muted">{{ t("brief.in_app") }}</p>
-  <div class="sign"><div class="line"></div>{{ t("brief.taken_over") }}</div>
+<div class="titleblock end">
+  <div class="signatures">
+    <div class="sign"><div class="line"></div>{{ t("brief.prepared_by") }}</div>
+    <div class="sign"><div class="line"></div>{{ t("brief.taken_over") }}</div>
+  </div>
 </div>
 
 <footer class="foot">
-  <span><b>{{ t("brief.shred") }}</b></span>
-  <span>{{ document.prototype_note }} · {{ t("brief.version", version=document.knowledge_version) }}</span>
+  <span><b>{{ t("brief.shred") }}</b> {{ t("brief.in_app") }}</span>
+  <span class="nowrap">{{ document.prototype_note }} · {{ t("brief.version", version=document.knowledge_version) }}</span>
 </footer>
 
 </div>

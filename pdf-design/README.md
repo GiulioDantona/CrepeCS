@@ -26,7 +26,7 @@ If the backend fills the JSON, the output always looks the same.
 
 ## Second template: pharmacist briefing
 
-`templates/briefing.html.j2` is a one-page sheet for the pharmacist who takes a client over from an assistant (not for the client). Same tokens and the same language rule: its own words are the `brief.*` keys in `labels/<lang>.json`, `build_briefing_context()` in `render.py` adds `t()`. It flows instead of using fixed A4 boxes, so a long booklet runs onto a second sheet. The backend fills it from `backend/navigator/render/briefing.py` (`document`, `pharmacy`, `person`, `check[]`, `decisions[]`, `answers[]`, `record[]`).
+`templates/briefing.html.j2` is a one-page sheet for the pharmacist who takes a client over from an assistant (not for the client). It looks like the app's screens, not like this handout: colours, font stack, logo, status marks and callout from `frontend/app.css` (Marek, 06.12.2026); the logo loads from the app (`base` = its address, set by `render_briefing()`). Same language rule: its own words are the `brief.*` keys in `labels/<lang>.json`, `build_briefing_context()` in `render.py` adds `t()`. It flows instead of using fixed A4 boxes, so a long booklet runs onto a second sheet. The backend fills it from `backend/navigator/render/briefing.py` (`document`, `pharmacy`, `person`, `check[]`, `decisions[]`, `answers[]`, `record[]`).
 
 ## Data model (see `data/sample_meier.json`)
 

@@ -7,7 +7,8 @@ what still needs the pharmacist first (Marek, 06.12.2026: printed page, second t
 reopen QR, no re-asking because the pharmacist takes over straight away).
 
 Data for pdf-design/templates/briefing.html.j2: document, pharmacy, person, check[],
-decisions[], answers[], record[]. Every text here is a catalog entry (the same words as the
+decisions[], answers[], record[]. The page looks like the app's screens (same colours, status
+marks, logo), not like the client's handout (Marek, 06.12.2026). Every text here is a catalog entry (the same words as the
 results screen); the template's own words come from pdf-design/labels/<lang>.json (brief.*).
 Rule, quote and calculation of each line stay in the app.
 """
@@ -27,6 +28,8 @@ FIRST = ("pregnant", "immunodeficient", "autoimmune", "contraindication", "post_
 # Decisions in the order the pharmacist acts on them.
 VERDICT_ORDER = ("give-here", "postpone", "doctor", "pending", "dont-know", "not-yet", "nothing-due")
 ACT_NOW = ("give-here", "postpone", "doctor")
+# The answer choices of every question, in the order the screen shows them.
+TRI = ("yes", "no", "unknown")
 
 
 def why(rd: Renderer, r: VaccineResult) -> str:
@@ -114,9 +117,13 @@ def check(rd: Renderer, ev: Evaluation, case: Case, confirmed: set[str]) -> list
             out.append({"kind": "answer", "text": f"{rd.fact_short(f)}: {rd.t(f'tri.{a}')}"})
     for w in ev.general_warnings:
         out.append({"kind": "warning", "text": rd.t(w.code, **w.params)})
+    # One line per open reason, with every vaccine it holds up (not the same sentence four times).
+    held: dict[str, list[str]] = {}
     for r in ev.results:
         if r.verdict in ("pending", "dont-know"):
-            out.append({"kind": "open", "text": f"{short(rd, r.vaccine)}: {why(rd, r)}"})
+            held.setdefault(why(rd, r), []).append(short(rd, r.vaccine))
+    for reason, vaccines in held.items():
+        out.append({"kind": "open", "text": f"{', '.join(vaccines)}: {reason}"})
     if isinstance(case.history, list):
         for d in case.history:
             if uncertain(d):
@@ -157,7 +164,10 @@ def answers(rd: Renderer, case: Case) -> list[dict]:
         else:
             label = rd.fact_short(f)
         a = case.facts[f]
-        out.append({"question": label, "answer": rd.t(f"tri.{a}"), "value": a, "first": f in FIRST})
+        # Every choice the question offered (as on the screen: yes, no, I don't know), the chosen one marked.
+        options = [{"text": rd.t(f"tri.{v}"), "value": v, "chosen": v == a} for v in TRI]
+        out.append({"question": label, "ask": not f.startswith("entry:"), "answer": rd.t(f"tri.{a}"),
+                    "value": a, "options": options, "first": f in FIRST})
     return out
 
 
@@ -168,6 +178,7 @@ def briefing(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = N
     return {
         "document": {"lang": rd.lang, "date_display": long_date(rd, ev.reference_date),
                      "prototype_note": rd.t("handout.prototype_note"),
+                     "prototype_tag": rd.t("ui.prototype"),
                      "knowledge_version": ev.knowledge_version},
         "pharmacy": {**DEFAULT_PHARMACY, **{k: v for k, v in (pharmacy or {}).items() if v}},
         "person": {"birthdate": fmt_date(case.dob), "age": ev.age, "canton": canton,

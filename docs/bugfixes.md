@@ -6,6 +6,44 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · Pharmacist briefing redesigned in the app's look; questions with their choices
+
+**Reported by:** Marek: "I don't like the pharmacist briefing at all. It should be hold really
+close to the design of the website … write the questions out in a reduced form with the answer
+possibilities and what the patient chose as bullet points."
+
+**Problem.** The briefing used the client handout's print style (Source Sans, petrol accent,
+thin grey rules, a framed box), so it looked like a different product. Answers were a two-column
+"question … answer" list without the choices, and "Check first" repeated the same open reason
+once per vaccine (four identical "Fever, acute illness: Clarify …" lines).
+
+**Fix.**
+- `pdf-design/templates/briefing.html.j2` rewritten with `frontend/app.css` colours and font
+  stack: PointVaccin logo and prototype tag in the header, h1 and lead line as on the screens,
+  "Check first" as the red warning callout (grey when nothing is open), decisions with the
+  app's status marks (red give here; dark doctor, postpone, open; grey otherwise) and results
+  table heads, requested vaccines with the red rule, booklet rows unsure in light red with a red
+  rule, entry text in the mono font. Both signature lines at the bottom.
+- Questions and answers: every question as a bullet in short form ("Pregnant?"), its choices
+  Yes / No / I don't know drawn like the app's radio buttons, the chosen one filled and bold
+  (red when a safety question is yes or unknown); safety questions first, three columns.
+- `render/briefing.py`: `answers()` adds `options` (all choices, `chosen`) and `ask`;
+  `check()` gives one line per open reason with every vaccine it holds up; `document` gets
+  `prototype_tag`. `render/pdfdesign.py` `render_briefing(data, base_url)` passes the app's
+  address for the logo (the page opens in a blank print window), `api.py` passes it.
+- Labels: new `brief.question` ("{question}?", French with a non-breaking space),
+  `brief.section.answers` now "Questions and answers", 4 languages.
+- Docs: design.md §6 item 7, requirements.md, pdf-design/README.md, docs/counter-visit.html.
+
+**Checked.** `pytest`: 191 passed (new: choices and chosen answer, one line per open reason;
+the API test now checks the absolute logo address). Test server on port 8001 (port 8000 belongs
+to another session), B2 in EN/DE/FR/IT: looks like the app's screens, logo loads; content height
+measured against A4 (274 mm inside the margins): B2 fits one sheet in all four languages; with
+an unsure entry and an open safety answer German runs about 12 mm onto a second sheet, as long
+booklets did before.
+
+---
+
 ## 2026-12-06 · Pharmacist briefing: a second printed page for the handover
 
 **Asked by:** Marek: an assistant runs the questionnaire with the client, then a second

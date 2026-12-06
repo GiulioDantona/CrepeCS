@@ -337,7 +337,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <li>The backend's text renderer writes it from fixed French catalogue texts (/api/explainer). No model writes it, so it cannot drift from the decision. Later dates are listed with a calendar file each.</li>
 <li>No brand, no diagnosis, no name unless the pharmacist adds one.</li>
 <li>"Drucken oder als PDF speichern", the one print button, posts the case to /api/handout: the backend fills a fixed A4 template (lead sentence, all vaccines in five statuses, question-headed details, a timeline from the engine's dose plan in two lanes, here at the pharmacy and at the doctor's, with every dose of a series and the booster after it, every booklet entry as read, sources with dates). The browser prints it to PDF; the on-screen explainer itself is never printed. The calendar file is built in the browser. "Send by e-mail" is a mock-up: the address never leaves the page. Nothing is kept on the backend or after the tab closes.</li>
-<li>If an assistant ran the visit, "Pharmacist briefing" prints one page for the pharmacist who takes over: what to check first, the decision for each vaccine with its reason, every answer, and the booklet as read. Same print path, screen language, never stored.</li>
+<li>If an assistant ran the visit, "Pharmacist briefing" prints one page for the pharmacist who takes over: what to check first, the decision for each vaccine with its reason, every question with its choices and the answer given, and the booklet as read, in the app's own look. Same print path, screen language, never stored.</li>
 </ul>
 <pre>BEGIN:VEVENT
 DTSTART;VALUE=DATE:20270514

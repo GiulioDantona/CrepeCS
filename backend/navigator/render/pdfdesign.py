@@ -78,11 +78,12 @@ def render(case: dict, font_dir: str) -> tuple[str, int]:
     return env.get_template("impfstatus.html.j2").render(**ctx), ctx["page_count"]
 
 
-def render_briefing(data: dict, font_dir: str) -> str:
-    """Briefing data (render/briefing.py) -> the pharmacist briefing HTML (one flowing page)."""
+def render_briefing(data: dict, base_url: str) -> str:
+    """Briefing data (render/briefing.py) -> the pharmacist briefing HTML (one flowing page).
+    base_url: the app's address, for the logo (the page opens in a blank print window)."""
     from jinja2 import Environment, FileSystemLoader, select_autoescape
 
     ctx = module().build_briefing_context(data)
-    ctx["font_dir"] = font_dir
+    ctx["base"] = base_url.rstrip("/")
     env = Environment(loader=FileSystemLoader(PDF_DESIGN / "templates"), autoescape=select_autoescape(["html", "j2"]))
     return env.get_template("briefing.html.j2").render(**ctx)
