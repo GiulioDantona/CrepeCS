@@ -1,4 +1,4 @@
-"""Pharmacist briefing: one printed page from the assistant to the pharmacist.
+"""Pharmacist briefing: a short printout (one or two sheets) from the assistant to the pharmacist.
 
 A pharmacy assistant can run the whole visit (booklet photo, booklet check, questions) and
 print this page; the pharmacist reads it when they take over the client, right after. It is
@@ -7,7 +7,7 @@ what still needs the pharmacist first (Marek, 06.12.2026: printed page, second t
 reopen QR, no re-asking because the pharmacist takes over straight away).
 
 Data for pdf-design/templates/briefing.html.j2: document, pharmacy, person, check[],
-decisions[], answers[], record[]. The page looks like the app's screens (same colours, status
+decisions[], answers[], record[], note. The page looks like the app's screens (same colours, status
 marks, logo), not like the client's handout (Marek, 06.12.2026). Every text here is a catalog entry (the same words as the
 results screen); the template's own words come from pdf-design/labels/<lang>.json (brief.*).
 Rule, quote and calculation of each line stay in the app.
@@ -172,7 +172,7 @@ def answers(rd: Renderer, case: Case) -> list[dict]:
 
 
 def briefing(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = None,
-             confirmed: list[str] | None = None, manual: list[str] | None = None) -> dict:
+             confirmed: list[str] | None = None, manual: list[str] | None = None, note: str = "") -> dict:
     conf, man = set(confirmed or []), set(manual or [])
     canton = rd.kb.canton_general.get(ev.canton, {}).get("name", ev.canton)
     return {
@@ -187,4 +187,6 @@ def briefing(ev: Evaluation, rd: Renderer, case: Case, pharmacy: dict | None = N
         "decisions": decisions(rd, ev),
         "answers": answers(rd, case),
         "record": record(rd, case, conf, man),
+        # Free text from the assistant for the pharmacist (Marek, 06.12.2026): printed as written.
+        "note": (note or "").strip(),
     }

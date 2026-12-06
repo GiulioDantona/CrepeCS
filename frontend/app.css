@@ -236,6 +236,10 @@ a:hover { color: var(--primary-700); }
 .explainer__email [role=status] { flex-basis: 100%; margin: 0; }
 .explainer__email [role=status]:empty { display: none; }
 .explainer__page { max-width: 760px; }
+/* pharmacist briefing: note for the pharmacist, opened by the results' briefing button */
+.briefing-form { max-width: 760px; background: var(--bg-2); border-radius: var(--radius); padding: 16px 20px 4px; margin: 0 0 24px; }
+.briefing-form .actions { margin: 16px 0; }
+.textarea { display: block; width: 100%; min-height: 6.5em; resize: vertical; line-height: 1.5; }
 .ex-list { padding-left: 20px; }
 .ex-list li { margin-bottom: 8px; }
 .ex-rows { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 4px 16px; margin: 0; }

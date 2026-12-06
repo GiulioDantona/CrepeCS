@@ -39,6 +39,8 @@ const S = {
     pharmacy: { name: "Musterapotheke Zürich", address: "Musterstrasse 1, 8000 Zürich", phone: "044 000 00 00", web: "musterapotheke.ch" },
     advisor: { name: "M. Keller", role: "eidg. dipl. Apothekerin" },
   },
+  // Pharmacist briefing: the note field under the results, and the assistant's note (printed, never stored).
+  briefing: { open: false, note: "" },
   step: "visit",              // visit | review | assess
   visit: { dob: "", canton: "", booklet: "", demoId: "B1", requested: [], facts: {} },
   pages: [],                  // {name, url, status: queued|reading|done|error, error, doses}
@@ -1070,10 +1072,12 @@ function renderAssess() {
   }
   wrap.append(h("div", { class: "actions" },
     h("button", { type: "button", class: "btn btn--primary", onclick: () => openExplainer(S.explainerLang || S.lang) }, t("ui.open_explainer")),
-    h("button", { type: "button", class: "btn btn--secondary", onclick: openBriefing }, t("ui.briefing")),
+    h("button", { type: "button", class: "btn btn--secondary", "aria-expanded": String(S.briefing.open), "aria-controls": "briefing-form",
+      onclick: () => toggleBriefingForm(!S.briefing.open) }, t("ui.briefing")),
     S.visit.booklet !== "none" ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => { S.step = "review"; render(); } }, t("ui.back_to_booklet")) : null,
     h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.change_answers")),
     h("button", { type: "button", class: "btn btn--link", onclick: newVisit }, t("ui.new_visit"))));
+  if (S.briefing.open) wrap.append(briefingForm());
   const { calculationTime } = RESULT_UI_TEXT[S.lang] || RESULT_UI_TEXT.en;
   wrap.append(h("p", { class: "muted small" }, calculationTime.replace("{ms}", ev.server_ms)));
   return wrap;
@@ -1375,6 +1379,7 @@ function newVisit() {
   S.pages = []; S.doses = []; S.evaluation = null; S.errors = []; S.step = "visit";
   S.fu = { seen: [], collapsed: false, hidden: [], widths: {}, openLists: new Set() };
   S.openCalc = new Set();
+  S.briefing = { open: false, note: "" };
   closeExplainer();
   render();
   window.scrollTo(0, 0);
@@ -1445,7 +1450,7 @@ async function openHandout() {
   win.print();
 }
 
-// Pharmacist briefing (pdf-design/templates/briefing.html.j2): one page from the assistant who
+// Pharmacist briefing (pdf-design/templates/briefing.html.j2): a short printout from the assistant who
 // ran the visit to the pharmacist who takes over, in the screen language (Marek, 06.12.2026).
 // Same print path as the handout; the server builds it from the case and keeps nothing.
 async function openBriefing(e) {
@@ -1456,7 +1461,8 @@ async function openBriefing(e) {
   try {
     const res = await fetch("/api/briefing", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ case: buildCase(), lang: S.lang, pharmacy: S.handout.pharmacy,
-        confirmed: S.doses.filter((d) => d.confirmed).map((d) => d.id), manual: S.doses.filter((d) => d.manual).map((d) => d.id) }) });
+        confirmed: S.doses.filter((d) => d.confirmed).map((d) => d.id), manual: S.doses.filter((d) => d.manual).map((d) => d.id),
+        note: S.briefing.note.trim() }) });
     if (!res.ok) throw new Error(res.statusText);
     html = await res.text();
   } catch (err) { win.close(); briefingNote(btn, t("ui.briefing_failed", { error: err.message })); return; }
@@ -1466,6 +1472,32 @@ async function openBriefing(e) {
   await win.document.fonts.ready;
   win.focus();
   win.print();
+}
+
+// The briefing button opens this field first, so the assistant can leave a note for the
+// pharmacist; it is printed at the top of the briefing (Marek, 06.12.2026).
+function toggleBriefingForm(open) {
+  S.briefing.open = open;
+  render();
+  if (open) {
+    const area = document.getElementById("briefing-note");
+    area.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    area.focus({ preventScroll: true });
+  }
+}
+
+function briefingForm() {
+  const area = h("textarea", { id: "briefing-note", class: "input textarea", rows: 4, maxlength: 2000,
+    "aria-describedby": "briefing-note-hint" });
+  area.value = S.briefing.note;
+  area.addEventListener("input", () => { S.briefing.note = area.value; });
+  return h("div", { id: "briefing-form", class: "briefing-form" },
+    h("label", { for: "briefing-note", class: "label" }, t("ui.briefing_note_label")),
+    h("p", { class: "hint", id: "briefing-note-hint" }, t("ui.briefing_note_hint")),
+    area,
+    h("div", { class: "actions" },
+      h("button", { type: "button", class: "btn btn--primary", onclick: openBriefing }, t("ui.briefing_print")),
+      h("button", { type: "button", class: "btn btn--link", onclick: () => toggleBriefingForm(false) }, t("ui.cancel"))));
 }
 
 function briefingNote(btn, text) {

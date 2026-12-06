@@ -135,7 +135,7 @@ def build_context(case):
 
 
 def build_briefing_context(case):
-    """Context for templates/briefing.html.j2, the one-page pharmacist briefing.
+    """Context for templates/briefing.html.j2, the pharmacist briefing (one or two sheets).
 
     Same rule as the handout: the case carries the content in one language, the template's
     own words (brief.*) come from labels/<lang>.json.

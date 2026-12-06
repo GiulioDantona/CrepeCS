@@ -88,6 +88,13 @@ def test_one_open_reason_lists_every_vaccine_it_holds(kb):
     assert any(t.startswith("Flu, Covid-19") for t in open_)
 
 
+def test_handover_note_is_printed_as_written(kb):
+    case = demo_case(kb)
+    html = pdfdesign.render_briefing(brief(kb, case, note="  Asked about travel to Kenya.\n<b>Nervous</b> about needles.  "), "")
+    assert "Handover note" in html and "Asked about travel to Kenya.\n&lt;b&gt;Nervous&lt;/b&gt; about needles.</p>" in html
+    assert "Handover note" not in pdfdesign.render_briefing(brief(kb, case), "")      # no note, no box
+
+
 def test_no_booklet(kb):
     case = Case(dob="1960-01-01", canton="ZH", reference_date=REF, history="no-booklet", facts=FIRST_NO)
     data = brief(kb, case)
@@ -128,7 +135,9 @@ def test_briefing_is_one_language(kb, lang):
 def test_api(kb):
     case = demo_case(kb)
     body = {"case": json.loads(case.model_dump_json()), "lang": "de", "pharmacy": {"name": "Apotheke Test"},
-            "confirmed": [case.history[0].id]}
+            "confirmed": [case.history[0].id], "note": "Kundin fragt nach Reiseimpfungen."}
     r = TestClient(app).post("/api/briefing", json=body)
     assert r.status_code == 200 and "Apotheke Test" in r.text and "Zuerst prüfen" in r.text
+    assert "Notiz zur Übergabe" in r.text and "Kundin fragt nach Reiseimpfungen." in r.text
+    assert TestClient(app).post("/api/briefing", json={**body, "note": "x" * 2001}).status_code == 422
     assert 'src="http://testserver/brand/logo-pointvaccin.png"' in r.text     # the app's logo, absolute

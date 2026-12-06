@@ -6,6 +6,49 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · Pharmacist briefing: handover note, more room, better titles in all languages
+
+**Reported by:** Marek: "two pages is ok for the pharmacist thing. it shouldn't be completely
+cramped. Also make a field when pressing on the button … so the PA can write a comment …
+this comment field should be on the pharmacist thing. 'Übergabe an die Apothekerin / den
+Apotheker' sounds really unelegant. also make sure that the document can get rendered
+correctly in all the 4 languages".
+
+**Problem.** To fit one A4 sheet the previous redesign had shrunk the type to 8–8.5 pt with
+tight rows and three narrow question columns. There was no way for the assistant to pass on
+anything the app does not ask. The German, French and Italian titles used slashed gender forms
+("Übergabe an die Apothekerin / den Apotheker", "au/à la pharmacien·ne", "al/alla").
+
+**Fix.**
+- Note: the results' briefing button now opens a "Handover note (optional)" field
+  (`frontend/app.js` `toggleBriefingForm()`, `briefingForm()`, state `S.briefing`, cleared by
+  `newVisit`; `app.css` `.briefing-form`, `.textarea`) with "Print briefing" and "Cancel".
+  `openBriefing` sends `note`; `api.py` `BriefingRequest.note` (max 2000 characters);
+  `render/briefing.py` `briefing(..., note)`; the template prints it as written (line breaks
+  kept, escaped) in a grey "Handover note" box above "Check first". Never stored.
+- Room: `briefing.html.j2` back to the app's proportions (9.5 pt body, 20 pt title, 13 pt
+  section heads, 2 mm cell padding, questions in two columns with the choices under each
+  question). It flows onto more sheets: table heads repeat, signatures and footer stay
+  together (`.end`).
+- Words: titles "Übergabeblatt Impfberatung", "Fiche de transmission – vaccination", "Scheda di
+  consegna – vaccinazione" (button "Übergabeblatt", "Fiche de transmission", "Scheda di
+  consegna"), "Intern – nicht für die Kundschaft" and the like, "Übernommen von" without
+  "(Apotheker/in)", "Kasse / nächste Dosis"; new `brief.note_title`; catalog
+  `ui.briefing_note_label`, `ui.briefing_note_hint`, `ui.briefing_print`, 4 languages; bundle
+  rebuilt (messages only).
+- Docs: design.md (API line, §6 item 7), requirements.md, pdf-design/README.md,
+  docs/counter-visit.html, docs/frontend-backend.html.
+
+**Checked.** `pytest`: 192 passed (new: note printed as written and escaped, no box without a
+note, API takes the note and refuses more than 2000 characters). Test server on port 8001:
+results → button opens the field, focus in it; typed note → "Print briefing" builds the page
+with the note (print window stubbed: the pane blocks pop-ups from automated clicks). B2 in
+DE/FR/IT/EN: no catalog keys, no English words on the other pages, right `lang`, French
+non-breaking space before "?", hyphenation by language. Printed with headless Chrome: B2 two
+sheets in DE and FR, table head repeated on sheet 2; B3 (17 booklet entries) three sheets.
+
+---
+
 ## 2026-12-06 · Pharmacist briefing redesigned in the app's look; questions with their choices
 
 **Reported by:** Marek: "I don't like the pharmacist briefing at all. It should be hold really

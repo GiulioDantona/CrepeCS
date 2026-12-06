@@ -16,7 +16,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .booklet.demo import DEMO_IDS, demo_history, load_demo
 from .booklet.normalise import UNCERTAIN_FLAGS, normalise_page
@@ -160,15 +160,16 @@ class BriefingRequest(EvaluateRequest):
     pharmacy: dict[str, str] = {}      # name (Settings panel)
     confirmed: list[str] = []          # booklet entries the assistant checked against the booklet
     manual: list[str] = []             # booklet entries typed in by hand
+    note: str = Field("", max_length=2000)   # the assistant's handover note, printed, never stored
 
 
 @app.post("/api/briefing", response_class=HTMLResponse)
 def api_briefing(req: BriefingRequest, request: Request):
-    """One-page pharmacist briefing (pdf-design/templates/briefing.html.j2), in the language
+    """Pharmacist briefing (pdf-design/templates/briefing.html.j2), in the language
     of the screen; the browser prints it. Built from the case on every request, never stored."""
     kb = load_bundle()
     ev = evaluate(req.case, kb)
-    data = briefing(ev, Renderer(kb, _lang(req.lang)), req.case, req.pharmacy, req.confirmed, req.manual)
+    data = briefing(ev, Renderer(kb, _lang(req.lang)), req.case, req.pharmacy, req.confirmed, req.manual, req.note)
     return HTMLResponse(pdfdesign.render_briefing(data, _base_url(request)))
 
 
