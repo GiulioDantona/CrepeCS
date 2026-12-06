@@ -6,6 +6,27 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · Questions and results: every click jumped to the top
+
+**Reported by:** Marek: on "Questions and results", whatever he clicked, the page went back to
+the top. Wanted: scroll only when the answered questions fold away, otherwise never.
+
+**Cause.** Not found for certain. No code scrolls on a normal click: the only deliberate
+scrolls are a step change, opening the patient explainer, and `bringFollowupsIntoView()` after
+folding. Every answer re-draws the whole page (`render()` replaces `#app`), and a browser can
+lose its scroll position on such a redraw; the built-in Chromium pane did not show the jump
+with real clicks (answers, Details, with and without the explainer open), so it is most likely
+browser-specific (e.g. Safari).
+
+**Fix.** `frontend/app.js` `render()`: on a redraw that stays on the same step, the window's
+scroll position is read before and set back after (`S.renderedStep` tracks the step drawn
+last). Step changes still start at the top; folding still brings the folded bar into view,
+because `bringFollowupsIntoView()` runs after the redraw.
+
+**Checked.** Built-in browser, 1280 x 800, B1 demo: three answers from mid-page (y 137, 205,
+270) and a Details toggle at y 1672 left the page where it was; folding from 680 px below the
+section brought it back to the top of the screen. Not checked in Safari.
+
 ## 2026-12-06 · Photo picker label follows the interface language
 
 **Reported by:** Sabrina Baloul.

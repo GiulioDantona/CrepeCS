@@ -374,7 +374,12 @@ function render() {
   renderErrors();
   const app = document.getElementById("app");
   const resultsScroll = app.querySelector(".results-wrap")?.scrollLeft || 0;
+  // A redraw on the same step never moves the page (Marek, 06.12.2026: on "Questions and
+  // results" every click jumped to the top). Only a step change, folding the answered
+  // questions (bringFollowupsIntoView) and opening the explainer scroll on purpose.
+  const pageY = S.renderedStep === S.step ? window.scrollY : null;
   app.replaceChildren(renderSteps(), S.step === "visit" ? renderVisit() : S.step === "review" ? renderReview() : renderAssess());
+  S.renderedStep = S.step;
   if (S.step === "assess") {
     lockFollowupWidths();
     const results = app.querySelector(".results-wrap");
@@ -384,6 +389,7 @@ function render() {
     const el = document.getElementById(focusId);
     if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]); }
   }
+  if (pageY !== null && window.scrollY !== pageY) window.scrollTo({ top: pageY, behavior: "instant" });
 }
 
 function renderSteps() {
