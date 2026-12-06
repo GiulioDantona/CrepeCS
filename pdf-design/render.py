@@ -134,6 +134,17 @@ def build_context(case):
     return ctx
 
 
+def build_briefing_context(case):
+    """Context for templates/briefing.html.j2, the one-page pharmacist briefing.
+
+    Same rule as the handout: the case carries the content in one language, the template's
+    own words (brief.*) come from labels/<lang>.json.
+    """
+    ctx = dict(case)
+    ctx.update(t=translator(load_labels(case["document"]["lang"])), font_dir="../fonts")
+    return ctx
+
+
 def render_html(case, out_html):
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html", "j2"]))
     html = env.get_template("impfstatus.html.j2").render(**build_context(case))

@@ -24,6 +24,10 @@ If the backend fills the JSON, the output always looks the same.
 
 `document.lang` (`de | fr | en | it`) is required. The case carries its content in that language; the words the template adds (section titles, table heads, status labels, lead sentences, page numbers) come from `labels/<lang>.json` via `t("key")`. The template contains no literal words, so a page cannot mix languages. A new word goes into all four label files.
 
+## Second template: pharmacist briefing
+
+`templates/briefing.html.j2` is a one-page sheet for the pharmacist who takes a client over from an assistant (not for the client). Same tokens and the same language rule: its own words are the `brief.*` keys in `labels/<lang>.json`, `build_briefing_context()` in `render.py` adds `t()`. It flows instead of using fixed A4 boxes, so a long booklet runs onto a second sheet. The backend fills it from `backend/navigator/render/briefing.py` (`document`, `pharmacy`, `person`, `check[]`, `decisions[]`, `answers[]`, `record[]`).
+
 ## Data model (see `data/sample_meier.json`)
 
 - `items[]`: one row per vaccine on page 1. `status` ∈ `due | clarify | optional | current | not_recommended`. `summary` (due/clarify only) feeds the lead sentence. `detail_id` links to a detail block, and the "Mehr auf Seite X" link is computed.

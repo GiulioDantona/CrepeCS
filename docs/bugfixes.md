@@ -6,6 +6,31 @@ it, and how it was checked. Add an entry in the same commit as the fix (rule in 
 
 ---
 
+## 2026-12-06 · Pharmacist briefing: a second printed page for the handover
+
+**Asked by:** Marek: an assistant runs the questionnaire with the client, then a second
+document lets the pharmacist take over faster. Decided: for a handover straight after (so no
+re-asking), printed page, a second template, no QR code to reopen the case.
+
+**Change.** New button "Pharmacist briefing" on the results (`frontend/app.js`
+`openBriefing`, same print path as the handout; sends the ids of entries the assistant
+confirmed or typed in). New `POST /api/briefing` (`api.py` `api_briefing`), data from the new
+`render/briefing.py` `briefing()`: check first (safety answers yes/unknown, general warnings,
+open results, unsure and confirmed booklet entries), the decision per vaccine in action order
+with today's dose from the dose plan, the reason, insurance or next date, every answer (safety
+questions first), the booklet as read. Template `pdf-design/templates/briefing.html.j2`
+(no literal words), its words `brief.*` in `pdf-design/labels/*.json`,
+`render.py` `build_briefing_context()`, `render/pdfdesign.py` `render_briefing()`. Catalog:
+`ui.briefing`, `ui.briefing_failed` (4 languages), bundle rebuilt (messages only).
+
+**Checked.** New `tests/test_briefing.py` (12 tests: B2 order and doses, check-first contents,
+unsure entry, answers, no booklet, template has no words, all label keys exist, one language
+per page for every demo booklet in DE/FR/EN/IT, API). `pytest`: 189 passed. Rendered B2/B3/B1
+in EN/DE/FR/IT and looked at B2: fits one A4 sheet (256 of 276 mm), B3 (17 entries) runs onto
+a second. In the app (B2 demo, test server on port 8001): button shown on the results, the
+request returns the page; the pane blocks pop-ups from automated clicks, so the print dialog
+itself was not opened by me.
+
 ## 2026-12-06 · PointVaccin logo in the headers and on the slides
 
 **Reported by:** Marek: "Logo is pushed now" (Sabrina's `output/branding/logo-pointvaccin.png`,

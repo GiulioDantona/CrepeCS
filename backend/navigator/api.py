@@ -28,6 +28,7 @@ from .envfile import load_env_file
 from .intake import normalise_intake, read_intake
 from .knowledge.loader import load_bundle
 from .render import pdfdesign
+from .render.briefing import briefing
 from .render.explainer import explainer
 from .render.handout import handout
 from .render.text import LANGS, Renderer
@@ -153,6 +154,22 @@ def api_handout_pdf(req: HandoutRequest, request: Request):
     if overflow:
         headers["X-Handout-Overflow"] = ",".join(str(o["page"]) for o in overflow)
     return Response(data, media_type="application/pdf", headers=headers)
+
+
+class BriefingRequest(EvaluateRequest):
+    pharmacy: dict[str, str] = {}      # name (Settings panel)
+    confirmed: list[str] = []          # booklet entries the assistant checked against the booklet
+    manual: list[str] = []             # booklet entries typed in by hand
+
+
+@app.post("/api/briefing", response_class=HTMLResponse)
+def api_briefing(req: BriefingRequest, request: Request):
+    """One-page pharmacist briefing (pdf-design/templates/briefing.html.j2), in the language
+    of the screen; the browser prints it. Built from the case on every request, never stored."""
+    kb = load_bundle()
+    ev = evaluate(req.case, kb)
+    data = briefing(ev, Renderer(kb, _lang(req.lang)), req.case, req.pharmacy, req.confirmed, req.manual)
+    return HTMLResponse(pdfdesign.render_briefing(data, f"{_base_url(request)}/handout-fonts"))
 
 
 @app.post("/api/read-booklet")

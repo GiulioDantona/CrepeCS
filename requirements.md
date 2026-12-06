@@ -124,6 +124,8 @@ The booklet is asked first so the photos can be taken and read while the rest is
 
 Layout: one row per vaccine, readable at a glance (due or not → which vaccine → allowed here or doctor → why).
 
+**Pharmacist briefing** (team addition, Marek, 06.12.2026): a pharmacy assistant can run the whole visit (booklet, questions) and print **one page for the pharmacist** who takes the client over right after. It shows first what still needs the pharmacist (safety answers yes or unknown, open results, unsure booklet entries, entries the assistant confirmed), then the decision for each vaccine with its reason, every answer given, and the booklet as read. In the screen language, printed by the browser, never stored; no QR code to reopen the case, and the questions are not asked again because the handover is immediate.
+
 ---
 
 ## 2. Part A – Patient explainer

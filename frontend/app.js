@@ -1026,6 +1026,7 @@ function renderAssess() {
   }
   wrap.append(h("div", { class: "actions" },
     h("button", { type: "button", class: "btn btn--primary", onclick: () => openExplainer(S.explainerLang || S.lang) }, t("ui.open_explainer")),
+    h("button", { type: "button", class: "btn btn--secondary", onclick: openBriefing }, t("ui.briefing")),
     S.visit.booklet !== "none" ? h("button", { type: "button", class: "btn btn--secondary", onclick: () => { S.step = "review"; render(); } }, t("ui.back_to_booklet")) : null,
     h("button", { type: "button", class: "btn btn--link", onclick: () => { S.step = "visit"; render(); } }, t("ui.change_answers")),
     h("button", { type: "button", class: "btn btn--link", onclick: newVisit }, t("ui.new_visit"))));
@@ -1397,6 +1398,34 @@ async function openHandout() {
   showHandoutNote(over.length ? t("ui.handout_overflow", { pages: over.join(", ") }) : "");
   win.focus();
   win.print();
+}
+
+// Pharmacist briefing (pdf-design/templates/briefing.html.j2): one page from the assistant who
+// ran the visit to the pharmacist who takes over, in the screen language (Marek, 06.12.2026).
+// Same print path as the handout; the server builds it from the case and keeps nothing.
+async function openBriefing(e) {
+  const btn = e && e.currentTarget;
+  const win = window.open("", "_blank");
+  if (!win) { briefingNote(btn, t("ui.handout_popup")); return; }
+  let html;
+  try {
+    const res = await fetch("/api/briefing", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case: buildCase(), lang: S.lang, pharmacy: S.handout.pharmacy,
+        confirmed: S.doses.filter((d) => d.confirmed).map((d) => d.id), manual: S.doses.filter((d) => d.manual).map((d) => d.id) }) });
+    if (!res.ok) throw new Error(res.statusText);
+    html = await res.text();
+  } catch (err) { win.close(); briefingNote(btn, t("ui.briefing_failed", { error: err.message })); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  await win.document.fonts.ready;
+  win.focus();
+  win.print();
+}
+
+function briefingNote(btn, text) {
+  const box = btn && btn.closest(".actions");
+  if (box) box.after(h("p", { class: "callout callout--warning", role: "status" }, text));
 }
 
 function showHandoutNote(text) {

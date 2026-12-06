@@ -591,6 +591,8 @@
  "handout.antigen.hib": "Hib",
  "handout.antigen.hepb": "Hépatite B",
  "ui.handout": "Imprimer ou enregistrer en PDF",
+ "ui.briefing": "Transmission au/à la pharmacien·ne",
+ "ui.briefing_failed": "La transmission n'a pas pu être créée : {error}",
  "ui.email_label": "Envoyer le PDF par e-mail",
  "ui.email_placeholder": "nom@exemple.ch",
  "ui.email_send": "Envoyer",

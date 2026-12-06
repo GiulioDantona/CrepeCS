@@ -354,6 +354,7 @@ def evaluate(case: Case, kb: Bundle) -> Evaluation: ...   # results, questions, 
 # POST /api/explainer     {case, lang}             -> due vaccines x 4 sourced rows, reminders
 # POST /api/handout       {case, lang, pharmacy, advisor} -> A4 handout HTML in one language, printed by the browser
 # POST /api/handout.pdf   same                     -> PDF, only where Playwright + Chromium are installed (else 501)
+# POST /api/briefing      {case, lang, pharmacy, confirmed, manual} -> one-page pharmacist briefing HTML
 # POST /api/read-intake   photo of a filled paper questionnaire -> fields read with certainty (not linked from the app)
 # GET  /api/meta                                   -> knowledge version, cantons, vaccines
 # GET  /api/demo/{B1…B5}                           -> demo booklet doses (fictional data pack)

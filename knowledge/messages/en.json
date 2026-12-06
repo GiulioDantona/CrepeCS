@@ -591,6 +591,8 @@
  "handout.antigen.hib": "Hib",
  "handout.antigen.hepb": "Hepatitis B",
  "ui.handout": "Print or save as PDF",
+ "ui.briefing": "Pharmacist briefing",
+ "ui.briefing_failed": "The briefing could not be created: {error}",
  "ui.email_label": "Send the PDF by e-mail",
  "ui.email_placeholder": "name@example.ch",
  "ui.email_send": "Send",
