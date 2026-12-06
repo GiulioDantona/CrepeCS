@@ -615,7 +615,8 @@
  "ui.enter": "Inserisci",
  "ui.read_unsure": "Letto senza certezza: {text}",
  "ui.edit_dose_no": "Numero di dose",
- "ui.edit_dose_no_hint": "Solo se indicato nel libretto.",
+ "ui.edit_dose_no_hint": "Ripreso dal libretto o contato in base alle date. Correggere se è sbagliato.",
+ "ui.edit_booster": "Dose di richiamo",
 
  "ui.fu_answered": "Domande con risposta ({n})",
  "ui.fu_all_answered": "Tutte le domande supplementari hanno una risposta ({n})",

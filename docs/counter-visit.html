@@ -195,7 +195,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--co);backgro
 <li>In the same request, the backend's normaliser maps "Di-Te" and "Td" to antigens d and T, and "FSME-Immun" to TBE; the page header "Frühsommer-Meningoenzephalitis" agrees.</li>
 <li>Claude Opus reads at high effort and marks every date as certain (about 95 % or more) or not. "14.5.1?" has an unclear last digit, so it is marked not certain. The date is <b>left empty</b>, never filled from the possible readings: the row says "Enter date" and shows what was read as a hint.</li>
 <li>The pharmacist checks the booklet, sees 2017 and enters 14.05.2017. The illegible hepatitis B date stays empty; as a bonus vaccine it decides nothing.</li>
-<li>No status and no recommendation on this screen: they come with the results, after the follow-up questions. Each dose shows its place in the series ("dose 2 of 3", "booster"), from the booklet's own marking or else from the dates and the documented schedule (/api/evaluate, display only). The model never sees a rule.</li>
+<li>No status and no recommendation on this screen: they come with the results, after the follow-up questions. Each dose shows its place in the series ("dose 2 of 3", "booster"), from the booklet's own marking or else from the dates and the documented schedule (/api/evaluate, display only). "Change" shows that number in the dose field, with a booster tick box, so a wrong count is corrected there. The model never sees a rule.</li>
 </ul>
 <pre>{ "page": 2, "section": "Frühsommer-Meningoenzephalitis (FSME)",
   "date_text": "14.5.1?", "product_text": "FSME-Immun",

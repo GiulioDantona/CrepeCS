@@ -615,7 +615,8 @@
  "ui.enter": "Eintragen",
  "ui.read_unsure": "Unsicher gelesen: {text}",
  "ui.edit_dose_no": "Dosisnummer",
- "ui.edit_dose_no_hint": "Nur wenn im Ausweis eingetragen.",
+ "ui.edit_dose_no_hint": "Aus dem Ausweis übernommen oder aus den Daten gezählt. Korrigieren, wenn es nicht stimmt.",
+ "ui.edit_booster": "Auffrischimpfung",
 
  "ui.fu_answered": "Beantwortete Fragen ({n})",
  "ui.fu_all_answered": "Alle Zusatzfragen beantwortet ({n})",

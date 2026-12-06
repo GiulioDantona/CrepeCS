@@ -44,6 +44,30 @@ booklets did before.
 
 ---
 
+## 2026-12-06 · Dose number counted from the dates was missing from the edit form
+
+**Reported by:** Marek (screenshot, B1 "DiTePer + Polio" 16.06.1992): the row says "dose 1 of
+3 (from the dates)", but "Change" opens an empty "Dose number" field ("Only if written in the
+booklet"), so the number reads like a comment instead of a value you can correct.
+
+**Cause.** `renderDoseEdit` filled the field from `d.dose_no` only, which is set just for a
+number written in the booklet; the counted number lives in `series` from `/api/evaluate`
+(`booklet/series.py`). There was no way to set or clear "booster" either.
+
+**Fix.** `frontend/app.js`: new `seriesOf()` / `shownDose()` (also used by `doseLabel`), so
+the form shows what the row shows: the number in the field, plus a new "Booster dose" tick
+box. On save: unchanged and counted from the dates → stays counted (still follows a corrected
+date); changed → `dose_no` (with the series length kept as `dose_of`) or `booster`, as if
+written in the booklet; both emptied → counted again. Catalog: `ui.edit_dose_no_hint` reworded
+("Filled in from the booklet or counted from the dates. Correct it if it is wrong."),
+new `ui.edit_booster`, 4 languages; bundle rebuilt (messages only). design.md §6 item 4 and
+docs/counter-visit.html updated.
+
+**Checked.** Demo server, B1, row 16.06.1992: the form shows 1 and the box unticked; saved
+unchanged → "dose 1 of 3 (from the dates)"; changed to 2 → "dose 2 of 3"; booster ticked →
+"booster" (reopened: box ticked, field empty); both cleared → "dose 1 of 3 (from the dates)"
+again. `pytest`: 191 passed.
+
 ## 2026-12-06 · Pharmacist briefing: a second printed page for the handover
 
 **Asked by:** Marek: an assistant runs the questionnaire with the client, then a second

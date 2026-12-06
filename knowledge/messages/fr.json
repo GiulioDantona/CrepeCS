@@ -615,7 +615,8 @@
  "ui.enter": "Saisir",
  "ui.read_unsure": "Lu sans certitude : {text}",
  "ui.edit_dose_no": "Numéro de dose",
- "ui.edit_dose_no_hint": "Seulement si elle figure dans le carnet.",
+ "ui.edit_dose_no_hint": "Repris du carnet ou compté d’après les dates. À corriger si c’est faux.",
+ "ui.edit_booster": "Dose de rappel",
 
  "ui.fu_answered": "Questions répondues ({n})",
  "ui.fu_all_answered": "Toutes les questions complémentaires sont répondues ({n})",

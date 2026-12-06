@@ -615,7 +615,8 @@
  "ui.enter": "Enter",
  "ui.read_unsure": "Read without certainty: {text}",
  "ui.edit_dose_no": "Dose number",
- "ui.edit_dose_no_hint": "Only if written in the booklet.",
+ "ui.edit_dose_no_hint": "Filled in from the booklet or counted from the dates. Correct it if it is wrong.",
+ "ui.edit_booster": "Booster dose",
 
  "ui.fu_answered": "Answered questions ({n})",
  "ui.fu_all_answered": "All follow-up questions answered ({n})",

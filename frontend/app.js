@@ -853,11 +853,18 @@ function doseSortKey(d) {
 
 // "Dose 2 of 3" or "Booster": from the booklet itself, or from the dates and the documented
 // schedule (backend/navigator/booklet/series.py). Display only; the engine counts doses itself.
+function seriesOf(d) {
+  return S.evaluation && (S.evaluation.series || []).find((x) => x.id === d.id);
+}
+
+// The dose shown for an entry: from the booklet, from the edit form, or counted from the dates.
+function shownDose(d) {
+  const l = seriesOf(d);
+  return { l, n: l ? l.n : d.dose_no, of: l ? l.of : d.dose_of, booster: l ? l.booster : d.booster };
+}
+
 function doseLabel(d) {
-  const l = S.evaluation && (S.evaluation.series || []).find((x) => x.id === d.id);
-  const n = l ? l.n : d.dose_no;
-  const of = l ? l.of : d.dose_of;
-  const booster = l ? l.booster : d.booster;
+  const { l, n, of, booster } = shownDose(d);
   if (!n && !booster) return null;
   const text = booster ? t("ui.booster") : of ? t("ui.dose_of", { n, of }) : t("ui.dose_no", { n });
   const fromDates = l && l.source === "dates";
@@ -913,8 +920,11 @@ function renderDoseEdit(d) {
       .map((v) => h("option", { value: v, selected: v === d.vaccine }, t(`vaccine.${v}`))));
   const provSel = h("select", { id: `edit-prov-${d.id}`, class: "select" },
     ["documented", "patient-reported", "transcribed"].map((p) => h("option", { value: p, selected: p === d.provenance }, t(`provenance.${p}`))));
+  // The dose fields show what the row shows, also a number counted from the dates (Marek, 06.12.2026).
+  const shown = shownDose(d);
   const doseIn = h("input", { type: "number", id: `edit-dose-${d.id}`, class: "input", min: 1, max: 9, inputmode: "numeric",
-    value: d.dose_no ?? "", "aria-describedby": `edit-dose-${d.id}-hint` });
+    value: shown.booster ? "" : (shown.n ?? ""), "aria-describedby": `edit-dose-${d.id}-hint` });
+  const boosterBox = choice("checkbox", { id: `edit-booster-${d.id}`, checked: !!shown.booster }, t("ui.edit_booster"));
   const err = h("p", { class: "error-message", hidden: true });
   const candidates = d.date.kind === "candidates" ? h("p", { class: "hint" }, t("ui.edit_candidates", { dates: doseDateText(d.date) })) : null;
   return h("div", { class: "summary-list__row is-editing" },
@@ -923,7 +933,7 @@ function renderDoseEdit(d) {
       h("div", { class: "field" }, h("label", { for: vacSel.id, class: "label" }, t("ui.edit_vaccine")), vacSel),
       h("div", { class: "field" }, h("label", { for: provSel.id, class: "label" }, t("ui.edit_provenance")), provSel),
       h("div", { class: "field" }, h("label", { for: doseIn.id, class: "label" }, t("ui.edit_dose_no")),
-        h("p", { class: "hint", id: `edit-dose-${d.id}-hint` }, t("ui.edit_dose_no_hint")), doseIn),
+        h("p", { class: "hint", id: `edit-dose-${d.id}-hint` }, t("ui.edit_dose_no_hint")), doseIn, boosterBox),
       h("p", { class: "muted" }, t("ui.as_read"), ": ", d.product_as_read || "–",
         (d.flags || []).includes("date-check-manually") && d.date_as_read ? ` · ${t("ui.read_unsure", { text: d.date_as_read })}` : "")),
     h("div", { class: "actions" },
@@ -932,9 +942,15 @@ function renderDoseEdit(d) {
         if (!date) { err.hidden = false; err.textContent = t("ui.err_date_format"); dateIn.focus(); return; }
         const vaccine = vacSel.value;
         const changedVac = vaccine !== d.vaccine;
-        const doseNo = parseInt(doseIn.value, 10);
-        Object.assign(d, { date, vaccine, provenance: provSel.value, dose_no: doseNo >= 1 ? doseNo : null,
-          booster: doseNo >= 1 ? false : d.booster,
+        const doseNo = parseInt(doseIn.value, 10) >= 1 ? parseInt(doseIn.value, 10) : null;
+        const booster = boosterBox.querySelector("input").checked;
+        // Left as counted from the dates: stays counted, so it follows a corrected date.
+        // Changed: it becomes the entry's own number (or booster), as if written in the booklet.
+        const counted = shown.l && shown.l.source === "dates";
+        const unchanged = booster === !!shown.booster && (booster || doseNo === (shown.n ?? null));
+        const dose = counted && unchanged ? { dose_no: d.dose_no, dose_of: d.dose_of, booster: d.booster }
+          : { dose_no: booster ? null : doseNo, dose_of: booster || !doseNo ? null : (d.dose_of || shown.of || null), booster };
+        Object.assign(d, { date, vaccine, provenance: provSel.value, ...dose,
           flags: date.kind === "candidates" ? d.flags : [] });
         if (changedVac) Object.assign(d, defaultsFor(vaccine));
         S.editing = null; render(); evaluateNow();
